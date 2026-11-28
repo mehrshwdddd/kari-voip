@@ -17,6 +17,7 @@ import { Input } from '../../../components/ui/Input'
 import { Badge } from '../../../components/ui/Badge'
 import { Modal } from '../../../components/ui/Modal'
 import { EmptyState } from '../../../components/ui/EmptyState'
+import { TomanAmountInput } from '../../../components/vibefarsi/TomanAmountInput'
 import { InvoiceReceiptPrinter } from '../../../components/billing/InvoiceReceiptPrinter'
 import { toPersianDigits } from '../../../lib/numerals'
 import { formatToman } from '../../../lib/currency'
@@ -509,17 +510,14 @@ export const InvoicesPage: React.FC = () => {
                   />
                 </div>
                 <div className="sm:col-span-3">
-                  <Input
+                  <TomanAmountInput
                     label="مبلغ واحد (تومان)"
-                    type="number"
-                    dir="ltr"
-                    value={String(item.unit_price)}
-                    onChange={(e) => {
+                    value={item.unit_price}
+                    onChange={(val) => {
                       const next = [...items]
-                      next[idx].unit_price = parseFloat(e.target.value) || 0
+                      next[idx].unit_price = val
                       setItems(next)
                     }}
-                    required
                   />
                 </div>
                 <div className="sm:col-span-2 flex justify-end">
@@ -569,13 +567,10 @@ export const InvoicesPage: React.FC = () => {
           }}
           className="space-y-4"
         >
-          <Input
+          <TomanAmountInput
             label="مبلغ دریافتی (تومان)"
-            type="number"
-            dir="ltr"
             value={payAmount}
-            onChange={(e) => setPayAmount(e.target.value)}
-            required
+            onChange={(val) => setPayAmount(String(val))}
           />
 
           <div>
@@ -659,13 +654,10 @@ export const InvoicesPage: React.FC = () => {
             </select>
           </div>
 
-          <Input
+          <TomanAmountInput
             label="مبلغ افزایش اعتبار (تومان)"
-            type="number"
-            dir="ltr"
             value={walletAmount}
-            onChange={(e) => setWalletAmount(e.target.value)}
-            required
+            onChange={(val) => setWalletAmount(String(val))}
           />
 
           <div className="flex justify-end gap-2 pt-2">

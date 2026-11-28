@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AuditActivity;
+use App\Http\Middleware\EnsureValidLicenseMiddleware;
 use App\Http\Middleware\RequestContextMiddleware;
 use App\Http\Middleware\SecurityHeadersMiddleware;
 use Illuminate\Foundation\Application;
@@ -28,6 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'audit' => AuditActivity::class,
+            'license' => EnsureValidLicenseMiddleware::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

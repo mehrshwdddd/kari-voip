@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\CallDirectionEnum;
 use App\Enums\CallStatusEnum;
 use App\Enums\CallTypeEnum;
+use App\Http\Middleware\EnsureValidLicenseMiddleware;
 use App\Models\Call;
 use App\Models\User;
 use App\Services\Campaign\DNCChecker;
@@ -124,5 +125,35 @@ class Commercial2026ReadinessTest extends TestCase
             ->assertJsonPath('success', true)
             ->assertJsonPath('monitor.mode', 'whisper')
             ->assertJsonPath('monitor.chan_spy_options', 'qw');
+    }
+
+    public function test_license_cli_command_and_enforcement_middleware(): void
+    {
+        $this->artisan('voicereachos:license', ['--generate-keys' => true])
+            ->expectsOutputToContain('VOICEREACH_LICENSE_PUBLIC_KEY=')
+            ->assertSuccessful();
+
+        $keys = LicenseVerifierService::generateKeyPair();
+        $validToken = LicenseVerifierService::signPayload([
+            'customer' => 'کلینیک پارس',
+            'domain' => 'localhost',
+            'max_branches' => 3,
+            'expires_at' => now()->addYear()->toDateString(),
+        ], $keys['secret_key']);
+
+        config([
+            'voicereach.license.enforce' => true,
+            'voicereach.license.public_key' => $keys['public_key'],
+            'voicereach.license.key' => 'invalid.token',
+            'voicereach.license.domain' => 'localhost',
+        ]);
+
+        $middleware = app(EnsureValidLicenseMiddleware::class);
+        $blockedResponse = $middleware->handle(request(), fn () => response()->json(['ok' => true]));
+        $this->assertEquals(402, $blockedResponse->getStatusCode());
+
+        config(['voicereach.license.key' => $validToken]);
+        $allowedResponse = $middleware->handle(request(), fn () => response()->json(['ok' => true]));
+        $this->assertEquals(200, $allowedResponse->getStatusCode());
     }
 }
