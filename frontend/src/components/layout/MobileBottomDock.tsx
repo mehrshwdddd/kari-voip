@@ -47,7 +47,7 @@ export const MobileBottomDock: React.FC = () => {
   ]
 
   return (
-    <div className="md:hidden">
+    <div className="md:hidden pb-[env(safe-area-inset-bottom)]">
       <MenuDock items={dockItems} />
     </div>
   )

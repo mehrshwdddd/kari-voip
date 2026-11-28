@@ -14,6 +14,12 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('node_modules')) {
+            if (id.includes('@xyflow')) {
+              return 'vendor-flow'
+            }
+            if (id.includes('sip.js')) {
+              return 'vendor-sip'
+            }
             if (id.includes('recharts') || id.includes('d3-')) {
               return 'vendor-charts'
             }

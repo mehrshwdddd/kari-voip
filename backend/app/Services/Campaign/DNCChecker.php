@@ -4,9 +4,20 @@ namespace App\Services\Campaign;
 
 use App\Models\CampaignContact;
 use App\Models\DoNotCall;
+use Illuminate\Support\Facades\Cache;
 
 final class DNCChecker
 {
+    public static function cacheKey(string $normalizedPhone): string
+    {
+        return "dnc:blocked:{$normalizedPhone}";
+    }
+
+    public static function forgetCache(string $phoneNumber): void
+    {
+        Cache::forget(self::cacheKey(self::normalizePhone($phoneNumber)));
+    }
+
     public static function normalizePhone(string $phone): string
     {
         $digits = preg_replace('/[^0-9]/', '', $phone) ?? '';
@@ -34,12 +45,14 @@ final class DNCChecker
     {
         $normalized = self::normalizePhone($phoneNumber);
 
-        return DoNotCall::whereIn('phone_number', [$phoneNumber, $normalized])
-            ->where(function ($query) {
-                $query->whereNull('expires_at')
-                    ->orWhere('expires_at', '>', now());
-            })
-            ->exists();
+        return (bool) Cache::remember(self::cacheKey($normalized), now()->addMinutes(5), function () use ($phoneNumber, $normalized) {
+            return DoNotCall::whereIn('phone_number', [$phoneNumber, $normalized])
+                ->where(function ($query) {
+                    $query->whereNull('expires_at')
+                        ->orWhere('expires_at', '>', now());
+                })
+                ->exists();
+        });
     }
 
     /**
@@ -72,6 +85,8 @@ final class DNCChecker
                 'final_disposition' => 'opted_out',
                 'opted_out_at' => now(),
             ]);
+
+        self::forgetCache($normalized);
 
         return $dnc;
     }

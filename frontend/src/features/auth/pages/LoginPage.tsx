@@ -5,6 +5,8 @@ import { apiClient } from '../../../lib/api/client'
 import { useAuthStore } from '../../../stores/authStore'
 import { Button } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/Input'
+import { PersianOtpInput } from '../../../components/vibefarsi/PersianOtpInput'
+import { IranianIdentityInput } from '../../../components/vibefarsi/IranianIdentityInput'
 import { fa } from '../../../i18n/fa'
 
 export const LoginPage: React.FC = () => {
@@ -201,15 +203,11 @@ export const LoginPage: React.FC = () => {
           <div>
             {!otpSent ? (
               <form onSubmit={handleRequestOtp} className="space-y-4">
-                <Input
+                <IranianIdentityInput
+                  kind="mobile"
                   label={fa.auth.phone}
-                  type="tel"
-                  dir="ltr"
-                  placeholder={fa.auth.phonePlaceholder}
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  required
-                  leadingIcon={<Phone className="h-4 w-4" />}
+                  onChange={setPhone}
                 />
                 <Button
                   type="submit"
@@ -222,17 +220,16 @@ export const LoginPage: React.FC = () => {
               </form>
             ) : (
               <form onSubmit={handleVerifyOtp} className="space-y-4">
-                <Input
-                  label={fa.auth.otpCode}
-                  type="text"
-                  dir="ltr"
-                  placeholder={fa.auth.otpPlaceholder}
-                  value={otpCode}
-                  onChange={(e) => setOtpCode(e.target.value)}
-                  required
-                  maxLength={5}
-                  leadingIcon={<KeyRound className="h-4 w-4" />}
-                />
+                <div className="space-y-2">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 text-center">
+                    {fa.auth.otpCode}
+                  </label>
+                  <PersianOtpInput
+                    value={otpCode}
+                    onChange={setOtpCode}
+                    length={5}
+                  />
+                </div>
                 <Button
                   type="submit"
                   isLoading={isLoading}

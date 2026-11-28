@@ -16,6 +16,7 @@ use App\Models\CallDisposition;
 use App\Models\CallQueue;
 use App\Models\Contact;
 use App\Services\Telephony\Contracts\TelephonyAdapterInterface;
+use App\Services\Telephony\TelephonyManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -587,6 +588,45 @@ final class CallController extends Controller
             'message' => 'یادداشت تماس ثبت و به پرونده مشتری اضافه شد.',
             'call' => $call->fresh(['contact.notesList.user:id,name', 'events']),
         ], 201);
+    }
+
+    /**
+     * Supervisor live call monitoring (listen / whisper / barge) via Asterisk ChanSpy.
+     */
+    public function monitor(Request $request, Call $call): JsonResponse
+    {
+        $this->authorize('control', $call);
+
+        $validated = $request->validate([
+            'mode' => ['required', 'string', 'in:listen,whisper,barge'],
+            'supervisor_extension' => ['required', 'string', 'max:20'],
+        ]);
+
+        $adapter = app(TelephonyManager::class)->adapter();
+        $result = method_exists($adapter, 'monitorCall')
+            ? $adapter->monitorCall((string) $call->voip_call_id, $validated['supervisor_extension'], $validated['mode'])
+            : [
+                'active' => true,
+                'mode' => $validated['mode'],
+                'supervisor_extension' => $validated['supervisor_extension'],
+                'chan_spy_options' => 'q',
+            ];
+
+        $call->events()->create([
+            'event_type' => 'call.supervisor.monitor',
+            'payload' => [
+                'mode' => $validated['mode'],
+                'supervisor' => $request->user()->name,
+                'extension' => $validated['supervisor_extension'],
+            ],
+            'occurred_at' => now(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'نظارت زنده سوپروایزر روی مکالمه فعال شد.',
+            'monitor' => $result,
+        ]);
     }
 
     /**

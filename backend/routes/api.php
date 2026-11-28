@@ -96,6 +96,7 @@ Route::middleware(['auth:sanctum', 'throttle:api', 'audit'])->group(function () 
         Route::post('{call}/hold', [CallController::class, 'hold']);
         Route::post('{call}/mute', [CallController::class, 'mute']);
         Route::post('{call}/transfer', [CallController::class, 'transfer']);
+        Route::post('{call}/monitor', [CallController::class, 'monitor']);
         Route::post('{call}/recording/start', [CallController::class, 'startRecording']);
         Route::post('{call}/recording/stop', [CallController::class, 'stopRecording']);
         Route::post('{call}/disposition', [CallController::class, 'disposition']);

@@ -21,6 +21,7 @@ import { Button } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/Input'
 import { Badge } from '../../../components/ui/Badge'
 import { Modal } from '../../../components/ui/Modal'
+import { InteractiveFlowCanvas } from '../../../components/ivr/InteractiveFlowCanvas'
 import { toPersianDigits } from '../../../lib/numerals'
 import { fa } from '../../../i18n/fa'
 import type {
@@ -306,6 +307,19 @@ export const AIReceptionistPage: React.FC = () => {
               </div>
             ) : (
               <div className="space-y-4">
+                {/* Interactive @xyflow/react Drag & Zoom Visual Graph */}
+                {activeFlow && activeFlow.nodes?.length > 0 && (
+                  <InteractiveFlowCanvas
+                    nodes={activeFlow.nodes}
+                    edges={activeFlow.edges || []}
+                    selectedNodeId={selectedNode?.id ?? null}
+                    onSelectNode={(nodeId) => {
+                      const found = activeFlow.nodes.find((n) => n.id === nodeId)
+                      if (found) setSelectedNode(found)
+                    }}
+                  />
+                )}
+
                 {/* Entry & Router Nodes */}
                 {activeFlow?.nodes?.slice(0, 2).map((node, index) => (
                   <React.Fragment key={node.id}>

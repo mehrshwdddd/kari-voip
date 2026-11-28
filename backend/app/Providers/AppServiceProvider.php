@@ -7,15 +7,18 @@ use App\Events\CallEnded;
 use App\Events\CallStarted;
 use App\Models\Appointment;
 use App\Models\Contact;
+use App\Models\DoNotCall;
 use App\Models\Payment;
 use App\Services\AI\Adapters\OpenAICompatibleAdapter;
 use App\Services\AI\Contracts\AIAdapterInterface;
 use App\Services\AI\IntentDetector;
+use App\Services\Campaign\DNCChecker;
 use App\Services\Telephony\Contracts\TelephonyAdapterInterface;
 use App\Services\Telephony\TelephonyManager;
 use App\Services\WebhookDispatcherService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -120,5 +123,14 @@ class AppServiceProvider extends ServiceProvider
                 'method' => $payment->method,
             ]);
         });
+
+        // Keep DNC cache strictly consistent on manual CRUD changes
+        DoNotCall::saved(fn (DoNotCall $dnc) => DNCChecker::forgetCache($dnc->phone_number));
+        DoNotCall::deleted(fn (DoNotCall $dnc) => DNCChecker::forgetCache($dnc->phone_number));
+
+        // Detect N+1 lazy loading in local/staging environments (Laravel 13 best practice)
+        if ($this->app->environment('local', 'staging')) {
+            Model::preventLazyLoading(true);
+        }
     }
 }

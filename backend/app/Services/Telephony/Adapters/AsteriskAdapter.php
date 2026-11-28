@@ -108,6 +108,36 @@ final class AsteriskAdapter implements TelephonyAdapterInterface
         return true;
     }
 
+    /**
+     * Supervisor live call monitoring via Asterisk ChanSpy (listen, whisper, barge).
+     *
+     * @return array{active: bool, mode: string, supervisor_extension: string, chan_spy_options: string}
+     */
+    public function monitorCall(string $voipCallId, string $supervisorExtension, string $mode = 'listen'): array
+    {
+        $chanSpyOptions = match ($mode) {
+            'whisper' => 'qw',
+            'barge' => 'qB',
+            default => 'q',
+        };
+
+        $this->sendAriCommand('channels', 'POST', [
+            'endpoint' => "PJSIP/{$supervisorExtension}",
+            'app' => 'voicereach-chanspy',
+            'variables' => [
+                'SPY_TARGET_CHANNEL' => $voipCallId,
+                'SPY_OPTIONS' => $chanSpyOptions,
+            ],
+        ]);
+
+        return [
+            'active' => true,
+            'mode' => $mode,
+            'supervisor_extension' => $supervisorExtension,
+            'chan_spy_options' => $chanSpyOptions,
+        ];
+    }
+
     public function startRecording(string $voipCallId): string
     {
         $recordingName = "rec_{$voipCallId}_".now()->format('Ymd_His');

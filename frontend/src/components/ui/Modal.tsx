@@ -56,7 +56,7 @@ export const Modal: React.FC<ModalProps> = ({
         role="dialog"
         aria-modal="true"
         className={cn(
-          'relative w-full rounded-2xl bg-white p-6 shadow-2xl transition-all duration-200 dark:bg-slate-900 border border-slate-200 dark:border-slate-800',
+          'relative w-full max-h-[90dvh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl transition-all duration-200 dark:bg-slate-900 border border-slate-200 dark:border-slate-800',
           maxWidthClasses[maxWidth]
         )}
       >

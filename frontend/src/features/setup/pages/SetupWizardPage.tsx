@@ -117,7 +117,7 @@ export const SetupWizardPage: React.FC = () => {
 
   if (isChecking) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900" dir="rtl">
+      <div className="min-h-[100dvh] flex items-center justify-center bg-gray-50 dark:bg-gray-900" dir="rtl">
         <div className="text-sm text-gray-500 flex items-center gap-2">
           <Sparkles className="w-5 h-5 animate-spin text-emerald-600" />
           در حال بررسی وضعیت استقرار سامانه...

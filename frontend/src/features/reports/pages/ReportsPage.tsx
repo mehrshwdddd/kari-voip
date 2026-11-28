@@ -25,6 +25,7 @@ import { Card } from '../../../components/ui/Card'
 import { Button } from '../../../components/ui/Button'
 import { Badge } from '../../../components/ui/Badge'
 import { ContextMenu } from '../../../components/devigner/ContextMenu'
+import { JalaliDatePicker } from '../../../components/vibefarsi/JalaliDatePicker'
 import { toPersianDigits } from '../../../lib/numerals'
 import { formatToman } from '../../../lib/currency'
 import { formatJalali } from '../../../lib/jalali'
@@ -149,31 +150,17 @@ export const ReportsPage: React.FC = () => {
             </select>
           </div>
 
-          <div>
-            <label className="block text-[11px] text-slate-400 mb-1">
-              {fa.reports.fromDate} {fromDate && `(${formatJalali(fromDate)})`}
-            </label>
-            <input
-              type="date"
-              dir="ltr"
-              value={fromDate}
-              onChange={(e) => setFromDate(e.target.value)}
-              className="w-full min-h-[40px] rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900"
-            />
-          </div>
+          <JalaliDatePicker
+            label={fa.reports.fromDate}
+            value={fromDate}
+            onChange={setFromDate}
+          />
 
-          <div>
-            <label className="block text-[11px] text-slate-400 mb-1">
-              {fa.reports.toDate} {toDate && `(${formatJalali(toDate)})`}
-            </label>
-            <input
-              type="date"
-              dir="ltr"
-              value={toDate}
-              onChange={(e) => setToDate(e.target.value)}
-              className="w-full min-h-[40px] rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900"
-            />
-          </div>
+          <JalaliDatePicker
+            label={fa.reports.toDate}
+            value={toDate}
+            onChange={setToDate}
+          />
         </div>
       </Card>
 

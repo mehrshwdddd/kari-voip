@@ -1,0 +1,18 @@
+{
+  "name": "VoiceReach OS — سیستم‌عامل ارتباطات صوتی",
+  "short_name": "VoiceReach",
+  "description": "مرکز تماس، منشی هوشمند فارسی، نوبت‌دهی و CRM یکپارچه کسب‌وکارها",
+  "start_url": "/workspace",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "fa-IR",
+  "background_color": "#0f172a",
+  "theme_color": "#059669",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

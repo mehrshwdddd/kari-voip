@@ -16,6 +16,7 @@ use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Symfony\Component\HttpFoundation\Response;
 
 final class ReportController extends Controller
@@ -23,60 +24,69 @@ final class ReportController extends Controller
     public function dashboard(Request $request): JsonResponse
     {
         $branchId = $request->filled('branch_id') ? $request->integer('branch_id') : null;
+        $cacheKey = 'reports:dashboard:branch:'.($branchId ?? 'all');
 
-        $callQuery = Call::query();
-        $contactQuery = Contact::query();
-        $appointmentQuery = Appointment::query();
-        $invoiceQuery = Invoice::query();
+        $compute = function () use ($branchId): array {
+            $callQuery = Call::query();
+            $contactQuery = Contact::query();
+            $appointmentQuery = Appointment::query();
+            $invoiceQuery = Invoice::query();
 
-        if ($branchId) {
-            $callQuery->where('branch_id', $branchId);
-            $contactQuery->where('branch_id', $branchId);
-            $appointmentQuery->where('branch_id', $branchId);
-            $invoiceQuery->where('branch_id', $branchId);
-        }
+            if ($branchId) {
+                $callQuery->where('branch_id', $branchId);
+                $contactQuery->where('branch_id', $branchId);
+                $appointmentQuery->where('branch_id', $branchId);
+                $invoiceQuery->where('branch_id', $branchId);
+            }
 
-        $totalCalls = (clone $callQuery)->count();
-        $inboundCalls = (clone $callQuery)->where('direction', 'inbound')->count();
-        $outboundCalls = (clone $callQuery)->where('direction', 'outbound')->count();
-        $missedCalls = (clone $callQuery)->where('status', 'missed')->count();
-        $avgCallDuration = (int) round((float) (clone $callQuery)->where('duration_seconds', '>', 0)->avg('duration_seconds'));
+            $totalCalls = (clone $callQuery)->count();
+            $inboundCalls = (clone $callQuery)->where('direction', 'inbound')->count();
+            $outboundCalls = (clone $callQuery)->where('direction', 'outbound')->count();
+            $missedCalls = (clone $callQuery)->where('status', 'missed')->count();
+            $avgCallDuration = (int) round((float) (clone $callQuery)->where('duration_seconds', '>', 0)->avg('duration_seconds'));
 
-        $totalInvoiced = (float) (clone $invoiceQuery)->sum('total_amount');
-        $totalCollected = (float) (clone $invoiceQuery)->sum('paid_amount');
-        $totalOutstanding = (float) (clone $invoiceQuery)->sum('remaining_amount');
+            $totalInvoiced = (float) (clone $invoiceQuery)->sum('total_amount');
+            $totalCollected = (float) (clone $invoiceQuery)->sum('paid_amount');
+            $totalOutstanding = (float) (clone $invoiceQuery)->sum('remaining_amount');
 
-        return response()->json([
-            'kpis' => [
-                'total_contacts' => $contactQuery->count(),
-                'vip_contacts' => (clone $contactQuery)->where('is_vip', true)->count(),
-                'total_calls' => $totalCalls,
-                'inbound_calls' => $inboundCalls,
-                'outbound_calls' => $outboundCalls,
-                'missed_calls' => $missedCalls,
-                'avg_call_duration_seconds' => $avgCallDuration,
-                'total_campaigns' => Campaign::count(),
-                'dnc_count' => DoNotCall::count(),
-                'total_appointments' => $appointmentQuery->count(),
-                'confirmed_appointments' => (clone $appointmentQuery)->where('status', 'confirmed')->count(),
-                'total_invoiced_toman' => $totalInvoiced,
-                'total_collected_toman' => $totalCollected,
-                'total_outstanding_toman' => $totalOutstanding,
-                'total_sms_sent' => MessageLog::where('status', 'sent')->count(),
-            ],
-            'charts' => [
-                'calls_by_direction' => [
-                    ['name' => 'تماس ورودی', 'count' => $inboundCalls],
-                    ['name' => 'تماس خروجی', 'count' => $outboundCalls],
-                    ['name' => 'بی‌پاسخ', 'count' => $missedCalls],
+            return [
+                'kpis' => [
+                    'total_contacts' => $contactQuery->count(),
+                    'vip_contacts' => (clone $contactQuery)->where('is_vip', true)->count(),
+                    'total_calls' => $totalCalls,
+                    'inbound_calls' => $inboundCalls,
+                    'outbound_calls' => $outboundCalls,
+                    'missed_calls' => $missedCalls,
+                    'avg_call_duration_seconds' => $avgCallDuration,
+                    'total_campaigns' => Campaign::count(),
+                    'dnc_count' => DoNotCall::count(),
+                    'total_appointments' => $appointmentQuery->count(),
+                    'confirmed_appointments' => (clone $appointmentQuery)->where('status', 'confirmed')->count(),
+                    'total_invoiced_toman' => $totalInvoiced,
+                    'total_collected_toman' => $totalCollected,
+                    'total_outstanding_toman' => $totalOutstanding,
+                    'total_sms_sent' => MessageLog::where('status', 'sent')->count(),
                 ],
-                'revenue_breakdown' => [
-                    ['name' => 'مبلغ صادرشده', 'amount' => $totalInvoiced],
-                    ['name' => 'وصول‌شده', 'amount' => $totalCollected],
-                    ['name' => 'مانده مطالبات', 'amount' => $totalOutstanding],
+                'charts' => [
+                    'calls_by_direction' => [
+                        ['name' => 'تماس ورودی', 'count' => $inboundCalls],
+                        ['name' => 'تماس خروجی', 'count' => $outboundCalls],
+                        ['name' => 'بی‌پاسخ', 'count' => $missedCalls],
+                    ],
+                    'revenue_breakdown' => [
+                        ['name' => 'مبلغ صادرشده', 'amount' => $totalInvoiced],
+                        ['name' => 'وصول‌شده', 'amount' => $totalCollected],
+                        ['name' => 'مانده مطالبات', 'amount' => $totalOutstanding],
+                    ],
                 ],
-            ],
-        ]);
+            ];
+        };
+
+        $payload = $request->boolean('fresh')
+            ? $compute()
+            : Cache::flexible($cacheKey, [30, 120], $compute);
+
+        return response()->json($payload);
     }
 
     public function calls(Request $request): JsonResponse
