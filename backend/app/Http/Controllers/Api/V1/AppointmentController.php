@@ -10,8 +10,10 @@ use App\Models\StaffSchedule;
 use App\Services\Appointments\AvailabilityEngine;
 use App\Services\Appointments\ReminderScheduler;
 use Carbon\Carbon;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 final class AppointmentController extends Controller
 {
@@ -99,49 +101,71 @@ final class AppointmentController extends Controller
         $staff = Staff::findOrFail($validated['staff_id']);
         $service = Service::findOrFail($validated['service_id']);
         $startsAt = Carbon::parse($validated['starts_at'], 'Asia/Tehran');
+        $lockKey = "appointment_slot:{$staff->id}:{$startsAt->format('Y-m-d_H:i')}";
 
-        $check = $this->availabilityEngine->checkSlot($staff, $service, $startsAt);
-        if (! $check['available']) {
+        try {
+            $result = Cache::lock($lockKey, 10)->block(5, function () use ($staff, $service, $startsAt, $validated, $request) {
+                $check = $this->availabilityEngine->checkSlot($staff, $service, $startsAt);
+                if (! $check['available']) {
+                    return [
+                        'conflict' => true,
+                        'reason' => $check['reason'],
+                    ];
+                }
+
+                $duration = max(5, $service->duration_minutes ?: 30);
+                $endsAt = $startsAt->copy()->addMinutes($duration);
+                $price = (float) $service->price;
+                $discount = (float) ($validated['discount'] ?? 0);
+                $taxable = max(0, $price - $discount);
+                $tax = round($taxable * 0.09, 2);
+                $totalAmount = round($taxable + $tax, 2);
+
+                $appointment = Appointment::create([
+                    'branch_id' => $validated['branch_id'] ?? $request->user()->branch_id,
+                    'contact_id' => $validated['contact_id'],
+                    'service_id' => $service->id,
+                    'staff_id' => $staff->id,
+                    'status' => 'confirmed',
+                    'starts_at' => $startsAt,
+                    'ends_at' => $endsAt,
+                    'duration_minutes' => $duration,
+                    'price' => $price,
+                    'discount' => $discount,
+                    'tax' => $tax,
+                    'total_amount' => $totalAmount,
+                    'paid_amount' => 0,
+                    'payment_status' => 'unpaid',
+                    'source' => $validated['source'] ?? 'manual',
+                    'created_by' => $request->user()->id,
+                    'notes' => $validated['notes'] ?? null,
+                ]);
+
+                $this->reminderScheduler->scheduleForAppointment($appointment);
+
+                return [
+                    'conflict' => false,
+                    'appointment' => $appointment,
+                ];
+            });
+        } catch (LockTimeoutException) {
             return response()->json([
                 'success' => false,
-                'message' => $check['reason'],
-            ], 422);
+                'message' => 'این بازه زمانی هم‌اکنون در حال رزرو توسط کاربر دیگری است. لطفاً لحظه‌ای بعد تلاش کنید.',
+            ], 409);
         }
 
-        $duration = max(5, $service->duration_minutes ?: 30);
-        $endsAt = $startsAt->copy()->addMinutes($duration);
-        $price = (float) $service->price;
-        $discount = (float) ($validated['discount'] ?? 0);
-        $taxable = max(0, $price - $discount);
-        $tax = round($taxable * 0.09, 2);
-        $totalAmount = round($taxable + $tax, 2);
-
-        $appointment = Appointment::create([
-            'branch_id' => $validated['branch_id'] ?? $request->user()->branch_id,
-            'contact_id' => $validated['contact_id'],
-            'service_id' => $service->id,
-            'staff_id' => $staff->id,
-            'status' => 'confirmed',
-            'starts_at' => $startsAt,
-            'ends_at' => $endsAt,
-            'duration_minutes' => $duration,
-            'price' => $price,
-            'discount' => $discount,
-            'tax' => $tax,
-            'total_amount' => $totalAmount,
-            'paid_amount' => 0,
-            'payment_status' => 'unpaid',
-            'source' => $validated['source'] ?? 'manual',
-            'created_by' => $request->user()->id,
-            'notes' => $validated['notes'] ?? null,
-        ]);
-
-        $this->reminderScheduler->scheduleForAppointment($appointment);
+        if ($result['conflict']) {
+            return response()->json([
+                'success' => false,
+                'message' => $result['reason'],
+            ], 422);
+        }
 
         return response()->json([
             'success' => true,
             'message' => 'نوبت با موفقیت رزرو شد و یادآور پیامکی زمان‌بندی گردید.',
-            'appointment' => $appointment->load(['contact', 'service', 'staff', 'reminders']),
+            'appointment' => $result['appointment']->load(['contact', 'service', 'staff', 'reminders']),
         ], 201);
     }
 

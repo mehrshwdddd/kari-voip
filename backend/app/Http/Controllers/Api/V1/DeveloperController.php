@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Webhook;
+use App\Rules\SafeWebhookUrl;
 use App\Services\WebhookDispatcherService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -109,7 +110,7 @@ final class DeveloperController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'url' => ['required', 'url'],
+            'url' => ['required', 'url', new SafeWebhookUrl],
             'secret' => ['nullable', 'string', 'min:8'],
             'events' => ['required', 'array'],
             'events.*' => ['string'],
@@ -153,7 +154,7 @@ final class DeveloperController extends Controller
     {
         $validated = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:255'],
-            'url' => ['sometimes', 'required', 'url'],
+            'url' => ['sometimes', 'required', 'url', new SafeWebhookUrl],
             'secret' => ['nullable', 'string', 'min:8'],
             'events' => ['sometimes', 'required', 'array'],
             'events.*' => ['string'],

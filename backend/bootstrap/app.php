@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AuditActivity;
+use App\Http\Middleware\RequestContextMiddleware;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -17,6 +18,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->validateCsrfTokens(except: [
             'api/*',
+        ]);
+
+        $middleware->api(prepend: [
+            RequestContextMiddleware::class,
         ]);
 
         $middleware->alias([

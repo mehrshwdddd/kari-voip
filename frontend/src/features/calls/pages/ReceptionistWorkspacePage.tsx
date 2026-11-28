@@ -32,6 +32,7 @@ import { Input } from '../../../components/ui/Input'
 import { Badge } from '../../../components/ui/Badge'
 import { Modal } from '../../../components/ui/Modal'
 import { EmptyState } from '../../../components/ui/EmptyState'
+import { WebRtcSoftphoneBar } from '../../../components/calls/WebRtcSoftphoneBar'
 import { toPersianDigits } from '../../../lib/numerals'
 import { formatToman } from '../../../lib/currency'
 import { formatJalali } from '../../../lib/jalali'
@@ -260,6 +261,12 @@ export const ReceptionistWorkspacePage: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Embedded WebRTC Softphone & Desktop Ring Notification Bar */}
+      <WebRtcSoftphoneBar
+        ringingCall={currentCall?.status === 'ringing' ? currentCall : null}
+        socketConnected={connected}
+      />
 
       {/* Dialpad / Click-to-Call Bar */}
       <Card className="p-4">

@@ -3,14 +3,21 @@
 namespace App\Providers;
 
 use App\Enums\RoleEnum;
+use App\Events\CallEnded;
+use App\Events\CallStarted;
+use App\Models\Appointment;
+use App\Models\Contact;
+use App\Models\Payment;
 use App\Services\AI\Adapters\OpenAICompatibleAdapter;
 use App\Services\AI\Contracts\AIAdapterInterface;
 use App\Services\AI\IntentDetector;
 use App\Services\Telephony\Contracts\TelephonyAdapterInterface;
 use App\Services\Telephony\TelephonyManager;
+use App\Services\WebhookDispatcherService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
@@ -64,6 +71,54 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('webhook', function (Request $request) {
             return Limit::perMinute(300)->by($request->ip());
+        });
+
+        // Domain event -> Async Outgoing Webhook Dispatcher
+        Event::listen(CallStarted::class, function (CallStarted $event): void {
+            app(WebhookDispatcherService::class)->dispatchAsync('call.started', [
+                'call_id' => $event->call->id,
+                'voip_call_id' => $event->call->voip_call_id,
+                'caller_number' => $event->call->caller_number,
+                'callee_number' => $event->call->callee_number,
+                'direction' => $event->call->direction?->value ?? $event->call->direction,
+            ]);
+        });
+
+        Event::listen(CallEnded::class, function (CallEnded $event): void {
+            app(WebhookDispatcherService::class)->dispatchAsync('call.ended', [
+                'call_id' => $event->call->id,
+                'voip_call_id' => $event->call->voip_call_id,
+                'duration_seconds' => $event->call->duration_seconds,
+                'status' => $event->call->status?->value ?? $event->call->status,
+            ]);
+        });
+
+        Appointment::created(function (Appointment $appointment): void {
+            app(WebhookDispatcherService::class)->dispatchAsync('appointment.created', [
+                'appointment_id' => $appointment->id,
+                'contact_id' => $appointment->contact_id,
+                'staff_id' => $appointment->staff_id,
+                'service_id' => $appointment->service_id,
+                'starts_at' => $appointment->starts_at?->toIso8601String(),
+                'status' => $appointment->status,
+            ]);
+        });
+
+        Contact::created(function (Contact $contact): void {
+            app(WebhookDispatcherService::class)->dispatchAsync('contact.created', [
+                'contact_id' => $contact->id,
+                'full_name' => trim("{$contact->first_name} {$contact->last_name}"),
+                'phone_primary' => $contact->phone_primary,
+            ]);
+        });
+
+        Payment::created(function (Payment $payment): void {
+            app(WebhookDispatcherService::class)->dispatchAsync('invoice.paid', [
+                'payment_id' => $payment->id,
+                'invoice_id' => $payment->invoice_id,
+                'amount' => $payment->amount,
+                'method' => $payment->method,
+            ]);
         });
     }
 }

@@ -154,9 +154,12 @@ final class IvrFlowController extends Controller
     {
         $validated = $request->validate([
             'caller_number' => ['nullable', 'string', 'max:30'],
-            'utterance' => ['nullable', 'string'],
+            'utterance' => ['nullable', 'string', 'max:2000'],
             'dtmf' => ['nullable', 'string', 'max:5'],
             'flow_id' => ['nullable', 'exists:ivr_flows,id'],
+            'session_key' => ['nullable', 'string', 'max:64'],
+            'require_verification' => ['nullable', 'boolean'],
+            'verified_pin' => ['nullable', 'string', 'max:10'],
         ]);
 
         $result = $this->flowEngine->processInteraction($validated);
