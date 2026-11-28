@@ -6,13 +6,16 @@ RUN apk add --no-cache \
     curl \
     libpng-dev \
     libxml2-dev \
+    libzip-dev \
+    libsodium-dev \
+    sqlite-dev \
     zip \
     unzip \
     linux-headers \
     $PHPIZE_DEPS
 
-# Install PHP extensions
-RUN docker-php-ext-install pdo pdo_mysql pcntl bcmath gd \
+# Install PHP extensions (MySQL, SQLite, Zip, Sodium Ed25519, PCNTL for Horizon, Redis)
+RUN docker-php-ext-install pdo pdo_mysql pdo_sqlite pcntl bcmath gd zip sodium \
     && pecl install redis \
     && docker-php-ext-enable redis
 
@@ -25,7 +28,12 @@ WORKDIR /var/www/html
 COPY . .
 
 # Set permissions
-RUN chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
+RUN mkdir -p /var/www/html/storage/framework/cache/data \
+    /var/www/html/storage/framework/sessions \
+    /var/www/html/storage/framework/views \
+    /var/www/html/storage/logs \
+    /var/www/html/bootstrap/cache \
+    && chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
 
 EXPOSE 9000
 CMD ["php-fpm"]
