@@ -648,14 +648,21 @@ final class CallController extends Controller
             ['call' => $call->id]
         );
 
+        $downloadUrl = URL::temporarySignedRoute(
+            'api.v1.calls.recording.stream',
+            now()->addMinutes(15),
+            ['call' => $call->id, 'download' => 1]
+        );
+
         return response()->json([
             'recording_url' => $signedUrl,
+            'download_url' => $downloadUrl,
             'expires_in_seconds' => 900,
         ]);
     }
 
     /**
-     * Stream the recording file after verifying the cryptographic signature.
+     * Stream or download the recording file after verifying the cryptographic signature.
      */
     public function streamRecording(Request $request, Call $call): Response
     {
@@ -671,9 +678,11 @@ final class CallController extends Controller
             ? Storage::disk('local')->get($call->recording_path)
             : $this->generateSilentWavBytes();
 
+        $disposition = $request->boolean('download') ? 'attachment' : 'inline';
+
         return response($bytes, 200, [
             'Content-Type' => 'audio/wav',
-            'Content-Disposition' => 'inline; filename="call-'.$call->id.'.wav"',
+            'Content-Disposition' => $disposition.'; filename="voicereach-call-'.$call->id.'.wav"',
         ]);
     }
 

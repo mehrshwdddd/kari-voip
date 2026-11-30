@@ -20,6 +20,11 @@ import { Badge } from '../../../components/ui/Badge'
 import { Modal } from '../../../components/ui/Modal'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { InvoiceReceiptPrinter } from '../../../components/billing/InvoiceReceiptPrinter'
+import { JalaliDatePicker } from '../../../components/vibefarsi/JalaliDatePicker'
+import { IranianIdentityInput } from '../../../components/vibefarsi/IranianIdentityInput'
+import { TomanAmountInput } from '../../../components/vibefarsi/TomanAmountInput'
+import { PaginationBar } from '../../../components/ui/PaginationBar'
+import { downloadInvoicePdf } from '../../../lib/pdfGenerator'
 import { toPersianDigits } from '../../../lib/numerals'
 import { formatToman } from '../../../lib/currency'
 import { formatJalali } from '../../../lib/jalali'
@@ -38,7 +43,9 @@ export const AppointmentsPage: React.FC = () => {
   const queryClient = useQueryClient()
 
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().slice(0, 10))
+  const [filterByDate, setFilterByDate] = useState(false)
   const [statusFilter, setStatusFilter] = useState('')
+  const [page, setPage] = useState(1)
   const [bookModalOpen, setBookModalOpen] = useState(false)
   const [serviceModalOpen, setServiceModalOpen] = useState(false)
   const [staffModalOpen, setStaffModalOpen] = useState(false)
@@ -66,10 +73,12 @@ export const AppointmentsPage: React.FC = () => {
   const [stfPhone, setStfPhone] = useState('')
 
   const { data: appointmentsData, isLoading } = useQuery<PaginatedResponse<Appointment>>({
-    queryKey: ['appointments-list', statusFilter],
+    queryKey: ['appointments-list', statusFilter, filterByDate ? selectedDate : 'all', page],
     queryFn: async () => {
       const params = new URLSearchParams()
+      params.append('page', String(page))
       if (statusFilter) params.append('status', statusFilter)
+      if (filterByDate && selectedDate) params.append('date', selectedDate)
       const res = await apiClient.get(`/appointments?${params.toString()}`)
       return res.data
     },
@@ -145,8 +154,13 @@ export const AppointmentsPage: React.FC = () => {
 
   const issueInvoiceMutation = useMutation({
     mutationFn: async (apt: Appointment) => {
+      const resolvedContactId = apt.contact_id || apt.contact?.id
+      const resolvedServiceId = apt.service_id || apt.service?.id
+      const resolvedPrice =
+        Number(apt.price) || Number(apt.service?.price) || Number(apt.total_amount) || 500000
+
       const res = await apiClient.post('/invoices', {
-        contact_id: apt.contact_id,
+        contact_id: resolvedContactId,
         appointment_id: apt.id,
         type: 'service',
         items: [
@@ -154,10 +168,10 @@ export const AppointmentsPage: React.FC = () => {
             name: apt.service?.name || 'خدمت نوبت‌دهی',
             description: `نوبت شماره ${apt.booking_number}`,
             quantity: 1,
-            unit_price: Number(apt.price) || 500000,
+            unit_price: resolvedPrice,
             discount_amount: Number(apt.discount) || 0,
             tax_percent: 9,
-            service_id: apt.service_id,
+            service_id: resolvedServiceId || null,
           },
         ],
       })
@@ -165,7 +179,15 @@ export const AppointmentsPage: React.FC = () => {
     },
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['invoices-list'] })
-      setReceiptInvoiceId(res.invoice.id)
+      const invId = res.invoice?.id ?? res.data?.id
+      if (invId) {
+        setReceiptInvoiceId(invId)
+      }
+      setFeedback(res.message || 'فاکتور نوبت با موفقیت صادر شد.')
+      setTimeout(() => setFeedback(null), 4000)
+    },
+    onError: (err: any) => {
+      setFormError(err.response?.data?.message || 'خطا در صدور فاکتور نوبت.')
     },
   })
 
@@ -273,21 +295,35 @@ export const AppointmentsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Services & Staff Strip */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="p-4 flex items-center justify-between">
-          <div>
-            <span className="text-xs text-slate-400">تاریخ تقویم جلالی</span>
-            <div className="text-sm font-black text-slate-900 dark:text-slate-100 mt-1">
-              {formatJalali(selectedDate)}
-            </div>
+      {/* Services & Filter Strip (Jalali Date Filter + Status Filter) */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+        <Card className="p-4 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
+              فیلتر تاریخ تقویم شمسی
+            </span>
+            {filterByDate ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setFilterByDate(false)
+                  setPage(1)
+                }}
+                className="text-[11px] font-extrabold text-rose-600 hover:underline cursor-pointer"
+              >
+                نمایش همه تاریخ‌ها
+              </button>
+            ) : (
+              <span className="text-[11px] text-emerald-600 font-bold">همه تاریخ‌ها فعال</span>
+            )}
           </div>
-          <input
-            type="date"
-            dir="ltr"
+          <JalaliDatePicker
             value={selectedDate}
-            onChange={(e) => setSelectedDate(e.target.value)}
-            className="rounded-xl border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800"
+            onChange={(iso) => {
+              setSelectedDate(iso)
+              setFilterByDate(true)
+              setPage(1)
+            }}
           />
         </Card>
 
@@ -301,21 +337,24 @@ export const AppointmentsPage: React.FC = () => {
           <Badge variant="primary">بررسی خودکار Buffer</Badge>
         </Card>
 
-        <Card className="p-4 flex items-center justify-between">
-          <div>
+        <Card className="p-4 flex items-center justify-between gap-3">
+          <div className="flex-1">
             <span className="text-xs text-slate-400">فیلتر وضعیت نوبت‌ها</span>
             <select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="mt-1 block w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent text-xs font-bold"
+              onChange={(e) => {
+                setStatusFilter(e.target.value)
+                setPage(1)
+              }}
+              className="mt-1.5 block w-full min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-blue-500"
             >
-              <option value="">همه نوبت‌ها</option>
+              <option value="">همه وضعیت‌ها</option>
               <option value="confirmed">{fa.appointments.statusConfirmed}</option>
               <option value="completed">{fa.appointments.statusCompleted}</option>
               <option value="no_show">{fa.appointments.statusNoShow}</option>
             </select>
           </div>
-          <Calendar className="h-6 w-6 text-blue-500" />
+          <Calendar className="h-6 w-6 text-blue-500 shrink-0" />
         </Card>
       </div>
 
@@ -428,6 +467,13 @@ export const AppointmentsPage: React.FC = () => {
               </div>
             </Card>
           ))}
+
+          <PaginationBar
+            currentPage={appointmentsData?.current_page ?? page}
+            lastPage={appointmentsData?.last_page ?? 1}
+            total={appointmentsData?.total}
+            onPageChange={setPage}
+          />
         </div>
       )}
 
@@ -500,13 +546,10 @@ export const AppointmentsPage: React.FC = () => {
             </div>
           </div>
 
-          <Input
-            label={`${fa.appointments.selectDate} (${formatJalali(bookingDate)})`}
-            type="date"
-            dir="ltr"
+          <JalaliDatePicker
+            label={fa.appointments.selectDate}
             value={bookingDate}
-            onChange={(e) => setBookingDate(e.target.value)}
-            required
+            onChange={(iso) => setBookingDate(iso)}
           />
 
           {/* Interactive Time Slots from AvailabilityEngine */}
@@ -649,11 +692,11 @@ export const AppointmentsPage: React.FC = () => {
             value={stfTitle}
             onChange={(e) => setStfTitle(e.target.value)}
           />
-          <Input
-            label="شماره تماس"
-            dir="ltr"
+          <IranianIdentityInput
+            kind="mobile"
+            label="شماره موبایل کارشناس"
             value={stfPhone}
-            onChange={(e) => setStfPhone(e.target.value)}
+            onChange={setStfPhone}
           />
           <div className="flex justify-end gap-2 pt-2">
             <Button

@@ -43,36 +43,46 @@ final class OpenAICompatibleAdapter implements AIAdapterInterface
 
     public function detectIntentAndEntities(string $utterance, array $context = []): array
     {
-        $apiUrl = (string) ($this->config['api_url'] ?? '');
-        $apiKey = (string) ($this->config['api_key'] ?? '');
+        $apiUrl = trim((string) ($this->config['api_url'] ?? ''));
+        $apiKey = trim((string) ($this->config['api_key'] ?? ''));
+        $model = trim((string) ($this->config['model'] ?? 'gpt-4o-mini'));
+        $systemPrompt = trim((string) ($this->config['system_prompt'] ?? 'شما منشی هوشمند فارسی هستید. نیت تماس‌گیرنده را تشخیص دهید و پاسخ کوتاه فارسی بدهید.'));
+        $temperature = (float) ($this->config['temperature'] ?? 0.2);
 
-        if ($apiUrl !== '' && $apiKey !== '' && $apiKey !== 'local_simulated') {
+        $isOllamaLocal = str_contains($apiUrl, '11434') || ($this->config['provider_preset'] ?? '') === 'ollama';
+
+        if ($apiUrl !== '' && ($apiKey !== '' || $isOllamaLocal) && $apiKey !== 'local_simulated') {
             try {
-                $response = Http::timeout(4)
-                    ->withToken($apiKey)
-                    ->post(rtrim($apiUrl, '/').'/v1/chat/completions', [
-                        'model' => $this->config['model'] ?? 'gpt-4o-mini',
-                        'messages' => [
-                            [
-                                'role' => 'system',
-                                'content' => 'شما منشی هوشمند فارسی هستید. نیت تماس‌گیرنده را تشخیص دهید و پاسخ کوتاه فارسی بدهید.',
-                            ],
-                            [
-                                'role' => 'user',
-                                'content' => $utterance,
-                            ],
-                        ],
-                    ]);
+                $base = rtrim($apiUrl, '/');
+                $endpoint = str_ends_with($base, '/v1')
+                    ? "{$base}/chat/completions"
+                    : "{$base}/v1/chat/completions";
+
+                $req = Http::timeout(6);
+                if ($apiKey !== '') {
+                    $req = $req->withToken($apiKey);
+                }
+
+                $response = $req->post($endpoint, [
+                    'model' => $model,
+                    'temperature' => $temperature,
+                    'messages' => [
+                        ['role' => 'system', 'content' => $systemPrompt],
+                        ['role' => 'user', 'content' => $utterance],
+                    ],
+                ]);
 
                 if ($response->successful()) {
-                    $detected = $this->intentDetector->detect($utterance);
+                    $detected = $this->intentDetector->detect($utterance, isset($context['dtmf']) ? (string) $context['dtmf'] : null);
                     $llmReply = $response->json('choices.0.message.content');
 
                     return [
                         'intent' => $detected['intent'],
-                        'confidence' => $detected['confidence'],
+                        'confidence' => max(0.92, (float) $detected['confidence']),
                         'entities' => $detected['entities'],
-                        'reply' => is_string($llmReply) && $llmReply !== '' ? $llmReply : $detected['suggested_reply'],
+                        'reply' => is_string($llmReply) && trim($llmReply) !== '' ? trim($llmReply) : $detected['suggested_reply'],
+                        'engine' => 'live_llm',
+                        'model' => $model,
                     ];
                 }
             } catch (\Throwable) {
@@ -87,6 +97,8 @@ final class OpenAICompatibleAdapter implements AIAdapterInterface
             'confidence' => $detected['confidence'],
             'entities' => $detected['entities'],
             'reply' => $detected['suggested_reply'],
+            'engine' => 'local_nlp_fallback',
+            'model' => 'persian_rule_nlp_v2',
         ];
     }
 

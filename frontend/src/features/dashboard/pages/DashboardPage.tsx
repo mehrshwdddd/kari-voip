@@ -68,84 +68,84 @@ export const DashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Metrics Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
-          <Card.Content className="flex items-center justify-between p-5">
-            <div>
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+      {/* Metrics Row (Compact 2-Column on Mobile, 4-Column on Desktop) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+        <Card className="border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl">
+          <Card.Content className="flex items-center justify-between p-3.5 sm:p-5 gap-2">
+            <div className="min-w-0">
+              <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 block truncate">
                 {fa.dashboard.totalContacts}
               </span>
-              <div className="text-2xl font-black text-slate-900 dark:text-slate-100 mt-1">
+              <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 mt-1">
                 {toPersianDigits(contactsData ?? 0)}
               </div>
-              <div className="flex items-center gap-1 text-[11px] text-emerald-600 font-medium mt-1">
+              <div className="hidden sm:flex items-center gap-1 text-[11px] text-emerald-600 font-medium mt-1">
                 <ArrowTrendingUpIcon className="h-3.5 w-3.5" />
-                <span>مشتریان ثبت‌شده در CRM</span>
+                <span>ثبت‌شده در CRM</span>
               </div>
             </div>
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 dark:bg-blue-950/50 text-blue-600">
-              <UsersIcon className="h-6 w-6" />
+            <div className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 dark:bg-blue-950/50 text-blue-600">
+              <UsersIcon className="h-5 w-5 sm:h-6 sm:w-6" />
             </div>
           </Card.Content>
         </Card>
 
-        <Card className="border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
-          <Card.Content className="flex items-center justify-between p-5">
-            <div>
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+        <Card className="border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl">
+          <Card.Content className="flex items-center justify-between p-3.5 sm:p-5 gap-2">
+            <div className="min-w-0">
+              <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 block truncate">
                 {fa.branches.activeCount}
               </span>
-              <div className="text-2xl font-black text-slate-900 dark:text-slate-100 mt-1">
+              <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 mt-1">
                 {toPersianDigits(branchesData?.length ?? 1)}
               </div>
-              <div className="text-[11px] text-slate-400 mt-1">مراکز تحت پوشش</div>
+              <div className="hidden sm:block text-[11px] text-slate-400 mt-1">مراکز تحت پوشش</div>
             </div>
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 dark:bg-amber-950/50 text-amber-600">
-              <BuildingOffice2Icon className="h-6 w-6" />
+            <div className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-50 dark:bg-amber-950/50 text-amber-600">
+              <BuildingOffice2Icon className="h-5 w-5 sm:h-6 sm:w-6" />
             </div>
           </Card.Content>
         </Card>
 
         <Card
           onClick={() => navigate('/workspace')}
-          className="border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 cursor-pointer hover:border-emerald-500/40 transition-colors"
+          className="border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl cursor-pointer hover:border-emerald-500/40 transition-colors"
         >
-          <Card.Content className="flex items-center justify-between p-5">
-            <div>
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+          <Card.Content className="flex items-center justify-between p-3.5 sm:p-5 gap-2">
+            <div className="min-w-0">
+              <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 block truncate">
                 {fa.dashboard.activeCalls}
               </span>
-              <div className="text-2xl font-black text-slate-900 dark:text-slate-100 mt-1">
+              <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 mt-1">
                 {toPersianDigits(activeCallsData?.length ?? 0)}
               </div>
-              <div className="text-[11px] text-emerald-600 font-medium mt-1">
-                ورود به میز کار منشی (Screen Pop)
+              <div className="hidden sm:block text-[11px] text-emerald-600 font-medium mt-1">
+                ورود به میز کار منشی
               </div>
             </div>
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600">
-              <PhoneIcon className="h-6 w-6" />
+            <div className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600">
+              <PhoneIcon className="h-5 w-5 sm:h-6 sm:w-6" />
             </div>
           </Card.Content>
         </Card>
 
-        <Card className="border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
-          <Card.Content className="flex items-center justify-between p-5">
-            <div>
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+        <Card className="border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl">
+          <Card.Content className="flex items-center justify-between p-3.5 sm:p-5 gap-2">
+            <div className="min-w-0">
+              <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 block truncate">
                 {fa.dashboard.systemHealth}
               </span>
-              <div className="mt-2">
+              <div className="mt-1.5">
                 <Chip size="sm" variant="soft" color="success">
-                  پایدار و برخط (Online)
+                  برخط (Online)
                 </Chip>
               </div>
-              <div className="text-[11px] text-slate-400 mt-1.5">
-                پاسخگویی سرور کمتر از ۳۰ میلی‌ثانیه
+              <div className="hidden sm:block text-[11px] text-slate-400 mt-1">
+                پاسخگویی &lt; ۳۰ms
               </div>
             </div>
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-              <SignalIcon className="h-6 w-6" />
+            <div className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+              <SignalIcon className="h-5 w-5 sm:h-6 sm:w-6" />
             </div>
           </Card.Content>
         </Card>

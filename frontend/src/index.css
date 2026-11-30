@@ -2,12 +2,17 @@
 @import "@heroui/react/styles";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --font-sans: 'IranYekan', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IranYekan', ui-monospace, SFMono-Regular, monospace;
+}
+
 /* -------------------------------------------------------------
-   IranYekan Web Font - 100% Local (Zero CDN)
+   IranYekan Web Font - 100% Local Offline (Zero CDN)
 ------------------------------------------------------------- */
 @font-face {
   font-family: 'IranYekan';
-  src: url('/fonts/IranYekan-Light.woff2') format('woff2');
+  src: local('IRANYekanX'), local('IRANYekan'), url('/fonts/IranYekan-Light.woff2') format('woff2');
   font-weight: 300;
   font-style: normal;
   font-display: swap;
@@ -15,7 +20,7 @@
 
 @font-face {
   font-family: 'IranYekan';
-  src: url('/fonts/IranYekan-Regular.woff2') format('woff2');
+  src: local('IRANYekanX'), local('IRANYekan'), url('/fonts/IranYekan-Regular.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -23,7 +28,7 @@
 
 @font-face {
   font-family: 'IranYekan';
-  src: url('/fonts/IranYekan-Medium.woff2') format('woff2');
+  src: local('IRANYekanX'), local('IRANYekan'), url('/fonts/IranYekan-Medium.woff2') format('woff2');
   font-weight: 500;
   font-style: normal;
   font-display: swap;
@@ -31,7 +36,7 @@
 
 @font-face {
   font-family: 'IranYekan';
-  src: url('/fonts/IranYekan-Bold.woff2') format('woff2');
+  src: local('IRANYekanX'), local('IRANYekan'), url('/fonts/IranYekan-Bold.woff2') format('woff2');
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -39,7 +44,7 @@
 
 @font-face {
   font-family: 'IranYekan';
-  src: url('/fonts/IranYekan-ExtraBold.woff2') format('woff2');
+  src: local('IRANYekanX'), local('IRANYekan'), url('/fonts/IranYekan-ExtraBold.woff2') format('woff2');
   font-weight: 800;
   font-style: normal;
   font-display: swap;
@@ -47,6 +52,7 @@
 
 :root {
   --font-family: 'IranYekan', system-ui, -apple-system, sans-serif;
+  --font-sans: 'IranYekan', system-ui, -apple-system, sans-serif;
   --bg-primary: #f8fafc;
   --bg-surface: #ffffff;
   --bg-surface-elevated: #f1f5f9;
@@ -57,9 +63,7 @@
   --color-primary: #2563eb;
   --color-primary-hover: #1d4ed8;
   --color-primary-light: #eff6ff;
-  --color-success: #059669;
-  --color-warning: #d97706;
-  --color-danger: #dc2626;
+  --accent: var(--color-primary);
   color-scheme: light;
 }
 
@@ -71,14 +75,70 @@
   --text-primary: #f8fafc;
   --text-secondary: #cbd5e1;
   --text-muted: #94a3b8;
-  --color-primary: #3b82f6;
-  --color-primary-hover: #60a5fa;
-  --color-primary-light: #1e293b;
+  --color-primary-light: rgba(59, 130, 246, 0.16);
   color-scheme: dark;
 }
 
-* {
-  font-family: var(--font-family);
+/* Dynamic System Brand Palette Overrides */
+html[data-brand="emerald"] {
+  --color-primary: #059669;
+  --color-primary-hover: #047857;
+  --color-primary-light: #ecfdf5;
+}
+html[data-brand="violet"] {
+  --color-primary: #7c3aed;
+  --color-primary-hover: #6d28d9;
+  --color-primary-light: #f5f3ff;
+}
+html[data-brand="amber"] {
+  --color-primary: #d97706;
+  --color-primary-hover: #b45309;
+  --color-primary-light: #fffbeb;
+}
+html[data-brand="rose"] {
+  --color-primary: #e11d48;
+  --color-primary-hover: #be123c;
+  --color-primary-light: #fff1f2;
+}
+html[data-brand="cyan"] {
+  --color-primary: #0891b2;
+  --color-primary-hover: #0e7490;
+  --color-primary-light: #ecfeff;
+}
+
+/* Map primary utility accents to chosen system brand color */
+html[data-brand]:not([data-brand="blue"]) .bg-blue-600 {
+  background-color: var(--color-primary) !important;
+}
+html[data-brand]:not([data-brand="blue"]) .hover\:bg-blue-700:hover {
+  background-color: var(--color-primary-hover) !important;
+}
+html[data-brand]:not([data-brand="blue"]) .text-blue-600,
+html[data-brand]:not([data-brand="blue"]) .text-blue-700 {
+  color: var(--color-primary) !important;
+}
+html[data-brand]:not([data-brand="blue"]) .border-blue-600,
+html[data-brand]:not([data-brand="blue"]) .focus\:border-blue-500:focus {
+  border-color: var(--color-primary) !important;
+}
+html[data-brand]:not([data-brand="blue"]) [data-slot="button"].button--primary {
+  background-color: var(--color-primary) !important;
+}
+
+/* Enforce IranYekan across all DOM & HeroUI Portals */
+*,
+*::before,
+*::after,
+html,
+body,
+button,
+input,
+select,
+textarea,
+[role="dialog"],
+[role="menu"],
+[data-slot] {
+  font-family: 'IranYekan', system-ui, -apple-system, sans-serif !important;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

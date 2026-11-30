@@ -8,6 +8,7 @@ import { Button } from '../ui/Button'
 import { toPersianDigits } from '../../lib/numerals'
 import { formatToman } from '../../lib/currency'
 import { formatJalali } from '../../lib/jalali'
+import { downloadInvoicePdf } from '../../lib/pdfGenerator'
 import type { ReceiptPrinterPayload } from '../../types'
 
 interface InvoiceReceiptPrinterProps {
@@ -26,6 +27,7 @@ export const InvoiceReceiptPrinter: React.FC<InvoiceReceiptPrinterProps> = ({
   onClose,
 }) => {
   const [stageIndex, setStageIndex] = useState(0)
+  const [downloadingPdf, setDownloadingPdf] = useState(false)
 
   const { data, isLoading } = useQuery<ReceiptPrinterPayload>({
     queryKey: ['invoice-receipt', invoiceId],
@@ -62,9 +64,14 @@ export const InvoiceReceiptPrinter: React.FC<InvoiceReceiptPrinterProps> = ({
   const currentStage = stages[stageIndex]
   const isFinished = stageIndex >= stages.length - 1
 
-  const handleOpenPrintablePdf = () => {
-    if (!invoiceId) return
-    window.open(`/api/v1/invoices/${invoiceId}/pdf`, '_blank')
+  const handleOpenPrintablePdf = async () => {
+    if (!invoiceId || downloadingPdf) return
+    setDownloadingPdf(true)
+    try {
+      await downloadInvoicePdf(invoiceId)
+    } finally {
+      setDownloadingPdf(false)
+    }
   }
 
   return (
@@ -250,10 +257,11 @@ export const InvoiceReceiptPrinter: React.FC<InvoiceReceiptPrinterProps> = ({
               <Button
                 variant="outline"
                 size="sm"
+                isLoading={downloadingPdf}
                 icon={<FileDown className="h-4 w-4 text-blue-600" />}
                 onClick={handleOpenPrintablePdf}
               >
-                نسخه چاپی / PDF
+                {downloadingPdf ? 'در حال ساخت PDF...' : 'دانلود فایل PDF'}
               </Button>
               <Button size="sm" onClick={() => window.print()}>
                 ارسال به پرینتر

@@ -22,6 +22,7 @@ import { Input } from '../../../components/ui/Input'
 import { Badge } from '../../../components/ui/Badge'
 import { Modal } from '../../../components/ui/Modal'
 import { InteractiveFlowCanvas } from '../../../components/ivr/InteractiveFlowCanvas'
+import { AIConnectionStudio } from '../components/AIConnectionStudio'
 import { toPersianDigits } from '../../../lib/numerals'
 import { fa } from '../../../i18n/fa'
 import type {
@@ -34,7 +35,7 @@ import type {
 export const AIReceptionistPage: React.FC = () => {
   const queryClient = useQueryClient()
 
-  const [activeTab, setActiveTab] = useState<'ivr_flow' | 'campaign_flow' | 'simulator'>('ivr_flow')
+  const [activeTab, setActiveTab] = useState<'ivr_flow' | 'campaign_flow' | 'simulator' | 'ai_connection'>('ivr_flow')
   const [selectedNode, setSelectedNode] = useState<FlowNode | null>(null)
   const [addNodeModalOpen, setAddNodeModalOpen] = useState(false)
   const [newNodeTitle, setNewNodeTitle] = useState('')
@@ -257,7 +258,23 @@ export const AIReceptionistPage: React.FC = () => {
           <Cpu className="h-4 w-4" />
           <span>{fa.aiIvr.tabCampaignFlow}</span>
         </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('ai_connection')}
+          className={`flex items-center gap-2 pb-3 px-4 text-xs font-bold border-b-2 transition-all cursor-pointer ${
+            activeTab === 'ai_connection'
+              ? 'border-blue-600 text-blue-600'
+              : 'border-transparent text-slate-400 hover:text-slate-600'
+          }`}
+        >
+          <Bot className="h-4 w-4" />
+          <span>اتصال هوش مصنوعی و کلید API</span>
+        </button>
       </div>
+
+      {/* Tab 4: AI Provider Connection & Prompt Studio */}
+      {activeTab === 'ai_connection' && <AIConnectionStudio />}
 
       {/* Tab 1: Visual IVR Flow Builder (RTL Interactive Graph) */}
       {activeTab === 'ivr_flow' && (

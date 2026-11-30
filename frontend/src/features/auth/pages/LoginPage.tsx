@@ -1,12 +1,17 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { PhoneCall, Lock, Mail, Phone, ArrowLeft, KeyRound } from 'lucide-react'
+import {
+  PhoneIcon,
+  EnvelopeIcon,
+  ArrowLeftIcon,
+} from '@heroicons/react/24/outline'
 import { apiClient } from '../../../lib/api/client'
 import { useAuthStore } from '../../../stores/authStore'
 import { Button } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/Input'
 import { PersianOtpInput } from '../../../components/vibefarsi/PersianOtpInput'
 import { IranianIdentityInput } from '../../../components/vibefarsi/IranianIdentityInput'
+import { PersianPasswordInput } from '../../../components/vibefarsi/PersianPasswordInput'
 import { fa } from '../../../i18n/fa'
 
 export const LoginPage: React.FC = () => {
@@ -35,7 +40,6 @@ export const LoginPage: React.FC = () => {
       })
 
       if (response.data.requires_2fa) {
-        // Handle 2FA if needed
         navigate('/2fa', { state: { token: response.data.two_factor_token } })
         return
       }
@@ -45,8 +49,8 @@ export const LoginPage: React.FC = () => {
     } catch (err: any) {
       setError(
         err.response?.data?.errors?.email?.[0] ||
-        err.response?.data?.message ||
-        fa.common.error
+          err.response?.data?.message ||
+          fa.common.error
       )
     } finally {
       setIsLoading(false)
@@ -65,8 +69,8 @@ export const LoginPage: React.FC = () => {
     } catch (err: any) {
       setError(
         err.response?.data?.errors?.phone?.[0] ||
-        err.response?.data?.message ||
-        fa.common.error
+          err.response?.data?.message ||
+          fa.common.error
       )
     } finally {
       setIsLoading(false)
@@ -88,8 +92,8 @@ export const LoginPage: React.FC = () => {
     } catch (err: any) {
       setError(
         err.response?.data?.errors?.code?.[0] ||
-        err.response?.data?.message ||
-        fa.auth.invalidOtp
+          err.response?.data?.message ||
+          fa.auth.invalidOtp
       )
     } finally {
       setIsLoading(false)
@@ -97,12 +101,14 @@ export const LoginPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-b from-slate-100 to-slate-200 dark:from-slate-950 dark:to-slate-900">
-      <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-8 border border-slate-200/80 dark:border-slate-800 shadow-2xl">
-        {/* Logo and Brand */}
+    <div
+      className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-b from-slate-100 to-slate-200 dark:from-slate-950 dark:to-slate-900"
+      dir="rtl"
+    >
+      <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-7 sm:p-8 border border-slate-200/80 dark:border-slate-800 shadow-2xl">
         <div className="flex flex-col items-center text-center mb-6">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-tr from-blue-700 to-blue-500 text-white shadow-lg shadow-blue-500/25 mb-3">
-            <PhoneCall className="h-7 w-7" />
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg mb-3">
+            <PhoneIcon className="h-7 w-7" />
           </div>
           <h1 className="text-xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
             {fa.appName}
@@ -112,7 +118,6 @@ export const LoginPage: React.FC = () => {
           </p>
         </div>
 
-        {/* Tab switcher: Password vs OTP */}
         <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl mb-6">
           <button
             type="button"
@@ -120,7 +125,7 @@ export const LoginPage: React.FC = () => {
               setMode('password')
               setError(null)
             }}
-            className={`py-2 text-xs font-bold rounded-lg transition-all ${
+            className={`py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
               mode === 'password'
                 ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs'
                 : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
@@ -134,7 +139,7 @@ export const LoginPage: React.FC = () => {
               setMode('otp')
               setError(null)
             }}
-            className={`py-2 text-xs font-bold rounded-lg transition-all ${
+            className={`py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
               mode === 'otp'
                 ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs'
                 : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
@@ -156,7 +161,6 @@ export const LoginPage: React.FC = () => {
           </div>
         )}
 
-        {/* Password Form */}
         {mode === 'password' ? (
           <form onSubmit={handlePasswordLogin} className="space-y-4">
             <Input
@@ -167,39 +171,32 @@ export const LoginPage: React.FC = () => {
               value={emailOrPhone}
               onChange={(e) => setEmailOrPhone(e.target.value)}
               required
-              leadingIcon={<Mail className="h-4 w-4" />}
-            />
-            <Input
-              label={fa.auth.password}
-              type="password"
-              dir="ltr"
-              placeholder={fa.auth.passwordPlaceholder}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              leadingIcon={<Lock className="h-4 w-4" />}
+              leadingIcon={<EnvelopeIcon className="h-4 w-4" />}
             />
 
-            <Button
-              type="submit"
-              isLoading={isLoading}
-              className="w-full mt-2"
-              size="lg"
-            >
+            <PersianPasswordInput
+              label={fa.auth.password}
+              placeholder={fa.auth.passwordPlaceholder}
+              value={password}
+              onChange={setPassword}
+              required
+            />
+
+            <Button type="submit" isLoading={isLoading} className="w-full mt-2" size="lg">
               {fa.auth.loginButton}
             </Button>
 
-            {/* Quick Demo Credentials hint */}
             <div className="mt-4 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 text-[11px] text-slate-500 text-right leading-relaxed border border-slate-100 dark:border-slate-800">
-              <span className="font-bold text-slate-700 dark:text-slate-300">اطلاعات ورود پیش‌فرض:</span>
+              <span className="font-bold text-slate-700 dark:text-slate-300">
+                اطلاعات ورود پیش‌فرض:
+              </span>
               <br />
-              ایمیل: <span className="font-mono text-blue-600">admin@voicereach.local</span>
+              ایمیل: <span className="text-blue-600 font-bold">admin@voicereach.local</span>
               <br />
-              رمز عبور: <span className="font-mono text-blue-600">password</span>
+              رمز عبور: <span className="text-blue-600 font-bold">password</span>
             </div>
           </form>
         ) : (
-          /* OTP Form */
           <div>
             {!otpSent ? (
               <form onSubmit={handleRequestOtp} className="space-y-4">
@@ -208,13 +205,9 @@ export const LoginPage: React.FC = () => {
                   label={fa.auth.phone}
                   value={phone}
                   onChange={setPhone}
+                  required
                 />
-                <Button
-                  type="submit"
-                  isLoading={isLoading}
-                  className="w-full mt-2"
-                  size="lg"
-                >
+                <Button type="submit" isLoading={isLoading} className="w-full mt-2" size="lg">
                   {fa.auth.requestOtp}
                 </Button>
               </form>
@@ -224,26 +217,17 @@ export const LoginPage: React.FC = () => {
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 text-center">
                     {fa.auth.otpCode}
                   </label>
-                  <PersianOtpInput
-                    value={otpCode}
-                    onChange={setOtpCode}
-                    length={5}
-                  />
+                  <PersianOtpInput value={otpCode} onChange={setOtpCode} length={5} />
                 </div>
-                <Button
-                  type="submit"
-                  isLoading={isLoading}
-                  className="w-full mt-2"
-                  size="lg"
-                >
+                <Button type="submit" isLoading={isLoading} className="w-full mt-2" size="lg">
                   {fa.auth.verify2fa}
                 </Button>
                 <button
                   type="button"
                   onClick={() => setOtpSent(false)}
-                  className="w-full text-center text-xs text-slate-400 hover:text-slate-600 pt-2 flex items-center justify-center gap-1"
+                  className="w-full text-center text-xs text-slate-400 hover:text-slate-600 pt-2 flex items-center justify-center gap-1 cursor-pointer"
                 >
-                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <ArrowLeftIcon className="h-3.5 w-3.5" />
                   <span>تغییر شماره موبایل</span>
                 </button>
               </form>

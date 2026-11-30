@@ -16,6 +16,8 @@ import { ResponsiveDataView, type DataColumn } from '../../../design-system/Resp
 import { ResponsiveOverlay } from '../../../design-system/ResponsiveOverlay'
 import { IranianIdentityInput } from '../../../components/vibefarsi/IranianIdentityInput'
 import { EmptyState } from '../../../components/ui/EmptyState'
+import { PaginationBar } from '../../../components/ui/PaginationBar'
+import { ResponsiveFilterBar } from '../../../components/ui/ResponsiveFilterBar'
 import { toPersianDigits } from '../../../lib/numerals'
 import { formatToman } from '../../../lib/currency'
 import { fa } from '../../../i18n/fa'
@@ -32,6 +34,7 @@ export const ContactsPage: React.FC = () => {
   const [search, setSearch] = useState('')
   const [selectedBranch, setSelectedBranch] = useState('')
   const [selectedStatus, setSelectedStatus] = useState('')
+  const [page, setPage] = useState(1)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -47,9 +50,10 @@ export const ContactsPage: React.FC = () => {
   const [formError, setFormError] = useState<string | null>(null)
 
   const { data: contactsData, isLoading } = useQuery<PaginatedResponse<Contact>>({
-    queryKey: ['contacts', search, selectedBranch, selectedStatus],
+    queryKey: ['contacts', search, selectedBranch, selectedStatus, page],
     queryFn: async () => {
       const params = new URLSearchParams()
+      params.append('page', String(page))
       if (search) params.append('search', search)
       if (selectedBranch) params.append('branch_id', selectedBranch)
       if (selectedStatus) params.append('status', selectedStatus)
@@ -248,48 +252,52 @@ export const ContactsPage: React.FC = () => {
         </Button>
       </div>
 
-      {/* Filter & Search Bar */}
-      <Card className="border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
-        <Card.Content className="p-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="lg:col-span-2 relative">
-              <MagnifyingGlassIcon className="h-4 w-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="جستجو با نام، شماره موبایل یا کد ملی..."
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 pr-10 pl-3.5 py-2.5 text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
-              />
-            </div>
+      {/* Mobile Icon-Only Filter Sheet + Desktop Inline Filters */}
+      <ResponsiveFilterBar
+        searchValue={search}
+        onSearchChange={(val) => {
+          setSearch(val)
+          setPage(1)
+        }}
+        searchPlaceholder="جستجو با نام، شماره موبایل یا کد ملی..."
+        activeFilterCount={Number(Boolean(selectedBranch)) + Number(Boolean(selectedStatus))}
+        onClearFilters={() => {
+          setSelectedBranch('')
+          setSelectedStatus('')
+          setPage(1)
+        }}
+      >
+        <select
+          value={selectedBranch}
+          onChange={(e) => {
+            setSelectedBranch(e.target.value)
+            setPage(1)
+          }}
+          className="w-full sm:w-auto min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
+        >
+          <option value="">همه شعب</option>
+          {(branchesData?.branches ?? []).map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.name}
+            </option>
+          ))}
+        </select>
 
-            <select
-              value={selectedBranch}
-              onChange={(e) => setSelectedBranch(e.target.value)}
-              className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-3 py-2.5 text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
-            >
-              <option value="">همه شعب</option>
-              {(branchesData?.branches ?? []).map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-
-            <select
-              value={selectedStatus}
-              onChange={(e) => setSelectedStatus(e.target.value)}
-              className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-3 py-2.5 text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
-            >
-              <option value="">همه وضعیت‌ها</option>
-              <option value="active">فعال</option>
-              <option value="vip">مشتری ویژه (VIP)</option>
-              <option value="lead">سرنخ جدید</option>
-              <option value="blocked">مسدود</option>
-            </select>
-          </div>
-        </Card.Content>
-      </Card>
+        <select
+          value={selectedStatus}
+          onChange={(e) => {
+            setSelectedStatus(e.target.value)
+            setPage(1)
+          }}
+          className="w-full sm:w-auto min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
+        >
+          <option value="">همه وضعیت‌ها</option>
+          <option value="active">فعال</option>
+          <option value="vip">مشتری ویژه (VIP)</option>
+          <option value="lead">سرنخ جدید</option>
+          <option value="blocked">مسدود</option>
+        </select>
+      </ResponsiveFilterBar>
 
       {/* Responsive Table (Desktop) / Card List (Mobile) — ZERO DOM nesting bugs */}
       <Card className="border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
@@ -345,6 +353,13 @@ export const ContactsPage: React.FC = () => {
                 </div>
               )
             }}
+          />
+
+          <PaginationBar
+            currentPage={contactsData?.current_page ?? page}
+            lastPage={contactsData?.last_page ?? 1}
+            total={contactsData?.total}
+            onPageChange={setPage}
           />
         </Card.Content>
       </Card>

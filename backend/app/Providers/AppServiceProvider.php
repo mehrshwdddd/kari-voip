@@ -15,6 +15,7 @@ use App\Services\AI\Adapters\OpenAICompatibleAdapter;
 use App\Services\AI\Contracts\AIAdapterInterface;
 use App\Services\AI\IntentDetector;
 use App\Services\Campaign\DNCChecker;
+use App\Services\ModuleSettingsManager;
 use App\Services\Telephony\Contracts\TelephonyAdapterInterface;
 use App\Services\Telephony\TelephonyManager;
 use App\Services\WebhookDispatcherService;
@@ -42,7 +43,14 @@ class AppServiceProvider extends ServiceProvider
         });
 
         $this->app->bind(AIAdapterInterface::class, function ($app) {
-            return new OpenAICompatibleAdapter($app->make(IntentDetector::class));
+            $aiSettings = [];
+            try {
+                $aiSettings = $app->make(ModuleSettingsManager::class)->get('ai');
+            } catch (\Throwable) {
+                $aiSettings = (array) config('voicereach.module_defaults.ai', []);
+            }
+
+            return new OpenAICompatibleAdapter($app->make(IntentDetector::class), $aiSettings);
         });
     }
 

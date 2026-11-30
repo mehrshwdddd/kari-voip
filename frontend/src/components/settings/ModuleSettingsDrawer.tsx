@@ -13,6 +13,7 @@ export type SupportedModuleKey =
   | 'messaging'
   | 'portal'
   | 'whitelabel'
+  | 'ai'
 
 const MODULE_LABELS: Record<SupportedModuleKey, string> = {
   billing: 'تنظیمات ماژول فاکتور و مالی',
@@ -22,6 +23,7 @@ const MODULE_LABELS: Record<SupportedModuleKey, string> = {
   messaging: 'تنظیمات ماژول پیامک و اعلان‌ها',
   portal: 'تنظیمات پورتال مشتریان',
   whitelabel: 'تنظیمات برندینگ و وایت‌لیبل سازمانی',
+  ai: 'تنظیمات اتصال هوش مصنوعی (LLM / STT / TTS)',
 }
 
 interface ModuleSettingsDrawerProps {

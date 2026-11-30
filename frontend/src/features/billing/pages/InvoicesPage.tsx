@@ -22,6 +22,8 @@ import { InvoiceReceiptPrinter } from '../../../components/billing/InvoiceReceip
 import { toPersianDigits } from '../../../lib/numerals'
 import { formatToman } from '../../../lib/currency'
 import { formatJalali } from '../../../lib/jalali'
+import { downloadInvoicePdf } from '../../../lib/pdfGenerator'
+import { PaginationBar } from '../../../components/ui/PaginationBar'
 import { fa } from '../../../i18n/fa'
 import { ModuleSettingsDrawer } from '../../../components/settings/ModuleSettingsDrawer'
 import type {
@@ -35,6 +37,7 @@ export const InvoicesPage: React.FC = () => {
   const queryClient = useQueryClient()
 
   const [activeTab, setActiveTab] = useState<'invoices' | 'accounting'>('invoices')
+  const [page, setPage] = useState(1)
   const [createOpen, setCreateOpen] = useState(false)
   const [walletOpen, setWalletOpen] = useState(false)
   const [paymentInvoice, setPaymentInvoice] = useState<Invoice | null>(null)
@@ -60,9 +63,9 @@ export const InvoicesPage: React.FC = () => {
   const [walletAmount, setWalletAmount] = useState('1000000')
 
   const { data: invoicesData, isLoading } = useQuery<PaginatedResponse<Invoice>>({
-    queryKey: ['invoices-list'],
+    queryKey: ['invoices-list', page],
     queryFn: async () => {
-      const res = await apiClient.get('/invoices')
+      const res = await apiClient.get(`/invoices?page=${page}`)
       return res.data
     },
   })
@@ -352,6 +355,14 @@ export const InvoicesPage: React.FC = () => {
                             {fa.billing.printReceipt}
                           </Button>
 
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => downloadInvoicePdf(inv.id)}
+                          >
+                            دانلود PDF
+                          </Button>
+
                           {Number(inv.remaining_amount) > 0 && (
                             <Button
                               size="sm"
@@ -381,6 +392,12 @@ export const InvoicesPage: React.FC = () => {
                   ))}
                 </tbody>
               </table>
+              <PaginationBar
+                currentPage={invoicesData?.current_page ?? page}
+                lastPage={invoicesData?.last_page ?? 1}
+                total={invoicesData?.total}
+                onPageChange={setPage}
+              />
             </div>
           )}
         </Card>
@@ -433,6 +450,12 @@ export const InvoicesPage: React.FC = () => {
                   ))}
                 </tbody>
               </table>
+              <PaginationBar
+                currentPage={invoicesData?.current_page ?? page}
+                lastPage={invoicesData?.last_page ?? 1}
+                total={invoicesData?.total}
+                onPageChange={setPage}
+              />
             </div>
           )}
         </Card>

@@ -17,7 +17,9 @@ import { useUIStore } from '../../stores/uiStore'
 import { cn } from '../../lib/utils'
 
 /**
- * Standard Mobile-First Bottom Tab Bar (5 items, >=44px touch targets, safe-area inset, solid active icons).
+ * Floating Liquid-Glass Mobile Dock:
+ * - Frosted multi-layer glass (`backdrop-blur-2xl`), floating margin from screen edges,
+ *   proportional container max-width, glowing active pill, and safe-area inset support.
  */
 export const MobileBottomDock: React.FC = () => {
   const navigate = useNavigate()
@@ -56,42 +58,46 @@ export const MobileBottomDock: React.FC = () => {
   ]
 
   return (
-    <nav
-      aria-label="ناوبری موبایل"
-      className="fixed bottom-0 inset-x-0 z-40 border-t border-slate-200/90 bg-white/95 backdrop-blur-lg dark:border-slate-800 dark:bg-slate-900/95 md:hidden pb-[env(safe-area-inset-bottom)]"
+    <div
+      className="fixed bottom-0 inset-x-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-none md:hidden"
       dir="rtl"
     >
-      <div className="grid grid-cols-5 h-16 items-center px-1">
-        {items.map((item) => {
-          const isActive =
-            location.pathname === item.path || location.pathname.startsWith(`${item.path}/`)
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => navigate(item.path)}
-              className={cn(
-                'flex flex-col items-center justify-center gap-1 min-h-[44px] rounded-xl transition-colors active:scale-95',
-                isActive
-                  ? 'text-primary font-bold'
-                  : 'text-slate-500 dark:text-slate-400'
-              )}
-            >
-              {isActive ? item.activeIcon : item.icon}
-              <span className="text-[10px] leading-none">{item.label}</span>
-            </button>
-          )
-        })}
+      <nav
+        aria-label="ناوبری موبایل"
+        className="pointer-events-auto mx-auto max-w-sm rounded-[26px] border border-white/65 dark:border-slate-700/70 bg-white/75 dark:bg-slate-900/75 backdrop-blur-2xl shadow-[0_12px_36px_-6px_rgba(15,23,42,0.22)] dark:shadow-[0_14px_40px_-6px_rgba(0,0,0,0.65)] px-2 py-1.5"
+      >
+        <div className="grid grid-cols-5 items-center gap-1">
+          {items.map((item) => {
+            const isActive =
+              location.pathname === item.path || location.pathname.startsWith(`${item.path}/`)
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => navigate(item.path)}
+                className={cn(
+                  'relative flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl transition-all duration-200 active:scale-95 cursor-pointer',
+                  isActive
+                    ? 'bg-blue-600/12 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 font-extrabold shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                )}
+              >
+                {isActive ? item.activeIcon : item.icon}
+                <span className="text-[10px] leading-none tracking-tight">{item.label}</span>
+              </button>
+            )
+          })}
 
-        <button
-          type="button"
-          onClick={() => setMobileDrawerOpen(true)}
-          className="flex flex-col items-center justify-center gap-1 min-h-[44px] rounded-xl text-slate-500 dark:text-slate-400 active:scale-95"
-        >
-          <Bars3Icon className="h-5 w-5" />
-          <span className="text-[10px] leading-none">منو</span>
-        </button>
-      </div>
-    </nav>
+          <button
+            type="button"
+            onClick={() => setMobileDrawerOpen(true)}
+            className="flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white active:scale-95 transition-all cursor-pointer"
+          >
+            <Bars3Icon className="h-5 w-5" />
+            <span className="text-[10px] leading-none tracking-tight">منو</span>
+          </button>
+        </div>
+      </nav>
+    </div>
   )
 }

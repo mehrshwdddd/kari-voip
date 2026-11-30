@@ -85,5 +85,15 @@ return [
             'support_phone' => '021-91000000',
             'hide_powered_by' => false,
         ],
+        'ai' => [
+            'provider_preset' => env('VOICEREACH_AI_PRESET', 'avalai'),
+            'api_url' => env('VOICEREACH_AI_URL', 'https://api.avalai.ir'),
+            'api_key' => env('VOICEREACH_AI_KEY', ''),
+            'model' => env('VOICEREACH_AI_MODEL', 'gpt-4o-mini'),
+            'temperature' => 0.2,
+            'stt_provider' => 'whisper_compatible',
+            'tts_voice' => 'fa-IR-DilaraNeural',
+            'system_prompt' => 'شما منشی تلفنی هوشمند، محترمانه و دقیق فارسی در سامانه VoiceReach OS هستید. پاسخ‌ها باید کوتاه، طبیعی، محاوره‌ای محترمانه و مناسب خوانش صوتی تلفنی (حداکثر ۲ جمله) باشد.',
+        ],
     ],
 ];

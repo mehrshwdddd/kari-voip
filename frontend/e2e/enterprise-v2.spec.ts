@@ -97,6 +97,29 @@ async function seedAuthenticatedSession(page: Page) {
         }),
       })
     }
+    if (url.includes('/users')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          total: 1,
+          current_page: 1,
+          last_page: 1,
+          data: [
+            {
+              id: 1,
+              name: 'مدیر ارشد تست',
+              email: 'owner@voicereach.local',
+              phone: '09121234567',
+              status: 'active',
+              // Simulate Spatie Eloquent Role object to prevent regression of React child crash
+              roles: [{ id: 1, name: 'owner', guard_name: 'sanctum' }],
+              branch: { id: 1, name: 'شعبه مرکزی' },
+            },
+          ],
+        }),
+      })
+    }
     if (url.includes('/reports/dashboard')) {
       return route.fulfill({
         status: 200,
@@ -138,7 +161,8 @@ test.describe('VoiceReach OS Enterprise v2.0 E2E', () => {
     await page.goto('/dashboard')
 
     await expect(page.getByText('تقویم اجرایی شمسی')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'امروز' })).toBeVisible()
+    await expect(page.getByLabel('انتخاب ماه شمسی')).toBeVisible()
+    await expect(page.getByLabel('انتخاب سال شمسی')).toBeVisible()
 
     // Open global SIP Softphone Keypad from Header
     await page.getByLabel('باز کردن کیپد تلفن').click()
@@ -172,11 +196,11 @@ test.describe('VoiceReach OS Enterprise v2.0 E2E', () => {
     await page.goto('/profile')
 
     await expect(page.getByRole('heading', { name: 'مدیر ارشد تست' })).toBeVisible()
-    await page.getByRole('button', { name: 'نشست‌های فعال' }).click()
+    await page.getByRole('button', { name: /نشست‌های فعال/ }).click()
     await expect(page.getByText('Chrome Desktop')).toBeVisible()
 
-    await page.getByRole('button', { name: 'شخصی‌سازی ظاهر و سایدبار' }).click()
-    await expect(page.getByText('پوسته ظاهری سیستم')).toBeVisible()
+    await page.getByRole('button', { name: /شخصی‌سازی ظاهر و رنگ‌بندی/ }).click()
+    await expect(page.getByText('پالت رنگ اصلی سیستم')).toBeVisible()
   })
 
   test('6. TV Wallboard cockpit renders live SLA metrics', async ({ page }) => {
@@ -185,5 +209,14 @@ test.describe('VoiceReach OS Enterprise v2.0 E2E', () => {
 
     await expect(page.getByRole('heading', { name: /مانیتور دیواری زنده مرکز تماس/ })).toBeVisible()
     await expect(page.getByText('نرخ پاسخگویی SLA')).toBeVisible()
+  })
+
+  test('7. Users & RBAC page renders Spatie Role objects without crashing', async ({ page }) => {
+    await seedAuthenticatedSession(page)
+    await page.goto('/users')
+
+    await expect(page.getByText('مدیر ارشد تست').locator('visible=true').first()).toBeVisible()
+    await page.getByRole('button', { name: /نقش‌ها و سطوح دسترسی/ }).click()
+    await expect(page.getByText('مدیر ارشد (مالک)')).toBeVisible()
   })
 })
