@@ -726,9 +726,9 @@
     "semantic_hash": "e66bb13691f6184c762c196427d8e685"
   },
   "backend/bootstrap/app.php": {
-    "mtime": 1795890060.350801,
-    "seen": 1795890888.9273396,
-    "ast_hash": "ca05d1bd80659b61244060a07b52beff",
+    "mtime": 1795892283.85823,
+    "seen": 1795892527.8689618,
+    "ast_hash": "7705a51b87d227014e31acecd1beea2c",
     "semantic_hash": ""
   },
   "backend/bootstrap/providers.php": {
@@ -1260,10 +1260,10 @@
     "semantic_hash": ""
   },
   "frontend/src/features/billing/pages/InvoicesPage.tsx": {
-    "mtime": 1795071116.895869,
-    "seen": 1795238783.9772294,
-    "ast_hash": "f80145167bdb7559ad38f25038c5a164",
-    "semantic_hash": "f80145167bdb7559ad38f25038c5a164"
+    "mtime": 1795892386.7824905,
+    "seen": 1795892527.8691108,
+    "ast_hash": "5587dae325c8af032e305f8160eecb37",
+    "semantic_hash": ""
   },
   "frontend/src/features/branches/pages/BranchesPage.tsx": {
     "mtime": 1794726821.2412663,
@@ -1608,9 +1608,9 @@
     "semantic_hash": ""
   },
   "backend/tests/Feature/Commercial2026ReadinessTest.php": {
-    "mtime": 1795890236.1876445,
-    "seen": 1795890888.9274142,
-    "ast_hash": "4cc0a8332e266a924012736c55bbae1b",
+    "mtime": 1795892390.0564198,
+    "seen": 1795892527.8690317,
+    "ast_hash": "9411f55cd0a0c8bb72905f9840819fb3",
     "semantic_hash": ""
   },
   "frontend/src/components/ivr/InteractiveFlowCanvas.tsx": {
@@ -1647,6 +1647,24 @@
     "mtime": 1795890677.6848633,
     "seen": 1795890888.9274879,
     "ast_hash": "60878f177d283bea54c613f1fce5575e",
+    "semantic_hash": ""
+  },
+  "backend/app/Console/Commands/VoiceReachLicenseCommand.php": {
+    "mtime": 1795892277.1466303,
+    "seen": 1795892527.868767,
+    "ast_hash": "a4c286e7c47b3ef135f036ae4771e5f1",
+    "semantic_hash": ""
+  },
+  "backend/app/Http/Middleware/EnsureValidLicenseMiddleware.php": {
+    "mtime": 1795892273.1130552,
+    "seen": 1795892527.8688347,
+    "ast_hash": "ad0c9327fcf4cdf6dbf43b74b6c31a1e",
+    "semantic_hash": ""
+  },
+  "backend/config/voicereach.php": {
+    "mtime": 1795892254.7295284,
+    "seen": 1795892527.8689837,
+    "ast_hash": "c4b1511a0f5d29f0e7d6c0cc52125f64",
     "semantic_hash": ""
   },
   "frontend/package-lock.json": {

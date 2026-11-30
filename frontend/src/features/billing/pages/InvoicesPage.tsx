@@ -23,6 +23,7 @@ import { toPersianDigits } from '../../../lib/numerals'
 import { formatToman } from '../../../lib/currency'
 import { formatJalali } from '../../../lib/jalali'
 import { fa } from '../../../i18n/fa'
+import { ModuleSettingsDrawer } from '../../../components/settings/ModuleSettingsDrawer'
 import type {
   Invoice,
   AccountingLogEntry,
@@ -218,6 +219,7 @@ export const InvoicesPage: React.FC = () => {
           >
             {fa.billing.createInvoice}
           </Button>
+          <ModuleSettingsDrawer module="billing" buttonLabel="تنظیمات فاکتور" />
         </div>
       </div>
 

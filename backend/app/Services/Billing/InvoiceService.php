@@ -7,10 +7,15 @@ use App\Models\CompanyProfile;
 use App\Models\Contact;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
+use App\Services\ModuleSettingsManager;
 use Illuminate\Support\Facades\DB;
 
 final class InvoiceService
 {
+    public function __construct(
+        private readonly ?ModuleSettingsManager $moduleSettings = null
+    ) {}
+
     /**
      * Calculate line item totals and overall invoice subtotal, discount, tax, and total amount.
      *
@@ -23,8 +28,9 @@ final class InvoiceService
      *   items: array<int, array<string, mixed>>
      * }
      */
-    public function calculateTotals(array $rawItems): array
+    public function calculateTotals(array $rawItems, ?float $defaultTaxPercent = null): array
     {
+        $resolvedDefaultTax = $defaultTaxPercent ?? (float) ($this->settingsManager()->value('billing', 'vat_rate', 9.0));
         $subtotal = 0.0;
         $totalDiscount = 0.0;
         $totalTax = 0.0;
@@ -44,7 +50,7 @@ final class InvoiceService
             $taxable = max(0.0, $lineGross - $discountAmount);
             $taxPercent = array_key_exists('tax_percent', $item)
                 ? max(0.0, (float) $item['tax_percent'])
-                : 9.0;
+                : $resolvedDefaultTax;
             $taxAmount = round($taxable * ($taxPercent / 100.0), 2);
             $lineTotal = round($taxable + $taxAmount, 2);
 
@@ -84,28 +90,35 @@ final class InvoiceService
     public function createInvoice(array $data, ?int $userId = null): Invoice
     {
         return DB::transaction(function () use ($data, $userId): Invoice {
+            $branchId = isset($data['branch_id']) ? (int) $data['branch_id'] : null;
+            $billingSettings = $this->settingsManager()->get('billing', $branchId);
+            $defaultPrefix = (string) ($billingSettings['invoice_prefix'] ?? 'VR-');
+            $defaultDueDays = max(1, (int) ($billingSettings['default_due_days'] ?? 7));
+            $defaultVatRate = (float) ($billingSettings['vat_rate'] ?? 9.0);
+
             $company = CompanyProfile::firstOrCreate(['id' => 1], [
                 'name' => 'VoiceReach OS',
-                'invoice_prefix' => 'VR-',
+                'invoice_prefix' => $defaultPrefix,
                 'invoice_counter' => 1000,
             ]);
 
+            $prefix = $company->invoice_prefix ?: $defaultPrefix;
             $invoiceNumber = ! empty($data['invoice_number'])
                 ? (string) $data['invoice_number']
-                : ($company->invoice_prefix.$company->invoice_counter);
+                : ($prefix.$company->invoice_counter);
 
             $company->increment('invoice_counter');
 
-            $totals = $this->calculateTotals($data['items'] ?? []);
+            $totals = $this->calculateTotals($data['items'] ?? [], $defaultVatRate);
 
             $invoice = Invoice::create([
-                'branch_id' => $data['branch_id'] ?? null,
+                'branch_id' => $branchId,
                 'invoice_number' => $invoiceNumber,
                 'contact_id' => $data['contact_id'],
                 'status' => $data['status'] ?? 'sent',
                 'type' => $data['type'] ?? 'service',
                 'issue_date' => $data['issue_date'] ?? now()->toDateString(),
-                'due_date' => $data['due_date'] ?? now()->addDays(7)->toDateString(),
+                'due_date' => $data['due_date'] ?? now()->addDays($defaultDueDays)->toDateString(),
                 'subtotal' => $totals['subtotal'],
                 'discount_amount' => $totals['discount_amount'],
                 'tax_amount' => $totals['tax_amount'],
@@ -242,5 +255,10 @@ final class InvoiceService
 </body>
 </html>
 HTML;
+    }
+
+    private function settingsManager(): ModuleSettingsManager
+    {
+        return $this->moduleSettings ?? app(ModuleSettingsManager::class);
     }
 }

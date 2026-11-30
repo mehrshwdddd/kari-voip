@@ -4,6 +4,7 @@ import { Header } from './Header'
 import { Sidebar } from './Sidebar'
 import { MobileBottomDock } from './MobileBottomDock'
 import { CommandPalette } from '../devigner/CommandPalette'
+import { SipPhoneWidget } from '../../features/calls/components/SipPhoneWidget'
 import { useAuthStore } from '../../stores/authStore'
 
 export const AppLayout: React.FC = () => {
@@ -14,20 +15,23 @@ export const AppLayout: React.FC = () => {
   }
 
   return (
-    <div className="flex min-h-screen bg-slate-50 dark:bg-slate-950 font-sans text-slate-900 dark:text-slate-100 antialiased selection:bg-blue-600 selection:text-white">
-      {/* Sidebar for desktop */}
+    <div className="flex min-h-[100dvh] bg-background text-foreground antialiased selection:bg-primary selection:text-white">
+      {/* Interactive Desktop Sidebar + Mobile Drawer */}
       <Sidebar />
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         <Header />
 
-        <main className="flex-1 p-4 md:p-6 lg:p-8 max-w-7xl w-full mx-auto pb-24 md:pb-8">
+        <main className="flex-1 p-4 md:p-6 lg:p-8 max-w-[1440px] w-full mx-auto pb-24 md:pb-8">
           <Outlet />
         </main>
 
-        {/* 56px Mobile Bottom Dock */}
+        {/* Mobile Standard Bottom Navigation Bar */}
         <MobileBottomDock />
+
+        {/* Global Interactive SIP Softphone Keypad */}
+        <SipPhoneWidget />
 
         {/* Global Command Palette */}
         <CommandPalette />

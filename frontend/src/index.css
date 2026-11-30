@@ -1,7 +1,9 @@
 @import "tailwindcss";
+@import "@heroui/react/styles";
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* -------------------------------------------------------------
-   IranYekan Web Font - 100% Local (No CDN)
+   IranYekan Web Font - 100% Local (Zero CDN)
 ------------------------------------------------------------- */
 @font-face {
   font-family: 'IranYekan';
@@ -45,8 +47,6 @@
 
 :root {
   --font-family: 'IranYekan', system-ui, -apple-system, sans-serif;
-
-  /* Theme Colors - Light */
   --bg-primary: #f8fafc;
   --bg-surface: #ffffff;
   --bg-surface-elevated: #f1f5f9;
@@ -54,14 +54,13 @@
   --text-primary: #0f172a;
   --text-secondary: #475569;
   --text-muted: #94a3b8;
-
-  --color-primary: #1e40af;
+  --color-primary: #2563eb;
   --color-primary-hover: #1d4ed8;
   --color-primary-light: #eff6ff;
-
-  --color-success: #10b981;
-  --color-warning: #f59e0b;
-  --color-danger: #ef4444;
+  --color-success: #059669;
+  --color-warning: #d97706;
+  --color-danger: #dc2626;
+  color-scheme: light;
 }
 
 .dark {
@@ -71,11 +70,11 @@
   --border-color: #334155;
   --text-primary: #f8fafc;
   --text-secondary: #cbd5e1;
-  --text-muted: #64748b;
-
+  --text-muted: #94a3b8;
   --color-primary: #3b82f6;
   --color-primary-hover: #60a5fa;
   --color-primary-light: #1e293b;
+  color-scheme: dark;
 }
 
 * {
@@ -84,15 +83,16 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+html,
 body {
   margin: 0;
   background-color: var(--bg-primary);
   color: var(--text-primary);
   direction: rtl;
-  min-height: 100vh;
+  min-height: 100dvh;
+  transition: background-color 180ms ease, color 180ms ease;
 }
 
-/* Custom Scrollbar for sleek desktop and mobile feel */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;

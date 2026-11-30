@@ -1,29 +1,32 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import {
-  Search,
-  Plus,
-  Phone,
-  Eye,
-  Filter,
-  User,
-  Tag,
-  Building,
-} from 'lucide-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { Avatar, Button, Card, Chip } from '@heroui/react'
+import {
+  MagnifyingGlassIcon,
+  PlusIcon,
+  PhoneIcon,
+  EyeIcon,
+  TrashIcon,
+  UserIcon,
+  BuildingOffice2Icon,
+} from '@heroicons/react/24/outline'
 import { apiClient } from '../../../lib/api/client'
-import { Card } from '../../../components/ui/Card'
-import { Button } from '../../../components/ui/Button'
-import { Input } from '../../../components/ui/Input'
-import { Badge } from '../../../components/ui/Badge'
-import { Modal } from '../../../components/ui/Modal'
+import { ResponsiveDataView, type DataColumn } from '../../../design-system/ResponsiveDataView'
+import { ResponsiveOverlay } from '../../../design-system/ResponsiveOverlay'
+import { IranianIdentityInput } from '../../../components/vibefarsi/IranianIdentityInput'
 import { EmptyState } from '../../../components/ui/EmptyState'
-import { DeleteButton } from '../../../components/devigner/DeleteButton'
-import { ContextMenu } from '../../../components/devigner/ContextMenu'
 import { toPersianDigits } from '../../../lib/numerals'
 import { formatToman } from '../../../lib/currency'
 import { fa } from '../../../i18n/fa'
-import type { Contact, Branch, ContactTag, PaginatedResponse } from '../../../types'
+import type { Contact, Branch, PaginatedResponse } from '../../../types'
+
+const STATUS_MAP: Record<string, { label: string; color: 'success' | 'warning' | 'danger' | 'default' }> = {
+  active: { label: 'فعال', color: 'success' },
+  vip: { label: 'مشتری ویژه (VIP)', color: 'warning' },
+  lead: { label: 'سرنخ جدید', color: 'default' },
+  blocked: { label: 'مسدود', color: 'danger' },
+}
 
 export const ContactsPage: React.FC = () => {
   const [search, setSearch] = useState('')
@@ -33,7 +36,6 @@ export const ContactsPage: React.FC = () => {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
-  // Form State for creating a new contact
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [phonePrimary, setPhonePrimary] = useState('')
@@ -44,7 +46,6 @@ export const ContactsPage: React.FC = () => {
   const [notes, setNotes] = useState('')
   const [formError, setFormError] = useState<string | null>(null)
 
-  // Fetch Contacts
   const { data: contactsData, isLoading } = useQuery<PaginatedResponse<Contact>>({
     queryKey: ['contacts', search, selectedBranch, selectedStatus],
     queryFn: async () => {
@@ -57,7 +58,6 @@ export const ContactsPage: React.FC = () => {
     },
   })
 
-  // Fetch Branches for filter & dropdown
   const { data: branchesData } = useQuery<{ branches: Branch[] }>({
     queryKey: ['branches-select'],
     queryFn: async () => {
@@ -66,9 +66,8 @@ export const ContactsPage: React.FC = () => {
     },
   })
 
-  // Create Contact Mutation
   const createMutation = useMutation({
-    mutationFn: async (payload: any) => {
+    mutationFn: async (payload: Record<string, unknown>) => {
       const res = await apiClient.post('/contacts', payload)
       return res.data
     },
@@ -81,13 +80,12 @@ export const ContactsPage: React.FC = () => {
     onError: (err: any) => {
       setFormError(
         err.response?.data?.errors?.phone_primary?.[0] ||
-        err.response?.data?.message ||
-        fa.common.error
+          err.response?.data?.message ||
+          fa.common.error
       )
     },
   })
 
-  // Delete Contact Mutation
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
       await apiClient.delete(`/contacts/${id}`)
@@ -113,14 +111,13 @@ export const ContactsPage: React.FC = () => {
   const handleCreateContact = (e: React.FormEvent) => {
     e.preventDefault()
     setFormError(null)
-
     createMutation.mutate({
       first_name: firstName,
       last_name: lastName || null,
       phone_primary: phonePrimary,
       national_id: nationalId || null,
       email: email || null,
-      branch_id: contactBranchId ? parseInt(contactBranchId) : null,
+      branch_id: contactBranchId ? parseInt(contactBranchId, 10) : null,
       status,
       notes: notes || null,
     })
@@ -128,8 +125,107 @@ export const ContactsPage: React.FC = () => {
 
   const contacts = contactsData?.data || []
 
+  const columns: DataColumn<Contact>[] = [
+    {
+      key: 'name',
+      label: 'نام مشتری',
+      render: (c) => (
+        <div className="flex items-center gap-3">
+          <Avatar size="sm" color="accent">
+            <Avatar.Fallback className="text-xs font-bold">
+              {(c.first_name || 'م').slice(0, 1)}
+            </Avatar.Fallback>
+          </Avatar>
+          <div>
+            <div className="font-bold text-slate-900 dark:text-white">
+              {c.first_name} {c.last_name || ''}
+            </div>
+            {c.national_id && (
+              <div className="text-[11px] font-mono text-slate-400">
+                کد ملی: {toPersianDigits(c.national_id)}
+              </div>
+            )}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'phone',
+      label: 'شماره تماس',
+      render: (c) => (
+        <span className="font-mono font-bold text-slate-700 dark:text-slate-200" dir="ltr">
+          {toPersianDigits(c.phone_primary)}
+        </span>
+      ),
+    },
+    {
+      key: 'branch',
+      label: 'شعبه',
+      render: (c) => (
+        <span className="text-slate-600 dark:text-slate-300">
+          {c.branch?.name || 'مرکزی'}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      label: 'وضعیت',
+      render: (c) => {
+        const meta = STATUS_MAP[c.status] ?? { label: c.status, color: 'default' as const }
+        return (
+          <Chip size="sm" variant="soft" color={meta.color}>
+            {meta.label}
+          </Chip>
+        )
+      },
+    },
+    {
+      key: 'debt',
+      label: 'مانده مالی',
+      render: (c) => (
+        <span className="font-bold text-slate-800 dark:text-slate-100">
+          {formatToman(Number(c.total_debt || 0))}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      label: 'عملیات',
+      align: 'end',
+      render: (c) => (
+        <div
+          className="flex items-center justify-end gap-1.5"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <Button
+            isIconOnly
+            size="sm"
+            variant="ghost"
+            aria-label="مشاهده پرونده"
+            onPress={() => navigate(`/contacts/${c.id}`)}
+          >
+            <EyeIcon className="h-4 w-4 text-blue-600" />
+          </Button>
+          <Button
+            isIconOnly
+            size="sm"
+            variant="danger-soft"
+            aria-label="حذف مشتری"
+            onPress={() => {
+              if (window.confirm('آیا از حذف این مشتری مطمئن هستید؟')) {
+                deleteMutation.mutate(c.id)
+              }
+            }}
+          >
+            <TrashIcon className="h-4 w-4" />
+          </Button>
+        </div>
+      ),
+    },
+  ]
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" dir="rtl">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
@@ -141,276 +237,186 @@ export const ContactsPage: React.FC = () => {
           </p>
         </div>
         <Button
-          size="md"
-          icon={<Plus className="h-4 w-4" />}
-          onClick={() => {
+          variant="primary"
+          onPress={() => {
             resetForm()
             setIsModalOpen(true)
           }}
         >
+          <PlusIcon className="h-4 w-4" />
           {fa.contacts.addNew}
         </Button>
       </div>
 
-      {/* Filter and Search Bar */}
-      <Card className="p-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {/* Search Input */}
-          <div className="lg:col-span-2">
-            <Input
-              placeholder={fa.contacts.searchPlaceholder}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              leadingIcon={<Search className="h-4 w-4" />}
-            />
-          </div>
+      {/* Filter & Search Bar */}
+      <Card className="border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
+        <Card.Content className="p-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="lg:col-span-2 relative">
+              <MagnifyingGlassIcon className="h-4 w-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="جستجو با نام، شماره موبایل یا کد ملی..."
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 pr-10 pl-3.5 py-2.5 text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
+              />
+            </div>
 
-          {/* Branch Filter */}
-          <div>
             <select
               value={selectedBranch}
               onChange={(e) => setSelectedBranch(e.target.value)}
-              className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 focus:border-blue-600 focus:outline-none"
+              className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-3 py-2.5 text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
             >
-              <option value="">{fa.contacts.allBranches}</option>
-              {branchesData?.branches?.map((branch) => (
-                <option key={branch.id} value={branch.id}>
-                  {branch.name}
+              <option value="">همه شعب</option>
+              {(branchesData?.branches ?? []).map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
                 </option>
               ))}
             </select>
-          </div>
 
-          {/* Status Filter */}
-          <div>
             <select
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value)}
-              className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 focus:border-blue-600 focus:outline-none"
+              className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-3 py-2.5 text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
             >
               <option value="">همه وضعیت‌ها</option>
-              <option value="active">{fa.contacts.statusActive}</option>
-              <option value="vip">{fa.contacts.statusVip}</option>
-              <option value="blocked">{fa.contacts.statusBlocked}</option>
-              <option value="inactive">{fa.contacts.statusInactive}</option>
+              <option value="active">فعال</option>
+              <option value="vip">مشتری ویژه (VIP)</option>
+              <option value="lead">سرنخ جدید</option>
+              <option value="blocked">مسدود</option>
             </select>
           </div>
-        </div>
+        </Card.Content>
       </Card>
 
-      {/* Contacts Table / Content */}
-      <Card className="p-0 overflow-hidden">
-        {isLoading ? (
-          <div className="p-12 text-center text-xs text-slate-400">
-            {fa.common.loading}
-          </div>
-        ) : contacts.length === 0 ? (
-          <div className="p-8">
-            <EmptyState
-              title={fa.contacts.noContactsFound}
-              description={fa.contacts.emptySubtitle}
-              actionLabel={fa.contacts.addNew}
-              onAction={() => setIsModalOpen(true)}
-            />
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-right text-xs">
-              <thead className="bg-slate-50/80 dark:bg-slate-800/40 border-b border-slate-200/80 dark:border-slate-800 text-slate-500 font-bold">
-                <tr>
-                  <th className="px-4 py-3.5">مخاطب</th>
-                  <th className="px-4 py-3.5">شماره تماس</th>
-                  <th className="px-4 py-3.5">شعبه</th>
-                  <th className="px-4 py-3.5">وضعیت</th>
-                  <th className="px-4 py-3.5">برچسب‌ها</th>
-                  <th className="px-4 py-3.5">کیف پول / بدهی</th>
-                  <th className="px-4 py-3.5 text-center">عملیات</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {contacts.map((contact) => (
-                  <ContextMenu
-                    key={contact.id}
-                    items={[
-                      {
-                        id: 'view',
-                        label: 'مشاهده پرونده کامل',
-                        icon: <Eye className="h-4 w-4" />,
-                        onClick: () => navigate(`/contacts/${contact.id}`),
-                      },
-                      {
-                        id: 'delete',
-                        label: 'حذف مخاطب',
-                        danger: true,
-                        onClick: () => deleteMutation.mutate(contact.id),
-                      },
-                    ]}
-                  >
-                    <tr
-                      onClick={() => navigate(`/contacts/${contact.id}`)}
-                      className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors cursor-pointer"
-                    >
-                      {/* Name & Avatar */}
-                      <td className="px-4 py-3.5">
-                        <div className="flex items-center gap-3">
-                          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 font-bold shrink-0">
-                            {contact.first_name[0]}
-                          </div>
-                          <div>
-                            <div className="font-bold text-slate-900 dark:text-slate-100">
-                              {contact.full_name}
-                            </div>
-                            {contact.national_id && (
-                              <div className="text-[11px] text-slate-400">
-                                کدملی: {toPersianDigits(contact.national_id)}
-                              </div>
-                            )}
-                          </div>
+      {/* Responsive Table (Desktop) / Card List (Mobile) — ZERO DOM nesting bugs */}
+      <Card className="border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
+        <Card.Content className="p-0 sm:p-2">
+          <ResponsiveDataView
+            ariaLabel="لیست مشتریان و مخاطبین"
+            items={contacts}
+            columns={columns}
+            isLoading={isLoading}
+            onRowClick={(c) => navigate(`/contacts/${c.id}`)}
+            emptyState={
+              <EmptyState
+                icon={<UserIcon className="h-8 w-8 text-slate-400" />}
+                title="هنوز مشتری‌ای ثبت نشده است"
+                description="برای شروع، اولین مشتری خود را با شماره موبایل و کد ملی معتبر ثبت کنید."
+              />
+            }
+            renderMobileCard={(c) => {
+              const meta = STATUS_MAP[c.status] ?? { label: c.status, color: 'default' as const }
+              return (
+                <div className="space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-3">
+                      <Avatar size="sm" color="accent">
+                        <Avatar.Fallback className="text-xs font-bold">
+                          {(c.first_name || 'م').slice(0, 1)}
+                        </Avatar.Fallback>
+                      </Avatar>
+                      <div>
+                        <div className="text-sm font-extrabold text-slate-900 dark:text-white">
+                          {c.first_name} {c.last_name || ''}
                         </div>
-                      </td>
-
-                      {/* Phone */}
-                      <td className="px-4 py-3.5 font-mono text-slate-700 dark:text-slate-300 dir-ltr text-right">
-                        {toPersianDigits(contact.phone_primary)}
-                      </td>
-
-                      {/* Branch */}
-                      <td className="px-4 py-3.5 text-slate-500">
-                        {contact.branch?.name || '-'}
-                      </td>
-
-                      {/* Status */}
-                      <td className="px-4 py-3.5">
-                        {contact.status === 'vip' ? (
-                          <Badge variant="warning">{fa.contacts.statusVip}</Badge>
-                        ) : contact.status === 'blocked' ? (
-                          <Badge variant="danger">{fa.contacts.statusBlocked}</Badge>
-                        ) : (
-                          <Badge variant="success">{fa.contacts.statusActive}</Badge>
-                        )}
-                      </td>
-
-                      {/* Tags */}
-                      <td className="px-4 py-3.5">
-                        <div className="flex flex-wrap gap-1">
-                          {contact.tag_pivots && contact.tag_pivots.length > 0 ? (
-                            contact.tag_pivots.map((t) => (
-                              <span
-                                key={t.id}
-                                className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
-                              >
-                                {t.name}
-                              </span>
-                            ))
-                          ) : (
-                            <span className="text-slate-400 text-[11px]">-</span>
-                          )}
+                        <div className="flex items-center gap-1.5 text-xs font-mono text-slate-500 mt-0.5">
+                          <PhoneIcon className="h-3.5 w-3.5 text-blue-500" />
+                          <span dir="ltr">{toPersianDigits(c.phone_primary)}</span>
                         </div>
-                      </td>
+                      </div>
+                    </div>
+                    <Chip size="sm" variant="soft" color={meta.color}>
+                      {meta.label}
+                    </Chip>
+                  </div>
 
-                      {/* Debt / Balance */}
-                      <td className="px-4 py-3.5">
-                        <div className="text-[11px]">
-                          {parseFloat(String(contact.total_debt)) > 0 ? (
-                            <span className="text-rose-600 font-bold">
-                              بدهی: {formatToman(contact.total_debt)}
-                            </span>
-                          ) : (
-                            <span className="text-slate-500">
-                              اعتبار: {formatToman(contact.credit_balance)}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* Actions */}
-                      <td
-                        className="px-4 py-3.5 text-center"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <div className="flex items-center justify-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => navigate(`/contacts/${contact.id}`)}
-                            title="مشاهده پرونده"
-                            className="p-2 rounded-xl text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors"
-                          >
-                            <Eye className="h-4 w-4" />
-                          </button>
-                          <DeleteButton
-                            size="sm"
-                            onConfirm={() => deleteMutation.mutate(contact.id)}
-                          />
-                        </div>
-                      </td>
-                    </tr>
-                  </ContextMenu>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+                  <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <span className="flex items-center gap-1 text-slate-500">
+                      <BuildingOffice2Icon className="h-3.5 w-3.5" />
+                      {c.branch?.name || 'شعبه مرکزی'}
+                    </span>
+                    <span className="font-bold text-slate-900 dark:text-white">
+                      {formatToman(Number(c.total_debt || 0))}
+                    </span>
+                  </div>
+                </div>
+              )
+            }}
+          />
+        </Card.Content>
       </Card>
 
-      {/* Create Contact Modal */}
-      <Modal
+      {/* Responsive Modal (Desktop) / Bottom-Sheet Drawer (Mobile) with VibeFarsi Inputs */}
+      <ResponsiveOverlay
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title={fa.contacts.addNew}
-        description="مشخصات مخاطب جدید را جهت ثبت در پرونده وارد نمایید"
-        maxWidth="lg"
+        title="ثبت مشتری / مخاطب جدید"
+        description="اطلاعات هویتی با اعتبارسنجی استاندارد ایران (موبایل و کد ملی) بررسی می‌شود."
+        size="lg"
       >
         <form onSubmit={handleCreateContact} className="space-y-4">
           {formError && (
-            <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 text-xs text-rose-600">
+            <div className="rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 px-3.5 py-2.5 text-xs font-bold text-rose-700 dark:text-rose-300">
               {formError}
             </div>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              label={fa.contacts.firstName}
-              value={firstName}
-              onChange={(e) => setFirstName(e.target.value)}
-              required
-            />
-            <Input
-              label={fa.contacts.lastName}
-              value={lastName}
-              onChange={(e) => setLastName(e.target.value)}
-            />
-          </div>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                نام *
+              </label>
+              <input
+                required
+                type="text"
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+                placeholder="مثلاً علی"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-blue-500"
+              />
+            </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              label={fa.contacts.phonePrimary}
-              dir="ltr"
-              placeholder="09123456789"
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                نام خانوادگی
+              </label>
+              <input
+                type="text"
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value)}
+                placeholder="مثلاً رضایی"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-blue-500"
+              />
+            </div>
+
+            <IranianIdentityInput
+              kind="mobile"
+              label="شماره موبایل *"
               value={phonePrimary}
-              onChange={(e) => setPhonePrimary(e.target.value)}
-              required
+              onChange={setPhonePrimary}
             />
-            <Input
-              label={fa.contacts.nationalId}
-              dir="ltr"
-              placeholder="0012345678"
-              value={nationalId}
-              onChange={(e) => setNationalId(e.target.value)}
-            />
-          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                {fa.contacts.branch}
+            <IranianIdentityInput
+              kind="national_id"
+              label="کد ملی (اختیاری)"
+              value={nationalId}
+              onChange={setNationalId}
+            />
+
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                شعبه مرتبط
               </label>
               <select
                 value={contactBranchId}
                 onChange={(e) => setContactBranchId(e.target.value)}
-                className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-blue-500"
               >
-                <option value="">بدون شعبه (مرکزی / عمومی)</option>
-                {branchesData?.branches?.map((b) => (
+                <option value="">شعبه مرکزی</option>
+                {(branchesData?.branches ?? []).map((b) => (
                   <option key={b.id} value={b.id}>
                     {b.name}
                   </option>
@@ -418,55 +424,49 @@ export const ContactsPage: React.FC = () => {
               </select>
             </div>
 
-            <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                {fa.contacts.status}
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                وضعیت مشتری
               </label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
-                className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-blue-500"
               >
-                <option value="active">{fa.contacts.statusActive}</option>
-                <option value="vip">{fa.contacts.statusVip}</option>
-                <option value="blocked">{fa.contacts.statusBlocked}</option>
-                <option value="inactive">{fa.contacts.statusInactive}</option>
+                <option value="active">فعال</option>
+                <option value="vip">مشتری ویژه (VIP)</option>
+                <option value="lead">سرنخ جدید</option>
               </select>
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-              توضیحات و یادداشت اولیه
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+              یادداشت اولیه
             </label>
             <textarea
-              rows={3}
+              rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="توضیحات اضافی، سوابق یا نیازمندی‌های مشتری..."
-              className="w-full rounded-xl border border-slate-300 bg-white p-3 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 focus:border-blue-600 focus:outline-none"
+              placeholder="توضیحات تکمیلی درباره مشتری..."
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-blue-500"
             />
           </div>
 
           <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
-            <Button
-              type="button"
-              variant="outline"
-              size="md"
-              onClick={() => setIsModalOpen(false)}
-            >
-              {fa.common.cancel}
+            <Button variant="secondary" onPress={() => setIsModalOpen(false)}>
+              انصراف
             </Button>
             <Button
               type="submit"
-              size="md"
-              isLoading={createMutation.isPending}
+              variant="primary"
+              isDisabled={createMutation.isPending || !firstName || !phonePrimary}
             >
-              {fa.common.save}
+              {createMutation.isPending ? 'در حال ثبت...' : 'ذخیره مشتری'}
             </Button>
           </div>
         </form>
-      </Modal>
+      </ResponsiveOverlay>
     </div>
   )
 }

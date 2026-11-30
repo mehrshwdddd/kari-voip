@@ -5,6 +5,8 @@ namespace App\Providers;
 use App\Enums\RoleEnum;
 use App\Events\CallEnded;
 use App\Events\CallStarted;
+use App\Jobs\MissedCallRecoveryJob;
+use App\Jobs\PostCallAiQaJob;
 use App\Models\Appointment;
 use App\Models\Contact;
 use App\Models\DoNotCall;
@@ -54,6 +56,30 @@ class AppServiceProvider extends ServiceProvider
             return $user->hasRole(RoleEnum::OWNER->value) ? true : null;
         });
 
+        // Enterprise 7-Pillar Domain Gates
+        $adminRoles = [RoleEnum::OWNER->value];
+        $devRoles = [RoleEnum::OWNER->value, RoleEnum::DEVELOPER->value];
+        $managerRoles = [RoleEnum::OWNER->value, RoleEnum::BRANCH_MANAGER->value];
+        $reportRoles = [RoleEnum::OWNER->value, RoleEnum::BRANCH_MANAGER->value, RoleEnum::ACCOUNTANT->value, RoleEnum::MARKETING->value];
+        $staffRoles = [
+            RoleEnum::OWNER->value,
+            RoleEnum::BRANCH_MANAGER->value,
+            RoleEnum::RECEPTIONIST->value,
+            RoleEnum::CALL_AGENT->value,
+            RoleEnum::SALES_AGENT->value,
+            RoleEnum::ACCOUNTANT->value,
+            RoleEnum::MARKETING->value,
+        ];
+
+        Gate::define('manage-developer', fn ($user): bool => $user->hasAnyRole($devRoles));
+        Gate::define('manage-voip-config', fn ($user): bool => $user->hasAnyRole($adminRoles));
+        Gate::define('manage-roles', fn ($user): bool => $user->hasAnyRole($adminRoles));
+        Gate::define('manage-ivr', fn ($user): bool => $user->hasAnyRole($managerRoles));
+        Gate::define('manage-module-settings', fn ($user): bool => $user->hasAnyRole($managerRoles));
+        Gate::define('view-module-settings', fn ($user): bool => $user->hasAnyRole($staffRoles));
+        Gate::define('manage-messaging', fn ($user): bool => $user->hasAnyRole($staffRoles));
+        Gate::define('view-reports', fn ($user): bool => $user->hasAnyRole($reportRoles));
+
         // Centralized Queue routing (Laravel 13)
         if (method_exists(Queue::getFacadeRoot(), 'route')) {
             Queue::route(ShouldBroadcast::class, queue: 'events');
@@ -88,12 +114,20 @@ class AppServiceProvider extends ServiceProvider
         });
 
         Event::listen(CallEnded::class, function (CallEnded $event): void {
+            $status = $event->call->status?->value ?? (string) $event->call->status;
+
             app(WebhookDispatcherService::class)->dispatchAsync('call.ended', [
                 'call_id' => $event->call->id,
                 'voip_call_id' => $event->call->voip_call_id,
                 'duration_seconds' => $event->call->duration_seconds,
-                'status' => $event->call->status?->value ?? $event->call->status,
+                'status' => $status,
             ]);
+
+            if (in_array($status, ['missed', 'no_answer'], true)) {
+                MissedCallRecoveryJob::dispatch($event->call->id);
+            } else {
+                PostCallAiQaJob::dispatch($event->call->id);
+            }
         });
 
         Appointment::created(function (Appointment $appointment): void {

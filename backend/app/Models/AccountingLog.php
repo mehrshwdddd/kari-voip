@@ -35,6 +35,17 @@ final class AccountingLog extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        self::updating(function (): void {
+            throw new \RuntimeException('دفتر کل حسابداری غیرقابل ویرایش (Immutable) است. برای اصلاح، سند برگشتی ثبت کنید.');
+        });
+
+        self::deleting(function (): void {
+            throw new \RuntimeException('حذف رکوردهای دفتر کل حسابداری مجاز نیست.');
+        });
+    }
+
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class);

@@ -76,4 +76,39 @@ final class LicenseVerifierService
 
         return ['valid' => true, 'reason' => null, 'payload' => $payload];
     }
+
+    /**
+     * Check whether a verified license payload entitles the installation to a commercial feature.
+     *
+     * @param  array<string, mixed>|null  $payload
+     */
+    public function hasFeature(?array $payload, string $feature): bool
+    {
+        if (! is_array($payload)) {
+            return false;
+        }
+
+        if (isset($payload['features']) && is_array($payload['features'])) {
+            return in_array('*', $payload['features'], true) || in_array($feature, $payload['features'], true);
+        }
+
+        $tier = strtolower((string) ($payload['tier'] ?? 'starter'));
+        $tierFeatures = (array) config("voicereach.license_features.{$tier}", []);
+
+        return in_array($feature, $tierFeatures, true);
+    }
+
+    /**
+     * Return maximum concurrent/registered agents allowed by the license payload.
+     *
+     * @param  array<string, mixed>|null  $payload
+     */
+    public function maxAgents(?array $payload): int
+    {
+        if (! is_array($payload)) {
+            return 5;
+        }
+
+        return max(1, (int) ($payload['max_agents'] ?? 10));
+    }
 }

@@ -24,6 +24,7 @@ import { toPersianDigits } from '../../../lib/numerals'
 import { formatToman } from '../../../lib/currency'
 import { formatJalali } from '../../../lib/jalali'
 import { fa } from '../../../i18n/fa'
+import { ModuleSettingsDrawer } from '../../../components/settings/ModuleSettingsDrawer'
 import type {
   Appointment,
   ServiceItem,
@@ -262,6 +263,7 @@ export const AppointmentsPage: React.FC = () => {
           >
             {fa.appointments.bookNew}
           </Button>
+          <ModuleSettingsDrawer module="appointments" buttonLabel="تنظیمات نوبت‌دهی" />
         </div>
       </div>
 

@@ -1,26 +1,25 @@
 import React from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Button, Card, Chip } from '@heroui/react'
 import {
-  Users,
-  Building,
-  PhoneCall,
-  Activity,
-  Plus,
-  ArrowUpRight,
-  TrendingUp,
-} from 'lucide-react'
+  UsersIcon,
+  BuildingOffice2Icon,
+  PhoneIcon,
+  SignalIcon,
+  PlusIcon,
+  ArrowUpLeftIcon,
+  ArrowTrendingUpIcon,
+  TvIcon,
+} from '@heroicons/react/24/outline'
 import { useQuery } from '@tanstack/react-query'
 import { apiClient } from '../../../lib/api/client'
-import { Card } from '../../../components/ui/Card'
-import { Button } from '../../../components/ui/Button'
 import { toPersianDigits } from '../../../lib/numerals'
-import { formatJalali } from '../../../lib/jalali'
 import { fa } from '../../../i18n/fa'
+import { ExecutiveJalaliCalendar } from '../components/ExecutiveJalaliCalendar'
 
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate()
 
-  // Fetch quick metrics
   const { data: contactsData } = useQuery({
     queryKey: ['contacts-count'],
     queryFn: async () => {
@@ -46,7 +45,7 @@ export const DashboardPage: React.FC = () => {
   })
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" dir="rtl">
       {/* Top Welcome & Quick Actions */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
@@ -54,15 +53,16 @@ export const DashboardPage: React.FC = () => {
             {fa.dashboard.title}
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            سیستم ارتباط صوتی و پرونده یکپارچه مشتریان فعال و آماده به کار است.
+            سیستم ارتباط صوتی، تقویم اجرایی و پرونده یکپارچه مشتریان آماده به کار است.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Button
-            size="md"
-            icon={<Plus className="h-4 w-4" />}
-            onClick={() => navigate('/contacts')}
-          >
+        <div className="flex items-center gap-2 flex-wrap">
+          <Button variant="secondary" onPress={() => navigate('/wallboard')}>
+            <TvIcon className="h-4 w-4" />
+            مانیتور دیواری (TV)
+          </Button>
+          <Button variant="primary" onPress={() => navigate('/contacts')}>
+            <PlusIcon className="h-4 w-4" />
             {fa.contacts.addNew}
           </Button>
         </div>
@@ -70,135 +70,136 @@ export const DashboardPage: React.FC = () => {
 
       {/* Metrics Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="flex items-center justify-between p-5">
-          <div>
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              {fa.dashboard.totalContacts}
-            </span>
-            <div className="text-2xl font-black text-slate-900 dark:text-slate-100 mt-1">
-              {toPersianDigits(contactsData ?? 0)}
+        <Card className="border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
+          <Card.Content className="flex items-center justify-between p-5">
+            <div>
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                {fa.dashboard.totalContacts}
+              </span>
+              <div className="text-2xl font-black text-slate-900 dark:text-slate-100 mt-1">
+                {toPersianDigits(contactsData ?? 0)}
+              </div>
+              <div className="flex items-center gap-1 text-[11px] text-emerald-600 font-medium mt-1">
+                <ArrowTrendingUpIcon className="h-3.5 w-3.5" />
+                <span>مشتریان ثبت‌شده در CRM</span>
+              </div>
             </div>
-            <div className="flex items-center gap-1 text-[11px] text-emerald-600 font-medium mt-1">
-              <TrendingUp className="h-3.5 w-3.5" />
-              <span>مشتریان ثبت‌شده در CRM</span>
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 dark:bg-blue-950/50 text-blue-600">
+              <UsersIcon className="h-6 w-6" />
             </div>
-          </div>
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 dark:bg-blue-950/50 text-blue-600">
-            <Users className="h-6 w-6" />
-          </div>
+          </Card.Content>
         </Card>
 
-        <Card className="flex items-center justify-between p-5">
-          <div>
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              {fa.branches.activeCount}
-            </span>
-            <div className="text-2xl font-black text-slate-900 dark:text-slate-100 mt-1">
-              {toPersianDigits(branchesData?.length ?? 1)}
+        <Card className="border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
+          <Card.Content className="flex items-center justify-between p-5">
+            <div>
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                {fa.branches.activeCount}
+              </span>
+              <div className="text-2xl font-black text-slate-900 dark:text-slate-100 mt-1">
+                {toPersianDigits(branchesData?.length ?? 1)}
+              </div>
+              <div className="text-[11px] text-slate-400 mt-1">مراکز تحت پوشش</div>
             </div>
-            <div className="text-[11px] text-slate-400 mt-1">
-              مراکز تحت پوشش
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 dark:bg-amber-950/50 text-amber-600">
+              <BuildingOffice2Icon className="h-6 w-6" />
             </div>
-          </div>
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 dark:bg-amber-950/50 text-amber-600">
-            <Building className="h-6 w-6" />
-          </div>
+          </Card.Content>
         </Card>
 
         <Card
-          hoverable
           onClick={() => navigate('/workspace')}
-          className="flex items-center justify-between p-5"
+          className="border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 cursor-pointer hover:border-emerald-500/40 transition-colors"
         >
-          <div>
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              {fa.dashboard.activeCalls}
-            </span>
-            <div className="text-2xl font-black text-slate-900 dark:text-slate-100 mt-1">
-              {toPersianDigits(activeCallsData?.length ?? 0)}
+          <Card.Content className="flex items-center justify-between p-5">
+            <div>
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                {fa.dashboard.activeCalls}
+              </span>
+              <div className="text-2xl font-black text-slate-900 dark:text-slate-100 mt-1">
+                {toPersianDigits(activeCallsData?.length ?? 0)}
+              </div>
+              <div className="text-[11px] text-emerald-600 font-medium mt-1">
+                ورود به میز کار منشی (Screen Pop)
+              </div>
             </div>
-            <div className="text-[11px] text-emerald-600 font-medium mt-1">
-              ورود به میز کار منشی (Screen Pop)
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600">
+              <PhoneIcon className="h-6 w-6" />
             </div>
-          </div>
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600">
-            <PhoneCall className="h-6 w-6" />
-          </div>
+          </Card.Content>
         </Card>
 
-        <Card className="flex items-center justify-between p-5">
-          <div>
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              {fa.dashboard.systemHealth}
-            </span>
-            <div className="text-sm font-bold text-emerald-600 dark:text-emerald-400 mt-2 flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>پایدار و برخط (Online)</span>
+        <Card className="border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
+          <Card.Content className="flex items-center justify-between p-5">
+            <div>
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                {fa.dashboard.systemHealth}
+              </span>
+              <div className="mt-2">
+                <Chip size="sm" variant="soft" color="success">
+                  پایدار و برخط (Online)
+                </Chip>
+              </div>
+              <div className="text-[11px] text-slate-400 mt-1.5">
+                پاسخگویی سرور کمتر از ۳۰ میلی‌ثانیه
+              </div>
             </div>
-            <div className="text-[11px] text-slate-400 mt-1">
-              زمان پاسخ: کمتر از ۳۰ میلی‌ثانیه
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+              <SignalIcon className="h-6 w-6" />
             </div>
-          </div>
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-600">
-            <Activity className="h-6 w-6" />
-          </div>
+          </Card.Content>
         </Card>
       </div>
+
+      {/* Executive Jalali (Shamsi) Calendar */}
+      <ExecutiveJalaliCalendar />
 
       {/* Quick Launch Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Card
-          hoverable
           onClick={() => navigate('/contacts')}
-          className="flex items-center justify-between p-6 border-blue-100 dark:border-blue-900/40"
+          className="border border-blue-200/70 dark:border-blue-900/40 bg-white dark:bg-slate-900 cursor-pointer hover:shadow-md transition-all"
         >
-          <div className="flex items-center gap-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-md shadow-blue-500/20">
-              <Users className="h-6 w-6" />
+          <Card.Content className="flex items-center justify-between p-5">
+            <div className="flex items-center gap-4">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-md shadow-blue-500/20">
+                <UsersIcon className="h-6 w-6" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                  {fa.contacts.title}
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  مشاهده لیست مخاطبین، یادداشت‌های پیگیری، جستجو و ویرایش
+                </p>
+              </div>
             </div>
-            <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                {fa.contacts.title}
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                مشاهده لیست مخاطبین، یادداشت‌های پیگیری، جستجو و ویرایش
-              </p>
-            </div>
-          </div>
-          <ArrowUpRight className="h-5 w-5 text-slate-400" />
+            <ArrowUpLeftIcon className="h-5 w-5 text-slate-400" />
+          </Card.Content>
         </Card>
 
         <Card
-          hoverable
           onClick={() => navigate('/branches')}
-          className="flex items-center justify-between p-6 border-amber-100 dark:border-amber-900/40"
+          className="border border-amber-200/70 dark:border-amber-900/40 bg-white dark:bg-slate-900 cursor-pointer hover:shadow-md transition-all"
         >
-          <div className="flex items-center gap-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-600 text-white shadow-md shadow-amber-500/20">
-              <Building className="h-6 w-6" />
+          <Card.Content className="flex items-center justify-between p-5">
+            <div className="flex items-center gap-4">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-600 text-white shadow-md shadow-amber-500/20">
+                <BuildingOffice2Icon className="h-6 w-6" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                  {fa.branches.title}
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  مدیریت شعب، داخلی‌های تلفنی و تنظیمات اختصاصی هر مرکز
+                </p>
+              </div>
             </div>
-            <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                {fa.branches.title}
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                پیکربندی شعب، ساعت کاری، دفاتر و تفکیک دسترسی پرسنل
-              </p>
-            </div>
-          </div>
-          <ArrowUpRight className="h-5 w-5 text-slate-400" />
+            <ArrowUpLeftIcon className="h-5 w-5 text-slate-400" />
+          </Card.Content>
         </Card>
       </div>
-
-      {/* System info bar */}
-      <Card className="p-4 bg-slate-50/60 dark:bg-slate-900/40 border-slate-200/60 flex items-center justify-between text-xs text-slate-500">
-        <div>
-          امروز: <span className="font-bold text-slate-700 dark:text-slate-300">{formatJalali(new Date())}</span>
-        </div>
-        <div>
-          منطقه زمانی: <span className="font-mono">Asia/Tehran</span>
-        </div>
-      </Card>
     </div>
   )
 }

@@ -23,6 +23,12 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('node_modules')) {
+            if (id.includes('@heroui') || id.includes('@react-aria') || id.includes('@react-stately')) {
+              return 'vendor-heroui'
+            }
+            if (id.includes('@heroicons')) {
+              return 'vendor-heroicons'
+            }
             if (id.includes('@xyflow')) {
               return 'vendor-flow'
             }

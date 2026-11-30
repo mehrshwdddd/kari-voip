@@ -29,6 +29,7 @@ final class User extends Authenticatable
         'two_factor_confirmed_at',
         'two_factor_recovery_codes',
         'status',
+        'presence_status',
         'last_login_at',
         'last_login_ip',
         'settings',

@@ -39,3 +39,6 @@ Thumbs.db
 *.log
 .phpunit.result.cache
 .phpunit.cache/
+
+frontend/test-results/
+frontend/playwright-report/

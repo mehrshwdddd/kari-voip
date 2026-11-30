@@ -12,12 +12,16 @@ use App\Http\Controllers\Api\V1\DncController;
 use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\IvrFlowController;
 use App\Http\Controllers\Api\V1\MessagingController;
+use App\Http\Controllers\Api\V1\ModuleSettingsController;
+use App\Http\Controllers\Api\V1\PortalController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\RoleController;
 use App\Http\Controllers\Api\V1\SetupController;
 use App\Http\Controllers\Api\V1\UserController;
+use App\Http\Controllers\Api\V1\UserProfileController;
 use App\Http\Controllers\Api\V1\VoipConfigController;
 use App\Http\Controllers\Api\V1\VoipWebhookController;
+use App\Services\ModuleSettingsManager;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -48,6 +52,19 @@ Route::post('calls/webhook', [VoipWebhookController::class, 'handle'])->middlewa
 Route::get('calls/{call}/recording/stream', [CallController::class, 'streamRecording'])
     ->name('api.v1.calls.recording.stream');
 
+// Public White-Label Branding Config (Landing / Login / Portal)
+Route::get('whitelabel/public', function (ModuleSettingsManager $settings) {
+    return response()->json(['data' => $settings->get('whitelabel')]);
+});
+
+// Customer Self-Service Portal (Isolated OTP + Portal Token)
+Route::prefix('portal')->group(function () {
+    Route::post('otp/request', [PortalController::class, 'requestOtp'])->middleware('throttle:otp');
+    Route::post('otp/verify', [PortalController::class, 'verifyOtp'])->middleware('throttle:auth');
+    Route::get('overview', [PortalController::class, 'overview'])->middleware('throttle:api');
+    Route::post('callback', [PortalController::class, 'requestCallback'])->middleware('throttle:api');
+});
+
 // Authenticated Routes
 Route::middleware(['auth:sanctum', 'throttle:api', 'audit'])->group(function () {
     // Auth profile & session
@@ -69,8 +86,10 @@ Route::middleware(['auth:sanctum', 'throttle:api', 'audit'])->group(function () 
     Route::post('users/{user}/reset-password', [UserController::class, 'resetPassword']);
     Route::apiResource('users', UserController::class);
 
-    Route::get('roles', [RoleController::class, 'roles']);
-    Route::get('permissions', [RoleController::class, 'permissions']);
+    Route::middleware('can:manage-roles')->group(function () {
+        Route::get('roles', [RoleController::class, 'roles']);
+        Route::get('permissions', [RoleController::class, 'permissions']);
+    });
 
     // Contacts CRM & Wallet
     Route::get('tags', [ContactController::class, 'tags']);
@@ -104,8 +123,8 @@ Route::middleware(['auth:sanctum', 'throttle:api', 'audit'])->group(function () 
         Route::get('{call}/recording', [CallController::class, 'recordingUrl']);
     });
 
-    // VoIP Connection Wizard & Config
-    Route::prefix('voip')->group(function () {
+    // VoIP Connection Wizard & Config (Gate protected)
+    Route::prefix('voip')->middleware('can:manage-voip-config')->group(function () {
         Route::get('config', [VoipConfigController::class, 'show']);
         Route::put('config', [VoipConfigController::class, 'update']);
         Route::post('test-connection', [VoipConfigController::class, 'testConnection']);
@@ -135,7 +154,7 @@ Route::middleware(['auth:sanctum', 'throttle:api', 'audit'])->group(function () 
     Route::post('appointments/{appointment}/confirm', [AppointmentController::class, 'confirm']);
     Route::post('appointments/{appointment}/complete', [AppointmentController::class, 'complete']);
     Route::post('appointments/{appointment}/no-show', [AppointmentController::class, 'noShow']);
-    Route::apiResource('appointments', AppointmentController::class);
+    Route::apiResource('appointments', AppointmentController::class)->middleware('idempotent');
 
     Route::get('services', [AppointmentController::class, 'services']);
     Route::post('services', [AppointmentController::class, 'storeService']);
@@ -146,17 +165,17 @@ Route::middleware(['auth:sanctum', 'throttle:api', 'audit'])->group(function () 
 
     // Billing, Invoices, Payments & Accounting Logs (Phase 4)
     Route::post('invoices/{invoice}/send', [InvoiceController::class, 'send']);
-    Route::post('invoices/{invoice}/payment', [InvoiceController::class, 'recordPayment']);
+    Route::post('invoices/{invoice}/payment', [InvoiceController::class, 'recordPayment'])->middleware('idempotent');
     Route::get('invoices/{invoice}/pdf', [InvoiceController::class, 'pdf']);
     Route::get('invoices/{invoice}/receipt', [InvoiceController::class, 'receipt']);
     Route::post('invoices/{invoice}/payment-link', [InvoiceController::class, 'paymentLink']);
-    Route::apiResource('invoices', InvoiceController::class);
+    Route::apiResource('invoices', InvoiceController::class)->middleware('idempotent');
 
     Route::get('payments', [InvoiceController::class, 'payments']);
     Route::get('accounting-logs', [InvoiceController::class, 'accountingLogs']);
 
-    // SMS & Messaging Automation (Phase 4)
-    Route::prefix('messages')->group(function () {
+    // SMS & Messaging Automation (Phase 4 - Gate protected)
+    Route::prefix('messages')->middleware('can:manage-messaging')->group(function () {
         Route::get('templates', [MessagingController::class, 'templates']);
         Route::post('templates', [MessagingController::class, 'storeTemplate']);
         Route::put('templates/{template}', [MessagingController::class, 'updateTemplate']);
@@ -182,8 +201,8 @@ Route::middleware(['auth:sanctum', 'throttle:api', 'audit'])->group(function () 
     Route::post('campaign-workflows', [IvrFlowController::class, 'storeCampaignWorkflow']);
     Route::put('campaign-workflows/{workflow}', [IvrFlowController::class, 'updateCampaignWorkflow']);
 
-    // Reports & Executive Analytics (Phase 5)
-    Route::prefix('reports')->group(function () {
+    // Reports & Executive Analytics (Phase 5 - Gate protected)
+    Route::prefix('reports')->middleware('can:view-reports')->group(function () {
         Route::get('dashboard', [ReportController::class, 'dashboard']);
         Route::get('calls', [ReportController::class, 'calls']);
         Route::get('campaigns', [ReportController::class, 'campaigns']);
@@ -193,8 +212,25 @@ Route::middleware(['auth:sanctum', 'throttle:api', 'audit'])->group(function () 
         Route::get('export', [ReportController::class, 'export']);
     });
 
-    // Developer, Webhooks, API Tokens & Audit Logs (Phase 6)
-    Route::prefix('developer')->group(function () {
+    // User Profile, Presence & Active Sessions (Enterprise v2.0)
+    Route::prefix('profile')->group(function () {
+        Route::get('/', [UserProfileController::class, 'show']);
+        Route::put('/', [UserProfileController::class, 'update']);
+        Route::put('password', [UserProfileController::class, 'updatePassword']);
+        Route::put('presence', [UserProfileController::class, 'updatePresence']);
+        Route::get('sessions', [UserProfileController::class, 'sessions']);
+        Route::delete('sessions/{tokenId}', [UserProfileController::class, 'revokeSession']);
+    });
+
+    // Per-Module Dynamic Settings Engine (Enterprise v2.0)
+    Route::prefix('module-settings')->group(function () {
+        Route::get('/', [ModuleSettingsController::class, 'index']);
+        Route::get('{module}', [ModuleSettingsController::class, 'show']);
+        Route::put('{module}', [ModuleSettingsController::class, 'update']);
+    });
+
+    // Developer, Webhooks, API Tokens & Audit Logs (Phase 6 - Gate protected)
+    Route::prefix('developer')->middleware('can:manage-developer')->group(function () {
         Route::get('tokens', [DeveloperController::class, 'tokens']);
         Route::post('tokens', [DeveloperController::class, 'createToken']);
         Route::delete('tokens/{id}', [DeveloperController::class, 'revokeToken']);
