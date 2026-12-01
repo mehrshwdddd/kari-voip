@@ -19,6 +19,7 @@ use App\Services\ModuleSettingsManager;
 use App\Services\Telephony\Contracts\TelephonyAdapterInterface;
 use App\Services\Telephony\TelephonyManager;
 use App\Services\WebhookDispatcherService;
+use App\Services\Workflows\WorkflowEngineService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Database\Eloquent\Model;
@@ -147,6 +148,24 @@ class AppServiceProvider extends ServiceProvider
                 'starts_at' => $appointment->starts_at?->toIso8601String(),
                 'status' => $appointment->status,
             ]);
+
+            app(WorkflowEngineService::class)->fire('appointment.created', [
+                'appointment_id' => $appointment->id,
+                'contact_id' => $appointment->contact_id,
+                'amount' => (float) $appointment->total_amount,
+                'service_name' => $appointment->service?->name ?? 'نوبت',
+            ]);
+        });
+
+        Appointment::updated(function (Appointment $appointment): void {
+            if ($appointment->wasChanged('status') && in_array($appointment->status, ['completed', 'no_show'], true)) {
+                app(WorkflowEngineService::class)->fire("appointment.{$appointment->status}", [
+                    'appointment_id' => $appointment->id,
+                    'contact_id' => $appointment->contact_id,
+                    'amount' => (float) $appointment->total_amount,
+                    'service_name' => $appointment->service?->name ?? 'نوبت',
+                ]);
+            }
         });
 
         Contact::created(function (Contact $contact): void {

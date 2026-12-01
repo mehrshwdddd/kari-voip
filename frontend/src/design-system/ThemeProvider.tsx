@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react'
+import { Toast } from '@heroui/react'
 import { applyThemeToDom, useUIStore } from '../stores/uiStore'
 
 interface ThemeProviderProps {
@@ -20,5 +21,10 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
     return () => mq.removeEventListener('change', onChange)
   }, [themeMode, setThemeMode])
 
-  return <>{children}</>
+  return (
+    <>
+      {children}
+      <Toast.Provider placement="bottom start" maxVisibleToasts={4} />
+    </>
+  )
 }

@@ -27,6 +27,9 @@ const BranchesPage = lazy(() => import('./features/branches/pages/BranchesPage')
 const UsersPage = lazy(() => import('./features/users/pages/UsersPage').then((m) => ({ default: m.UsersPage })))
 const SettingsPage = lazy(() => import('./features/settings/pages/SettingsPage').then((m) => ({ default: m.SettingsPage })))
 const DeveloperPage = lazy(() => import('./features/developer/pages/DeveloperPage').then((m) => ({ default: m.DeveloperPage })))
+const WorkflowsPage = lazy(() => import('./features/workflows/pages/WorkflowsPage').then((m) => ({ default: m.WorkflowsPage })))
+const TasksPage = lazy(() => import('./features/tasks/pages/TasksPage').then((m) => ({ default: m.TasksPage })))
+const NotificationsPage = lazy(() => import('./features/notifications/pages/NotificationsPage').then((m) => ({ default: m.NotificationsPage })))
 
 const PageLoader: React.FC = () => (
   <div className="flex min-h-[40vh] items-center justify-center text-sm text-slate-500 dark:text-slate-400" dir="rtl">
@@ -77,6 +80,9 @@ export function App() {
               <Route path="/invoices" element={<InvoicesPage />} />
               <Route path="/messaging" element={<MessagingPage />} />
               <Route path="/ai-receptionist" element={<AIReceptionistPage />} />
+              <Route path="/workflows" element={<WorkflowsPage />} />
+              <Route path="/tasks" element={<TasksPage />} />
+              <Route path="/notifications" element={<NotificationsPage />} />
               <Route path="/reports" element={<ReportsPage />} />
               <Route path="/contacts" element={<ContactsPage />} />
               <Route path="/contacts/:id" element={<ContactProfilePage />} />

@@ -25,6 +25,7 @@ import {
 } from '../../../stores/uiStore'
 import { IranianIdentityInput } from '../../../components/vibefarsi/IranianIdentityInput'
 import { PersianPasswordInput } from '../../../components/vibefarsi/PersianPasswordInput'
+import { CustomColorStudio } from '../../../components/settings/CustomColorStudio'
 import { cn } from '../../../lib/utils'
 
 interface ProfileData {
@@ -465,32 +466,7 @@ export const ProfilePage: React.FC = () => {
           {activeTab === 'preferences' && (
             <Card className="border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-3xl">
               <Card.Content className="p-6 space-y-6">
-                <div className="space-y-2.5">
-                  <span className="text-xs font-black text-slate-900 dark:text-white">
-                    پالت رنگ اصلی سیستم
-                  </span>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                    {BRAND_PALETTES.map((p) => (
-                      <button
-                        key={p.key}
-                        type="button"
-                        onClick={() => setBrandPalette(p.key)}
-                        className={cn(
-                          'flex items-center gap-2.5 rounded-2xl border p-3 text-xs font-bold transition-all cursor-pointer',
-                          brandPalette === p.key
-                            ? 'border-slate-900 dark:border-white bg-slate-50 dark:bg-slate-800 shadow-xs'
-                            : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
-                        )}
-                      >
-                        <span
-                          className="h-5 w-5 rounded-full shrink-0"
-                          style={{ backgroundColor: p.hex }}
-                        />
-                        <span>{p.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                <CustomColorStudio />
 
                 <div className="space-y-2.5">
                   <span className="text-xs font-black text-slate-900 dark:text-white">

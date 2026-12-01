@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import { Button, Chip, Tooltip } from '@heroui/react'
 import {
   Bars3Icon,
@@ -12,17 +13,18 @@ import {
   ShieldCheckIcon,
   ArrowRightStartOnRectangleIcon,
   Cog6ToothIcon,
-  SwatchIcon,
 } from '@heroicons/react/24/outline'
 import { useAuthStore } from '../../stores/authStore'
 import {
-  BRAND_PALETTES,
   useUIStore,
   type OperatorPresence,
   type ThemeMode,
 } from '../../stores/uiStore'
+import { apiClient } from '../../lib/api/client'
 import { fa } from '../../i18n/fa'
 import { cn } from '../../lib/utils'
+import { CustomColorStudio } from '../settings/CustomColorStudio'
+import { IconMorph } from '../uiarc/IconMorph'
 
 const PRESENCE_DOT: Record<OperatorPresence, string> = {
   available: 'bg-emerald-500',
@@ -51,9 +53,22 @@ export const Header: React.FC = () => {
     setSoftphoneOpen,
     operatorPresence,
     setOperatorPresence,
-    brandPalette,
-    setBrandPalette,
   } = useUIStore()
+
+  const { data: unreadData } = useQuery<{ unread_count?: number; count?: number }>({
+    queryKey: ['notifications-unread-count'],
+    queryFn: async () => {
+      try {
+        const res = await apiClient.get('/notifications/unread-count')
+        return res.data
+      } catch {
+        return { unread_count: 0 }
+      }
+    },
+    refetchInterval: 30000,
+    enabled: Boolean(user),
+  })
+  const unreadCount = unreadData?.unread_count ?? unreadData?.count ?? 0
 
   const [profileOpen, setProfileOpen] = useState(false)
   const [themeOpen, setThemeOpen] = useState(false)
@@ -130,8 +145,27 @@ export const Header: React.FC = () => {
         </kbd>
       </button>
 
-      {/* Left side: Softphone Keypad + Theme & Color Popover + Executive Profile Card */}
+      {/* Left side: Notifications Bell + Softphone Keypad + Theme & Color Popover + Executive Profile Card */}
       <div className="flex items-center gap-2">
+        <Tooltip>
+          <Tooltip.Trigger>
+            <button
+              type="button"
+              onClick={() => navigate('/notifications')}
+              aria-label="مرکز اعلان‌ها"
+              className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 hover:border-blue-500/40 transition-colors cursor-pointer"
+            >
+              <IconMorph preset="bell" active={unreadCount > 0} size={19} />
+              {unreadCount > 0 && (
+                <span className="absolute -top-1 -left-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-black text-white shadow-sm">
+                  {unreadCount > 99 ? '99+' : unreadCount}
+                </span>
+              )}
+            </button>
+          </Tooltip.Trigger>
+          <Tooltip.Content>مرکز اعلان‌ها و رویدادها</Tooltip.Content>
+        </Tooltip>
+
         <Tooltip>
           <Tooltip.Trigger>
             <Button
@@ -204,28 +238,8 @@ export const Header: React.FC = () => {
                 </div>
               </div>
 
-              <div className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-                <div className="flex items-center gap-1 text-[11px] font-extrabold text-slate-500 dark:text-slate-400">
-                  <SwatchIcon className="h-3.5 w-3.5 text-blue-600" />
-                  <span>تم رنگی سیستم</span>
-                </div>
-                <div className="grid grid-cols-6 gap-1.5 pt-0.5">
-                  {BRAND_PALETTES.map((p) => (
-                    <button
-                      key={p.key}
-                      type="button"
-                      title={p.label}
-                      onClick={() => setBrandPalette(p.key)}
-                      style={{ backgroundColor: p.hex }}
-                      className={cn(
-                        'h-6 w-6 rounded-full mx-auto transition-transform cursor-pointer',
-                        brandPalette === p.key
-                          ? 'ring-2 ring-offset-2 ring-slate-900 dark:ring-white scale-110'
-                          : 'opacity-80 hover:opacity-100'
-                      )}
-                    />
-                  ))}
-                </div>
+              <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+                <CustomColorStudio compact />
               </div>
             </div>
           )}

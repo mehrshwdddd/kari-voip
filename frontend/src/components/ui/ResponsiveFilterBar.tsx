@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
-import { Button } from '@heroui/react'
-import { MagnifyingGlassIcon, FunnelIcon, XMarkIcon } from '@heroicons/react/24/outline'
+import { Button, SearchField } from '@heroui/react'
+import { FunnelIcon, XMarkIcon } from '@heroicons/react/24/outline'
 import { ResponsiveOverlay } from '../../design-system/ResponsiveOverlay'
 
 interface ResponsiveFilterBarProps {
@@ -13,9 +13,9 @@ interface ResponsiveFilterBarProps {
 }
 
 /**
- * Mobile-First Search + Filter Bar:
- * - Desktop (>=640px): Inline search + filter selects side by side
- * - Mobile (<640px): Search input + ICON-ONLY Filter button (no text!) that opens a Bottom-Sheet Drawer from the bottom
+ * Mobile-First Search (HeroUI v3 SearchField) + Filter Bar:
+ * - Desktop (>=640px): Inline SearchField + filter selects side by side
+ * - Mobile (<640px): SearchField + ICON-ONLY Filter button that opens a Bottom-Sheet Drawer
  */
 export const ResponsiveFilterBar: React.FC<ResponsiveFilterBarProps> = ({
   searchValue,
@@ -28,18 +28,24 @@ export const ResponsiveFilterBar: React.FC<ResponsiveFilterBarProps> = ({
   const [sheetOpen, setSheetOpen] = useState(false)
 
   return (
-    <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 sm:p-4" dir="rtl">
+    <div
+      className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 sm:p-4"
+      dir="rtl"
+    >
       <div className="flex items-center gap-2">
-        <div className="relative flex-1">
-          <MagnifyingGlassIcon className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-          <input
-            type="text"
-            value={searchValue}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder={searchPlaceholder}
-            className="w-full min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 pr-10 pl-3.5 py-2 text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
-          />
-        </div>
+        <SearchField
+          fullWidth
+          value={searchValue}
+          onChange={onSearchChange}
+          aria-label={searchPlaceholder}
+          className="flex-1"
+        >
+          <SearchField.Group className="min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70">
+            <SearchField.SearchIcon />
+            <SearchField.Input placeholder={searchPlaceholder} className="text-xs" />
+            <SearchField.ClearButton />
+          </SearchField.Group>
+        </SearchField>
 
         {/* Mobile Icon-Only Filter Trigger (Opens Bottom Sheet) */}
         <button

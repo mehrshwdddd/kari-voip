@@ -129,6 +129,134 @@ async function seedAuthenticatedSession(page: Page) {
         }),
       })
     }
+    if (url.includes('/notifications/unread-count')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ unread_count: 2 }),
+      })
+    }
+    if (url.includes('/notifications')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          unread_count: 1,
+          notifications: {
+            total: 1,
+            current_page: 1,
+            last_page: 1,
+            data: [
+              {
+                id: 1,
+                category: 'workflow',
+                title: 'فاکتور خودکار صادر شد',
+                body: 'پس از تکمیل نوبت، فاکتور شماره ۱۰۱ ثبت گردید.',
+                read_at: null,
+                created_at: new Date().toISOString(),
+              },
+            ],
+          },
+        }),
+      })
+    }
+    if (url.includes('/tasks')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          total: 1,
+          current_page: 1,
+          last_page: 1,
+          data: [
+            {
+              id: 1,
+              title: 'پیگیری تسویه فاکتور VIP',
+              description: 'تماس با مشتری جهت تایید رسید',
+              status: 'todo',
+              priority: 'urgent',
+              assignee: { id: 1, name: 'مدیر ارشد تست' },
+            },
+          ],
+        }),
+      })
+    }
+    if (url.includes('/automation-workflows/meta')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          triggers: {
+            'appointment.completed': 'تکمیل شدن نوبت',
+            'invoice.paid': 'پرداخت شدن فاکتور',
+          },
+          actions: {
+            create_invoice: 'صدور خودکار فاکتور',
+            create_task: 'ایجاد وظیفه پیگیری',
+            send_notification: 'ارسال اعلان سیستمی',
+          },
+        }),
+      })
+    }
+    if (url.includes('/automation-workflows')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          workflows: [
+            {
+              id: 1,
+              name: 'صدور فاکتور پس از ویزیت',
+              trigger_event: 'appointment.completed',
+              is_active: true,
+              executions_count: 12,
+              actions: [{ type: 'create_invoice', config: { amount: 500000 } }],
+            },
+          ],
+          logs: [],
+        }),
+      })
+    }
+    if (url.includes('/roles')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          roles: [
+            {
+              id: 1,
+              name: 'owner',
+              label: 'مدیر ارشد (مالک)',
+              is_system: true,
+              users_count: 1,
+              permissions: ['*'],
+            },
+          ],
+        }),
+      })
+    }
+    if (url.includes('/permissions')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          permissions: ['invoices.view', 'invoices.create'],
+          grouped: { invoices: ['invoices.view', 'invoices.create'] },
+        }),
+      })
+    }
+    if (url.includes('/invoices')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          total: 0,
+          current_page: 1,
+          last_page: 1,
+          data: [],
+        }),
+      })
+    }
     return route.fulfill({
       status: 200,
       contentType: 'application/json',
@@ -200,7 +328,7 @@ test.describe('VoiceReach OS Enterprise v2.0 E2E', () => {
     await expect(page.getByText('Chrome Desktop')).toBeVisible()
 
     await page.getByRole('button', { name: /شخصی‌سازی ظاهر و رنگ‌بندی/ }).click()
-    await expect(page.getByText('پالت رنگ اصلی سیستم')).toBeVisible()
+    await expect(page.getByText('انتخابگر رنگ دلخواه (Color Picker)')).toBeVisible()
   })
 
   test('6. TV Wallboard cockpit renders live SLA metrics', async ({ page }) => {
@@ -211,12 +339,36 @@ test.describe('VoiceReach OS Enterprise v2.0 E2E', () => {
     await expect(page.getByText('نرخ پاسخگویی SLA')).toBeVisible()
   })
 
-  test('7. Users & RBAC page renders Spatie Role objects without crashing', async ({ page }) => {
+  test('7. Users & RBAC page renders Spatie Role objects and Custom Role builder', async ({ page }) => {
     await seedAuthenticatedSession(page)
     await page.goto('/users')
 
     await expect(page.getByText('مدیر ارشد تست').locator('visible=true').first()).toBeVisible()
-    await page.getByRole('button', { name: /نقش‌ها و سطوح دسترسی/ }).click()
+    await page.getByRole('tab', { name: /نقش‌های دلخواه و ماتریس دسترسی/ }).click()
     await expect(page.getByText('مدیر ارشد (مالک)')).toBeVisible()
+  })
+
+  test('8. Workflows Automation Builder renders active workflows and rules', async ({ page }) => {
+    await seedAuthenticatedSession(page)
+    await page.goto('/workflows')
+
+    await expect(page.getByText('صدور فاکتور پس از ویزیت')).toBeVisible()
+  })
+
+  test('9. Tasks Kanban & Notifications Center render cleanly', async ({ page }) => {
+    await seedAuthenticatedSession(page)
+    await page.goto('/tasks')
+    await expect(page.getByText('پیگیری تسویه فاکتور VIP')).toBeVisible()
+
+    await page.goto('/notifications')
+    await expect(page.getByText('فاکتور خودکار صادر شد')).toBeVisible()
+  })
+
+  test('10. Invoices PDF Template & Identity Studio tab renders cleanly', async ({ page }) => {
+    await seedAuthenticatedSession(page)
+    await page.goto('/invoices')
+
+    await page.getByRole('button', { name: /تنظیمات قالب PDF/ }).click()
+    await expect(page.getByText('جهت صفحه چاپی')).toBeVisible()
   })
 })

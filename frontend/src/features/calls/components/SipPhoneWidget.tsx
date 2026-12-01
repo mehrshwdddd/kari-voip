@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Button, Chip } from '@heroui/react'
 import {
   PhoneIcon,
@@ -10,13 +11,14 @@ import {
   XMarkIcon,
   ClockIcon,
   SpeakerWaveIcon,
+  UserCircleIcon,
 } from '@heroicons/react/24/outline'
 import { useUIStore } from '../../../stores/uiStore'
+import { useSoftphoneStore } from '../../../stores/softphoneStore'
 import { apiClient } from '../../../lib/api/client'
 import { toPersianDigits } from '../../../lib/numerals'
 import { cn } from '../../../lib/utils'
 
-// ITU-T Q.23 standard DTMF dual-tone frequencies (Hz)
 const DTMF_FREQS: Record<string, [number, number]> = {
   '1': [697, 1209],
   '2': [697, 1336],
@@ -51,7 +53,9 @@ function playDtmfTone(digit: string) {
   try {
     const freqs = DTMF_FREQS[digit]
     if (!freqs) return
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
     if (!AudioCtx) return
     const ctx = new AudioCtx()
     const gain = ctx.createGain()
@@ -73,22 +77,40 @@ function playDtmfTone(digit: string) {
       ctx.close().catch(() => {})
     }, 110)
   } catch {
-    // Ignore audio context autoplay restrictions
+    // Ignore autoplay restriction
   }
 }
 
 export const SipPhoneWidget: React.FC = () => {
+  const navigate = useNavigate()
   const { softphoneOpen, setSoftphoneOpen } = useUIStore()
-  const [activeLine, setActiveLine] = useState<1 | 2>(1)
+  const {
+    activeLine,
+    setActiveLine,
+    dialNumber,
+    setDialNumber,
+    appendDigit,
+    backspace,
+    callState,
+    setCallState,
+    muted,
+    toggleMuted,
+    held,
+    toggleHeld,
+    recording,
+    toggleRecording,
+    recentCalls,
+    pushRecent,
+  } = useSoftphoneStore()
+
   const [tab, setTab] = useState<'keypad' | 'recent'>('keypad')
-  const [dialNumber, setDialNumber] = useState('')
-  const [callState, setCallState] = useState<'idle' | 'ringing' | 'connected'>('idle')
-  const [muted, setMuted] = useState(false)
-  const [held, setHeld] = useState(false)
-  const [recording, setRecording] = useState(true)
   const [seconds, setSeconds] = useState(0)
-  const [recentCalls, setRecentCalls] = useState<string[]>(['09121234567', '02191001234'])
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
+  const [matchedContact, setMatchedContact] = useState<{
+    id: number
+    first_name: string
+    last_name?: string
+  } | null>(null)
   const timerRef = useRef<number | null>(null)
 
   useEffect(() => {
@@ -103,6 +125,25 @@ export const SipPhoneWidget: React.FC = () => {
     }
   }, [callState])
 
+  // Smart Live CRM Caller Lookup while dialing!
+  useEffect(() => {
+    const clean = dialNumber.replace(/\D/g, '')
+    if (!softphoneOpen || clean.length < 4) {
+      setMatchedContact(null)
+      return
+    }
+    const handle = window.setTimeout(async () => {
+      try {
+        const res = await apiClient.get(`/contacts?search=${encodeURIComponent(clean)}&per_page=1`)
+        const found = res.data?.data?.[0]
+        setMatchedContact(found ? { id: found.id, first_name: found.first_name, last_name: found.last_name } : null)
+      } catch {
+        setMatchedContact(null)
+      }
+    }, 280)
+    return () => clearTimeout(handle)
+  }, [dialNumber, softphoneOpen])
+
   if (!softphoneOpen) return null
 
   const formatTimer = (sec: number) => {
@@ -113,21 +154,20 @@ export const SipPhoneWidget: React.FC = () => {
 
   const handleKeyPress = (digit: string) => {
     playDtmfTone(digit)
-    setDialNumber((prev) => (prev.length < 18 ? prev + digit : prev))
+    appendDigit(digit)
   }
 
   const handleDial = async () => {
     if (!dialNumber.trim()) return
     setStatusMessage(null)
     setCallState('ringing')
-    setRecentCalls((prev) => [dialNumber, ...prev.filter((n) => n !== dialNumber)].slice(0, 6))
+    pushRecent(dialNumber)
 
     try {
-      await apiClient.post('/calls/click-to-call', { phone: dialNumber })
+      await apiClient.post('/calls/click-to-call', { callee_number: dialNumber })
       setCallState('connected')
       setStatusMessage('تماس از طریق سرور SIP برقرار شد')
     } catch {
-      // Fallback to local softphone simulation when Asterisk AMI/WSS is offline
       setTimeout(() => {
         setCallState('connected')
         setStatusMessage('حالت شبیه‌سازی داخلی (SIP Local)')
@@ -137,8 +177,6 @@ export const SipPhoneWidget: React.FC = () => {
 
   const handleHangup = () => {
     setCallState('idle')
-    setMuted(false)
-    setHeld(false)
     setStatusMessage(null)
   }
 
@@ -147,15 +185,14 @@ export const SipPhoneWidget: React.FC = () => {
       role="dialog"
       aria-label="تلفن نرم‌افزاری SIP"
       dir="rtl"
-      className="fixed bottom-20 left-4 md:bottom-6 md:left-6 z-50 w-[320px] max-w-[calc(100vw-2rem)] rounded-3xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl shadow-2xl overflow-hidden"
+      className="fixed bottom-24 left-4 md:bottom-6 md:left-6 z-50 w-[324px] max-w-[calc(100vw-2rem)] rounded-3xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl shadow-2xl overflow-hidden"
     >
-      {/* Top Bar */}
       <div className="flex items-center justify-between bg-slate-900 px-4 py-3 text-white">
         <div className="flex items-center gap-2">
           <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse" />
           <span className="text-xs font-extrabold">SIP Softphone</span>
           <Chip size="sm" variant="soft" color="success" className="h-5 text-[10px]">
-            WSS آماده
+            سینک با میز کار
           </Chip>
         </div>
         <button
@@ -168,7 +205,6 @@ export const SipPhoneWidget: React.FC = () => {
         </button>
       </div>
 
-      {/* Line Switcher & Tabs */}
       <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-3 py-2 text-[11px]">
         <div className="flex gap-1">
           {([1, 2] as const).map((line) => (
@@ -214,9 +250,9 @@ export const SipPhoneWidget: React.FC = () => {
       </div>
 
       {tab === 'keypad' ? (
-        <div className="p-4 space-y-4">
-          {/* LCD Display */}
-          <div className="rounded-2xl bg-slate-100 dark:bg-slate-800/80 px-3.5 py-3 text-center space-y-1">
+        <div className="p-4 space-y-3.5">
+          {/* LCD Display + Live CRM Match */}
+          <div className="rounded-2xl bg-slate-100 dark:bg-slate-800/80 px-3.5 py-3 text-center space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <input
                 type="text"
@@ -229,7 +265,7 @@ export const SipPhoneWidget: React.FC = () => {
               {dialNumber && (
                 <button
                   type="button"
-                  onClick={() => setDialNumber((n) => n.slice(0, -1))}
+                  onClick={backspace}
                   aria-label="پاک کردن آخرین رقم"
                   className="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
                 >
@@ -238,11 +274,24 @@ export const SipPhoneWidget: React.FC = () => {
               )}
             </div>
 
-            {callState !== 'idle' && (
-              <div className="flex items-center justify-center gap-2 text-[11px] font-bold">
-                <span className="text-emerald-600 dark:text-emerald-400">
-                  {callState === 'ringing' ? 'در حال شماره‌گیری...' : `مکالمه فعال • ${formatTimer(seconds)}`}
+            {matchedContact && (
+              <button
+                type="button"
+                onClick={() => navigate(`/contacts/${matchedContact.id}`)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-blue-600/12 px-2.5 py-0.5 text-[11px] font-extrabold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+              >
+                <UserCircleIcon className="h-3.5 w-3.5" />
+                <span>
+                  {matchedContact.first_name} {matchedContact.last_name || ''}
                 </span>
+              </button>
+            )}
+
+            {callState !== 'idle' && (
+              <div className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                {callState === 'ringing'
+                  ? 'در حال شماره‌گیری...'
+                  : `مکالمه فعال • ${formatTimer(seconds)}`}
               </div>
             )}
             {statusMessage && (
@@ -250,7 +299,6 @@ export const SipPhoneWidget: React.FC = () => {
             )}
           </div>
 
-          {/* 12-Key Tactile DTMF Matrix */}
           <div className="grid grid-cols-3 gap-2" dir="ltr">
             {KEYPAD_KEYS.map((k) => (
               <button
@@ -269,11 +317,10 @@ export const SipPhoneWidget: React.FC = () => {
             ))}
           </div>
 
-          {/* In-Call Controls */}
           <div className="grid grid-cols-4 gap-1.5 text-[10px]">
             <button
               type="button"
-              onClick={() => setMuted((v) => !v)}
+              onClick={toggleMuted}
               className={cn(
                 'flex flex-col items-center gap-1 rounded-xl py-2 font-bold cursor-pointer transition-colors',
                 muted
@@ -286,7 +333,7 @@ export const SipPhoneWidget: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => setHeld((v) => !v)}
+              onClick={toggleHeld}
               className={cn(
                 'flex flex-col items-center gap-1 rounded-xl py-2 font-bold cursor-pointer transition-colors',
                 held
@@ -299,15 +346,15 @@ export const SipPhoneWidget: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => setStatusMessage('انتقال تماس (Transfer) آماده انتخاب داخلی است')}
+              onClick={() => navigate('/workspace')}
               className="flex flex-col items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800 py-2 font-bold text-slate-600 dark:text-slate-300 cursor-pointer"
             >
               <ArrowsRightLeftIcon className="h-4 w-4" />
-              <span>انتقال</span>
+              <span>میز کار</span>
             </button>
             <button
               type="button"
-              onClick={() => setRecording((v) => !v)}
+              onClick={toggleRecording}
               className={cn(
                 'flex flex-col items-center gap-1 rounded-xl py-2 font-bold cursor-pointer transition-colors',
                 recording
@@ -320,7 +367,6 @@ export const SipPhoneWidget: React.FC = () => {
             </button>
           </div>
 
-          {/* Primary Call / Hangup CTA */}
           {callState === 'idle' ? (
             <Button
               fullWidth

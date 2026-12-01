@@ -4,9 +4,15 @@ export type ThemeMode = 'light' | 'dark' | 'system'
 export type SidebarMode = 'expanded' | 'compact' | 'hover'
 export type SidebarDensity = 'comfortable' | 'compact'
 export type OperatorPresence = 'available' | 'break' | 'busy' | 'dnd'
-export type BrandPaletteKey = 'blue' | 'emerald' | 'violet' | 'amber' | 'rose' | 'cyan'
+export type BrandPaletteKey = 'blue' | 'emerald' | 'violet' | 'amber' | 'rose' | 'cyan' | 'custom'
 
-export const BRAND_PALETTES: Array<{ key: BrandPaletteKey; label: string; hex: string }> = [
+export interface SavedColorItem {
+  id: string
+  name: string
+  hex: string
+}
+
+export const BRAND_PALETTES: Array<{ key: Exclude<BrandPaletteKey, 'custom'>; label: string; hex: string }> = [
   { key: 'blue', label: 'آبی رویال', hex: '#2563eb' },
   { key: 'emerald', label: 'سبز زمردی', hex: '#059669' },
   { key: 'violet', label: 'بنفش یاقوتی', hex: '#7c3aed' },
@@ -23,6 +29,7 @@ interface PersistedUISettings {
   pinnedRoutes: string[]
   brandPrimaryColor: string
   brandPalette: BrandPaletteKey
+  savedCustomColors: SavedColorItem[]
 }
 
 interface UIState extends PersistedUISettings {
@@ -51,23 +58,29 @@ interface UIState extends PersistedUISettings {
   setOperatorPresence: (status: OperatorPresence) => void
   setBrandPrimaryColor: (hex: string) => void
   setBrandPalette: (palette: BrandPaletteKey) => void
+  addSavedCustomColor: (name: string, hex: string) => void
+  removeSavedCustomColor: (id: string) => void
 }
 
-const UI_STORAGE_KEY = 'voicereach_ui_v2'
+const UI_STORAGE_KEY = 'voicereach_ui_v3'
 
 const DEFAULT_PERSISTED: PersistedUISettings = {
   themeMode: 'light',
   sidebarMode: 'expanded',
   sidebarDensity: 'comfortable',
   sidebarShowBadges: true,
-  pinnedRoutes: ['/workspace', '/contacts', '/appointments'],
+  pinnedRoutes: ['/workspace', '/contacts', '/appointments', '/tasks', '/workflows'],
   brandPrimaryColor: '#2563eb',
   brandPalette: 'blue',
+  savedCustomColors: [
+    { id: 'c-indigo', name: 'نیلی سازمانی', hex: '#4f46e5' },
+    { id: 'c-teal', name: 'سبز اقیانوسی', hex: '#0d9488' },
+  ],
 }
 
 function loadPersisted(): PersistedUISettings {
   try {
-    const raw = localStorage.getItem(UI_STORAGE_KEY)
+    const raw = localStorage.getItem(UI_STORAGE_KEY) || localStorage.getItem('voicereach_ui_v2')
     if (raw) {
       return { ...DEFAULT_PERSISTED, ...JSON.parse(raw) }
     }
@@ -105,7 +118,7 @@ export function applyThemeToDom(
   root.setAttribute('data-theme', resolved)
   root.setAttribute('data-brand', palette)
   root.style.colorScheme = resolved
-  if (brandColor) {
+  if (brandColor && /^#[0-9A-Fa-f]{6}$/.test(brandColor)) {
     root.style.setProperty('--color-primary', brandColor)
     root.style.setProperty('--accent', brandColor)
   }
@@ -124,6 +137,7 @@ function extractPersisted(s: UIState): PersistedUISettings {
     pinnedRoutes: s.pinnedRoutes,
     brandPrimaryColor: s.brandPrimaryColor,
     brandPalette: s.brandPalette,
+    savedCustomColors: s.savedCustomColors,
   }
 }
 
@@ -215,21 +229,64 @@ export const useUIStore = create<UIState>((set, get) => ({
   setOperatorPresence: (status) => set({ operatorPresence: status, presenceSince: Date.now() }),
 
   setBrandPrimaryColor: (hex) => {
-    applyThemeToDom(get().theme, hex, get().brandPalette)
+    const cleanHex = hex.startsWith('#') ? hex : `#${hex}`
+    applyThemeToDom(get().theme, cleanHex, 'custom')
     set((s) => {
-      const next = { ...s, brandPrimaryColor: hex }
+      const next: UIState = {
+        ...s,
+        brandPrimaryColor: cleanHex,
+        brandPalette: 'custom',
+      }
       savePersisted(extractPersisted(next))
-      return { brandPrimaryColor: hex }
+      return { brandPrimaryColor: cleanHex, brandPalette: 'custom' }
     })
   },
 
   setBrandPalette: (palette) => {
+    if (palette === 'custom') {
+      applyThemeToDom(get().theme, get().brandPrimaryColor, 'custom')
+      set((s) => {
+        const next: UIState = { ...s, brandPalette: 'custom' }
+        savePersisted(extractPersisted(next))
+        return { brandPalette: 'custom' }
+      })
+      return
+    }
     const found = BRAND_PALETTES.find((p) => p.key === palette) || BRAND_PALETTES[0]
     applyThemeToDom(get().theme, found.hex, palette)
     set((s) => {
-      const next = { ...s, brandPalette: palette, brandPrimaryColor: found.hex }
+      const next: UIState = { ...s, brandPalette: palette, brandPrimaryColor: found.hex }
       savePersisted(extractPersisted(next))
       return { brandPalette: palette, brandPrimaryColor: found.hex }
+    })
+  },
+
+  addSavedCustomColor: (name, hex) => {
+    const cleanHex = hex.toLowerCase()
+    set((s) => {
+      const filtered = s.savedCustomColors.filter((c) => c.hex.toLowerCase() !== cleanHex)
+      const savedCustomColors = [
+        { id: `c-${Date.now()}`, name: name.trim() || cleanHex, hex: cleanHex },
+        ...filtered,
+      ].slice(0, 12)
+      const next: UIState = {
+        ...s,
+        savedCustomColors,
+        brandPrimaryColor: cleanHex,
+        brandPalette: 'custom',
+      }
+      applyThemeToDom(s.theme, cleanHex, 'custom')
+      savePersisted(extractPersisted(next))
+      return { savedCustomColors, brandPrimaryColor: cleanHex, brandPalette: 'custom' }
+    })
+  },
+
+  removeSavedCustomColor: (id) => {
+    set((s) => {
+      const savedCustomColors = s.savedCustomColors.filter((c) => c.id !== id)
+      const next: UIState = { ...s, savedCustomColors }
+      savePersisted(extractPersisted(next))
+      return { savedCustomColors }
     })
   },
 }))

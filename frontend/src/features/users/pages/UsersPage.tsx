@@ -1,11 +1,12 @@
 import React, { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Avatar, Button, Card, Chip } from '@heroui/react'
+import { Avatar, Button, Card, Chip, Switch } from '@heroui/react'
 import {
   PlusIcon,
   UserIcon,
   ShieldCheckIcon,
   KeyIcon,
+  PencilSquareIcon,
 } from '@heroicons/react/24/outline'
 import { apiClient } from '../../../lib/api/client'
 import { ResponsiveDataView, type DataColumn } from '../../../design-system/ResponsiveDataView'
@@ -15,20 +16,35 @@ import { ResponsiveFilterBar } from '../../../components/ui/ResponsiveFilterBar'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { IranianIdentityInput } from '../../../components/vibefarsi/IranianIdentityInput'
 import { PersianPasswordInput } from '../../../components/vibefarsi/PersianPasswordInput'
+import { LiquidTabBar } from '../../../components/uiarc/LiquidTabBar'
+import { DeleteButton } from '../../../components/devigner/DeleteButton'
+import { notify } from '../../../lib/notify'
 import { toPersianDigits } from '../../../lib/numerals'
 import { fa } from '../../../i18n/fa'
-import { cn } from '../../../lib/utils'
 import type { User as UserType, Branch, PaginatedResponse } from '../../../types'
 
-const ROLE_LABELS: Record<string, string> = {
-  owner: 'مدیر ارشد (مالک)',
-  branch_manager: 'مدیر شعبه',
-  receptionist: 'منشی / اپراتور',
-  call_agent: 'کارشناس تماس',
-  sales_agent: 'کارشناس فروش',
-  accountant: 'حسابدار',
-  marketing: 'بازاریابی',
-  developer: 'توسعه‌دهنده',
+interface RoleItem {
+  id: number
+  name: string
+  label: string
+  description?: string | null
+  is_system?: boolean
+  users_count?: number
+  permissions: string[]
+}
+
+const MODULE_TITLES: Record<string, string> = {
+  contacts: 'مشتریان و CRM',
+  calls: 'تماس‌ها و ضبط صدا',
+  campaigns: 'کمپین‌های صوتی',
+  appointments: 'نوبت‌دهی و تقویم',
+  invoices: 'فاکتورها و مالی',
+  messages: 'پیامک و اطلاع‌رسانی',
+  reports: 'گزارش‌ها و آمار',
+  users: 'کاربران و نقش‌ها',
+  branches: 'مدیریت شعب',
+  settings: 'تنظیمات سیستم',
+  general: 'مجوزهای عمومی',
 }
 
 function extractRoleName(roleEntry: unknown): string {
@@ -48,6 +64,7 @@ export const UsersPage: React.FC = () => {
   const [page, setPage] = useState(1)
   const [isModalOpen, setIsModalOpen] = useState(false)
 
+  // User Form
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
@@ -55,6 +72,14 @@ export const UsersPage: React.FC = () => {
   const [branchId, setBranchId] = useState('')
   const [role, setRole] = useState('receptionist')
   const [error, setError] = useState<string | null>(null)
+
+  // Custom Role Form
+  const [roleModalOpen, setRoleModalOpen] = useState(false)
+  const [editingRole, setEditingRole] = useState<RoleItem | null>(null)
+  const [roleDisplayName, setRoleDisplayName] = useState('')
+  const [roleSlug, setRoleSlug] = useState('')
+  const [roleDescription, setRoleDescription] = useState('')
+  const [selectedPermissions, setSelectedPermissions] = useState<string[]>([])
 
   const { data: usersData, isLoading } = useQuery<PaginatedResponse<UserType>>({
     queryKey: ['users-list', search, branchFilter, page],
@@ -76,20 +101,29 @@ export const UsersPage: React.FC = () => {
     },
   })
 
-  const { data: rolesData } = useQuery<{
-    roles?: Array<{ id: number; name: string; permissions?: Array<{ id: number; name: string }> }>
-  }>({
+  const { data: rolesData } = useQuery<{ roles: RoleItem[] }>({
     queryKey: ['roles-matrix'],
     queryFn: async () => {
-      try {
-        const res = await apiClient.get('/roles')
-        return res.data
-      } catch {
-        return { roles: [] }
-      }
+      const res = await apiClient.get('/roles')
+      return res.data
     },
-    enabled: activeTab === 'roles',
   })
+
+  const { data: permsData } = useQuery<{
+    permissions: string[]
+    grouped?: Record<string, string[]>
+  }>({
+    queryKey: ['permissions-matrix'],
+    queryFn: async () => {
+      const res = await apiClient.get('/permissions')
+      return res.data
+    },
+  })
+
+  const rolesList = rolesData?.roles ?? []
+  const groupedPerms: Record<string, string[]> = permsData?.grouped ?? {
+    general: permsData?.permissions ?? [],
+  }
 
   const createMutation = useMutation({
     mutationFn: async (payload: Record<string, unknown>) => {
@@ -103,6 +137,7 @@ export const UsersPage: React.FC = () => {
       setEmail('')
       setPhone('')
       setPassword('')
+      notify.success('کاربر جدید با موفقیت ایجاد شد')
     },
     onError: (err: any) => {
       setError(
@@ -113,6 +148,82 @@ export const UsersPage: React.FC = () => {
       )
     },
   })
+
+  const saveRoleMutation = useMutation({
+    mutationFn: async () => {
+      if (editingRole) {
+        const res = await apiClient.put(`/roles/${editingRole.id}`, {
+          display_name: roleDisplayName,
+          description: roleDescription || null,
+          permissions: selectedPermissions,
+        })
+        return res.data
+      }
+      const res = await apiClient.post('/roles', {
+        name: roleSlug.trim() || undefined,
+        display_name: roleDisplayName,
+        description: roleDescription || null,
+        permissions: selectedPermissions,
+      })
+      return res.data
+    },
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['roles-matrix'] })
+      setRoleModalOpen(false)
+      setEditingRole(null)
+      notify.success(res.message || 'نقش با موفقیت ذخیره شد')
+    },
+    onError: (err: any) => {
+      notify.error(err.response?.data?.message || 'خطا در ذخیره نقش')
+    },
+  })
+
+  const deleteRoleMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await apiClient.delete(`/roles/${id}`)
+      return res.data
+    },
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['roles-matrix'] })
+      notify.success(res.message || 'نقش حذف شد')
+    },
+    onError: (err: any) => {
+      notify.error(err.response?.data?.message || 'امکان حذف این نقش وجود ندارد')
+    },
+  })
+
+  const openCreateRole = () => {
+    setEditingRole(null)
+    setRoleDisplayName('')
+    setRoleSlug('')
+    setRoleDescription('')
+    setSelectedPermissions([])
+    setRoleModalOpen(true)
+  }
+
+  const openEditRole = (r: RoleItem) => {
+    setEditingRole(r)
+    setRoleDisplayName(r.label)
+    setRoleSlug(r.name)
+    setRoleDescription(r.description || '')
+    setSelectedPermissions(r.permissions || [])
+    setRoleModalOpen(true)
+  }
+
+  const togglePerm = (perm: string) => {
+    setSelectedPermissions((prev) =>
+      prev.includes(perm) ? prev.filter((p) => p !== perm) : [...prev, perm]
+    )
+  }
+
+  const toggleGroupPerms = (perms: string[]) => {
+    const allSelected = perms.every((p) => selectedPermissions.includes(p))
+    if (allSelected) {
+      setSelectedPermissions((prev) => prev.filter((p) => !perms.includes(p)))
+    } else {
+      setSelectedPermissions((prev) => Array.from(new Set([...prev, ...perms])))
+    }
+  }
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault()
@@ -129,6 +240,9 @@ export const UsersPage: React.FC = () => {
   }
 
   const users = usersData?.data || []
+
+  const getRoleLabel = (key: string) =>
+    rolesList.find((r) => r.name === key)?.label || key
 
   const columns: DataColumn<UserType>[] = [
     {
@@ -155,7 +269,7 @@ export const UsersPage: React.FC = () => {
         const roleKey = extractRoleName(u.roles?.[0])
         return (
           <Chip size="sm" variant="soft" color="accent">
-            {ROLE_LABELS[roleKey] || roleKey}
+            {getRoleLabel(roleKey)}
           </Chip>
         )
       },
@@ -191,7 +305,6 @@ export const UsersPage: React.FC = () => {
 
   return (
     <div className="space-y-6" dir="rtl">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-black text-slate-900 dark:text-slate-100">
@@ -200,48 +313,42 @@ export const UsersPage: React.FC = () => {
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{fa.users.subtitle}</p>
         </div>
 
-        <Button
-          variant="primary"
-          onPress={() => {
-            setError(null)
-            setIsModalOpen(true)
-          }}
-        >
-          <PlusIcon className="h-4 w-4" />
-          {fa.users.addNew}
-        </Button>
+        <div className="flex items-center gap-2">
+          {activeTab === 'roles' ? (
+            <Button variant="primary" onPress={openCreateRole}>
+              <PlusIcon className="h-4 w-4" />
+              ساخت نقش دلخواه جدید
+            </Button>
+          ) : (
+            <Button
+              variant="primary"
+              onPress={() => {
+                setError(null)
+                setIsModalOpen(true)
+              }}
+            >
+              <PlusIcon className="h-4 w-4" />
+              {fa.users.addNew}
+            </Button>
+          )}
+        </div>
       </div>
 
-      {/* Tabs: Users vs Roles & Permissions */}
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setActiveTab('users')}
-          className={cn(
-            'flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition-colors cursor-pointer',
-            activeTab === 'users'
-              ? 'bg-blue-600 text-white shadow-xs'
-              : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
-          )}
-        >
-          <UserIcon className="h-4 w-4" />
-          <span>لیست پرسنل و اپراتورها</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('roles')}
-          className={cn(
-            'flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition-colors cursor-pointer',
-            activeTab === 'roles'
-              ? 'bg-blue-600 text-white shadow-xs'
-              : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
-          )}
-        >
-          <ShieldCheckIcon className="h-4 w-4" />
-          <span>نقش‌ها و سطوح دسترسی (RBAC)</span>
-        </button>
-      </div>
+      {/* LiquidTabBar for Users vs Custom RBAC */}
+      <LiquidTabBar
+        layoutId="users-rbac-tabs"
+        activeId={activeTab}
+        onChange={(id) => setActiveTab(id as 'users' | 'roles')}
+        items={[
+          { id: 'users', label: 'لیست پرسنل و اپراتورها', icon: <UserIcon className="h-4 w-4" /> },
+          {
+            id: 'roles',
+            label: 'نقش‌های دلخواه و ماتریس دسترسی',
+            icon: <ShieldCheckIcon className="h-4 w-4" />,
+            badge: rolesList.length,
+          },
+        ]}
+      />
 
       {activeTab === 'users' ? (
         <>
@@ -309,7 +416,7 @@ export const UsersPage: React.FC = () => {
                           </div>
                         </div>
                         <Chip size="sm" variant="soft" color="accent">
-                          {ROLE_LABELS[roleKey] || roleKey}
+                          {getRoleLabel(roleKey)}
                         </Chip>
                       </div>
                       <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500">
@@ -332,38 +439,63 @@ export const UsersPage: React.FC = () => {
         </>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {Object.entries(ROLE_LABELS).map(([roleKey, roleTitle]) => {
-            const dbRole = rolesData?.roles?.find((r) => r.name === roleKey)
-            return (
-              <Card
-                key={roleKey}
-                className="border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900"
-              >
-                <Card.Content className="p-5 space-y-3">
-                  <div className="flex items-center justify-between">
+          {rolesList.map((r) => (
+            <Card
+              key={r.id}
+              className="border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl"
+            >
+              <Card.Content className="p-5 flex flex-col justify-between h-full space-y-4">
+                <div className="space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <KeyIcon className="h-5 w-5 text-blue-600" />
-                      <span className="text-sm font-black text-slate-900 dark:text-white">
-                        {roleTitle}
-                      </span>
+                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600">
+                        <KeyIcon className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <div className="text-sm font-black text-slate-900 dark:text-white">
+                          {r.label}
+                        </div>
+                        <div className="text-[10px] font-mono text-slate-400">{r.name}</div>
+                      </div>
                     </div>
-                    <Chip size="sm" variant="soft" color="accent">
-                      {roleKey}
+                    <Chip size="sm" variant="soft" color={r.is_system ? 'warning' : 'success'}>
+                      {r.is_system ? 'سیستمی' : 'سفارشی'}
                     </Chip>
                   </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {dbRole?.permissions?.length
-                      ? `${toPersianDigits(dbRole.permissions.length)} مجوز فعال سیستمی`
-                      : 'محافظت‌شده با Policy و Gate در هسته بک‌اند'}
-                  </p>
-                </Card.Content>
-              </Card>
-            )
-          })}
+
+                  {r.description && (
+                    <p className="text-xs text-slate-500 dark:text-slate-400">{r.description}</p>
+                  )}
+
+                  <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1">
+                    <span>تعداد مجوزها: {toPersianDigits(r.permissions?.length ?? 0)}</span>
+                    <span>کاربران متصل: {toPersianDigits(r.users_count ?? 0)}</span>
+                  </div>
+                </div>
+
+                {r.name !== 'owner' && (
+                  <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                    <Button size="sm" variant="secondary" onPress={() => openEditRole(r)}>
+                      <PencilSquareIcon className="h-4 w-4" />
+                      ویرایش مجوزها
+                    </Button>
+                    {!r.is_system && (
+                      <DeleteButton
+                        size="sm"
+                        label="حذف"
+                        confirmLabel="تایید حذف؟"
+                        onConfirm={() => deleteRoleMutation.mutate(r.id)}
+                      />
+                    )}
+                  </div>
+                )}
+              </Card.Content>
+            </Card>
+          ))}
         </div>
       )}
 
-      {/* Create User Modal (Bottom Sheet on Mobile, VibeFarsi Inputs) */}
+      {/* Create User Modal */}
       <ResponsiveOverlay
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
@@ -422,16 +554,16 @@ export const UsersPage: React.FC = () => {
 
             <div className="space-y-1.5">
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                نقش کاربری
+                نقش کاربری (شامل نقش‌های سفارشی)
               </label>
               <select
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
                 className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-blue-500"
               >
-                {Object.entries(ROLE_LABELS).map(([k, lbl]) => (
-                  <option key={k} value={k}>
-                    {lbl}
+                {rolesList.map((r) => (
+                  <option key={r.name} value={r.name}>
+                    {r.label}
                   </option>
                 ))}
               </select>
@@ -469,6 +601,128 @@ export const UsersPage: React.FC = () => {
             </Button>
           </div>
         </form>
+      </ResponsiveOverlay>
+
+      {/* Custom Role Builder & Grouped Permission Matrix Overlay */}
+      <ResponsiveOverlay
+        isOpen={roleModalOpen}
+        onClose={() => setRoleModalOpen(false)}
+        title={editingRole ? `ویرایش نقش: ${editingRole.label}` : 'ساخت نقش دلخواه جدید (Custom RBAC)'}
+        description="نام نقش را تعیین کرده و مجوزهای دقیق هر ماژول را فعال یا غیرفعال نمایید."
+        size="xl"
+        footer={
+          <div className="flex w-full items-center justify-between gap-2">
+            <span className="text-xs font-bold text-slate-500">
+              {toPersianDigits(selectedPermissions.length)} مجوز انتخاب شده
+            </span>
+            <div className="flex gap-2">
+              <Button variant="secondary" onPress={() => setRoleModalOpen(false)}>
+                انصراف
+              </Button>
+              <Button
+                variant="primary"
+                isDisabled={saveRoleMutation.isPending || !roleDisplayName.trim()}
+                onPress={() => saveRoleMutation.mutate()}
+              >
+                {saveRoleMutation.isPending ? 'در حال ذخیره...' : 'ذخیره نقش و مجوزها'}
+              </Button>
+            </div>
+          </div>
+        }
+      >
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                عنوان فارسی نقش *
+              </label>
+              <input
+                type="text"
+                value={roleDisplayName}
+                onChange={(e) => setRoleDisplayName(e.target.value)}
+                placeholder="مثلاً سوپروایزر شیفت عصر"
+                className="w-full min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
+              />
+            </div>
+
+            {!editingRole && (
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  شناسه انگلیسی (اختیاری)
+                </label>
+                <input
+                  type="text"
+                  dir="ltr"
+                  value={roleSlug}
+                  onChange={(e) => setRoleSlug(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ''))}
+                  placeholder="evening_supervisor"
+                  className="w-full min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 text-left font-mono text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                />
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+              توضیحات نقش
+            </label>
+            <input
+              type="text"
+              value={roleDescription}
+              onChange={(e) => setRoleDescription(e.target.value)}
+              placeholder="شرح مسئولیت‌ها و محدوده دسترسی این نقش..."
+              className="w-full min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
+            />
+          </div>
+
+          {/* Grouped Permission Matrix */}
+          <div className="space-y-3 max-h-80 overflow-y-auto pl-1">
+            {Object.entries(groupedPerms).map(([moduleKey, perms]) => {
+              const allChecked = perms.length > 0 && perms.every((p) => selectedPermissions.includes(p))
+              return (
+                <div
+                  key={moduleKey}
+                  className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3.5 space-y-2.5"
+                >
+                  <div className="flex items-center justify-between border-b border-slate-200/60 dark:border-slate-700/60 pb-2">
+                    <span className="text-xs font-black text-slate-900 dark:text-white">
+                      {MODULE_TITLES[moduleKey] || moduleKey}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => toggleGroupPerms(perms)}
+                      className="text-[11px] font-bold text-blue-600 hover:underline cursor-pointer"
+                    >
+                      {allChecked ? 'لغو همه' : 'انتخاب همه'}
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {perms.map((perm) => (
+                      <div
+                        key={perm}
+                        className="flex items-center justify-between rounded-xl bg-white dark:bg-slate-900 px-3 py-2 border border-slate-100 dark:border-slate-800"
+                      >
+                        <span className="text-[11px] font-mono text-slate-700 dark:text-slate-300">
+                          {perm}
+                        </span>
+                        <Switch
+                          size="sm"
+                          isSelected={selectedPermissions.includes(perm)}
+                          onChange={() => togglePerm(perm)}
+                        >
+                          <Switch.Control>
+                            <Switch.Thumb />
+                          </Switch.Control>
+                        </Switch>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
       </ResponsiveOverlay>
     </div>
   )

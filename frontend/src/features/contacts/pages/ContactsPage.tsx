@@ -18,6 +18,8 @@ import { IranianIdentityInput } from '../../../components/vibefarsi/IranianIdent
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { PaginationBar } from '../../../components/ui/PaginationBar'
 import { ResponsiveFilterBar } from '../../../components/ui/ResponsiveFilterBar'
+import { DeleteButton } from '../../../components/devigner/DeleteButton'
+import { notify } from '../../../lib/notify'
 import { toPersianDigits } from '../../../lib/numerals'
 import { formatToman } from '../../../lib/currency'
 import { fa } from '../../../i18n/fa'
@@ -210,19 +212,15 @@ export const ContactsPage: React.FC = () => {
           >
             <EyeIcon className="h-4 w-4 text-blue-600" />
           </Button>
-          <Button
-            isIconOnly
+          <DeleteButton
             size="sm"
-            variant="danger-soft"
-            aria-label="حذف مشتری"
-            onPress={() => {
-              if (window.confirm('آیا از حذف این مشتری مطمئن هستید؟')) {
-                deleteMutation.mutate(c.id)
-              }
+            label="حذف"
+            confirmLabel="تایید؟"
+            onConfirm={() => {
+              deleteMutation.mutate(c.id)
+              notify.success('مشتری حذف شد')
             }}
-          >
-            <TrashIcon className="h-4 w-4" />
-          </Button>
+          />
         </div>
       ),
     },

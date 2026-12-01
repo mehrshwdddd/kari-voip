@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AppointmentController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\AutomationWorkflowController;
 use App\Http\Controllers\Api\V1\BranchController;
 use App\Http\Controllers\Api\V1\CallController;
 use App\Http\Controllers\Api\V1\CampaignController;
@@ -13,10 +14,12 @@ use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\IvrFlowController;
 use App\Http\Controllers\Api\V1\MessagingController;
 use App\Http\Controllers\Api\V1\ModuleSettingsController;
+use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PortalController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\RoleController;
 use App\Http\Controllers\Api\V1\SetupController;
+use App\Http\Controllers\Api\V1\TaskController;
 use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Controllers\Api\V1\UserProfileController;
 use App\Http\Controllers\Api\V1\VoipConfigController;
@@ -88,7 +91,32 @@ Route::middleware(['auth:sanctum', 'throttle:api', 'audit'])->group(function () 
 
     Route::middleware('can:manage-roles')->group(function () {
         Route::get('roles', [RoleController::class, 'roles']);
+        Route::post('roles', [RoleController::class, 'store']);
+        Route::put('roles/{role}', [RoleController::class, 'update']);
+        Route::delete('roles/{role}', [RoleController::class, 'destroy']);
         Route::get('permissions', [RoleController::class, 'permissions']);
+    });
+
+    // Tasks & Follow-ups (Enterprise v3.0)
+    Route::apiResource('tasks', TaskController::class)->except(['show']);
+
+    // Real-Time In-App Notification Center (Enterprise v3.0)
+    Route::prefix('notifications')->group(function () {
+        Route::get('/', [NotificationController::class, 'index']);
+        Route::get('unread-count', [NotificationController::class, 'unreadCount']);
+        Route::post('{notification}/read', [NotificationController::class, 'markAsRead']);
+        Route::post('read-all', [NotificationController::class, 'markAllRead']);
+        Route::delete('{notification}', [NotificationController::class, 'destroy']);
+    });
+
+    // Event-Driven Workflow Automation Engine (Enterprise v3.0)
+    Route::prefix('automation-workflows')->group(function () {
+        Route::get('/', [AutomationWorkflowController::class, 'index']);
+        Route::post('/', [AutomationWorkflowController::class, 'store']);
+        Route::put('{workflow}', [AutomationWorkflowController::class, 'update']);
+        Route::post('{workflow}/toggle', [AutomationWorkflowController::class, 'toggle']);
+        Route::post('{workflow}/test', [AutomationWorkflowController::class, 'test']);
+        Route::delete('{workflow}', [AutomationWorkflowController::class, 'destroy']);
     });
 
     // Contacts CRM & Wallet

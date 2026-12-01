@@ -22,6 +22,9 @@ import {
   TvIcon,
   SwatchIcon,
   XMarkIcon,
+  ClipboardDocumentCheckIcon,
+  BoltIcon,
+  BellAlertIcon,
 } from '@heroicons/react/24/outline'
 import {
   Squares2X2Icon as Squares2X2Solid,
@@ -39,9 +42,11 @@ import {
   Cog6ToothIcon as Cog6ToothSolid,
   CodeBracketIcon as CodeBracketSolid,
   TvIcon as TvSolid,
+  ClipboardDocumentCheckIcon as ClipboardDocumentCheckSolid,
+  BoltIcon as BoltSolid,
+  BellAlertIcon as BellAlertSolid,
 } from '@heroicons/react/24/solid'
 import {
-  BRAND_PALETTES,
   useUIStore,
   type OperatorPresence,
   type SidebarMode,
@@ -49,6 +54,7 @@ import {
 import { useAuthStore } from '../../stores/authStore'
 import { fa } from '../../i18n/fa'
 import { cn } from '../../lib/utils'
+import { CustomColorStudio } from '../settings/CustomColorStudio'
 
 interface NavItemConfig {
   label: string
@@ -83,8 +89,6 @@ export const Sidebar: React.FC = () => {
     setMobileDrawerOpen,
     operatorPresence,
     setOperatorPresence,
-    brandPalette,
-    setBrandPalette,
   } = useUIStore()
 
   const [hovered, setHovered] = useState(false)
@@ -152,11 +156,33 @@ export const Sidebar: React.FC = () => {
       group: 'main',
     },
     {
+      label: 'وظایف و پیگیری‌ها',
+      path: '/tasks',
+      icon: <ClipboardDocumentCheckIcon className="h-5 w-5" />,
+      activeIcon: <ClipboardDocumentCheckSolid className="h-5 w-5" />,
+      group: 'main',
+    },
+    {
       label: fa.nav.aiReceptionist,
       path: '/ai-receptionist',
       icon: <CpuChipIcon className="h-5 w-5" />,
       activeIcon: <CpuChipSolid className="h-5 w-5" />,
       badge: 'AI',
+      group: 'automation',
+    },
+    {
+      label: 'گردش کار هوشمند',
+      path: '/workflows',
+      icon: <BoltIcon className="h-5 w-5" />,
+      activeIcon: <BoltSolid className="h-5 w-5" />,
+      badge: 'خودکار',
+      group: 'automation',
+    },
+    {
+      label: 'مرکز اعلان‌ها',
+      path: '/notifications',
+      icon: <BellAlertIcon className="h-5 w-5" />,
+      activeIcon: <BellAlertSolid className="h-5 w-5" />,
       group: 'automation',
     },
     {
@@ -306,7 +332,7 @@ export const Sidebar: React.FC = () => {
                 {fa.appName}
               </span>
               <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400">
-                نسخه سازمانی ۲.۰
+                نسخه سازمانی ۳.۰
               </span>
             </div>
           )}
@@ -343,29 +369,8 @@ export const Sidebar: React.FC = () => {
             </button>
           </div>
 
-          {/* 6 System Brand Color Swatches */}
-          <div className="space-y-1.5">
-            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-              رنگ‌بندی اصلی سیستم
-            </span>
-            <div className="grid grid-cols-6 gap-1.5">
-              {BRAND_PALETTES.map((p) => (
-                <button
-                  key={p.key}
-                  type="button"
-                  title={p.label}
-                  onClick={() => setBrandPalette(p.key)}
-                  style={{ backgroundColor: p.hex }}
-                  className={cn(
-                    'h-7 w-7 rounded-full transition-transform cursor-pointer mx-auto',
-                    brandPalette === p.key
-                      ? 'ring-2 ring-offset-2 ring-slate-900 dark:ring-white scale-110'
-                      : 'opacity-80 hover:opacity-100'
-                  )}
-                />
-              ))}
-            </div>
-          </div>
+          {/* Full Custom Color Studio */}
+          <CustomColorStudio compact />
 
           {!isMobileSheet && (
             <div className="space-y-1.5">

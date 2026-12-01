@@ -20,11 +20,12 @@ import { Badge } from '../../../components/ui/Badge'
 import { Modal } from '../../../components/ui/Modal'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { InvoiceReceiptPrinter } from '../../../components/billing/InvoiceReceiptPrinter'
+import { InvoicePdfPreviewModal } from '../../../components/billing/InvoicePdfPreviewModal'
 import { JalaliDatePicker } from '../../../components/vibefarsi/JalaliDatePicker'
 import { IranianIdentityInput } from '../../../components/vibefarsi/IranianIdentityInput'
-import { TomanAmountInput } from '../../../components/vibefarsi/TomanAmountInput'
 import { PaginationBar } from '../../../components/ui/PaginationBar'
-import { downloadInvoicePdf } from '../../../lib/pdfGenerator'
+import { LiquidTabBar } from '../../../components/uiarc/LiquidTabBar'
+import { notify } from '../../../lib/notify'
 import { toPersianDigits } from '../../../lib/numerals'
 import { formatToman } from '../../../lib/currency'
 import { formatJalali } from '../../../lib/jalali'
@@ -45,11 +46,13 @@ export const AppointmentsPage: React.FC = () => {
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().slice(0, 10))
   const [filterByDate, setFilterByDate] = useState(false)
   const [statusFilter, setStatusFilter] = useState('')
+  const [viewMode, setViewMode] = useState<'list' | 'kanban'>('list')
   const [page, setPage] = useState(1)
   const [bookModalOpen, setBookModalOpen] = useState(false)
   const [serviceModalOpen, setServiceModalOpen] = useState(false)
   const [staffModalOpen, setStaffModalOpen] = useState(false)
   const [receiptInvoiceId, setReceiptInvoiceId] = useState<number | null>(null)
+  const [pdfPreviewId, setPdfPreviewId] = useState<number | null>(null)
   const [feedback, setFeedback] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
 
@@ -181,13 +184,16 @@ export const AppointmentsPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['invoices-list'] })
       const invId = res.invoice?.id ?? res.data?.id
       if (invId) {
-        setReceiptInvoiceId(invId)
+        setPdfPreviewId(invId)
       }
+      notify.success(res.message || 'فاکتور نوبت با موفقیت صادر شد')
       setFeedback(res.message || 'فاکتور نوبت با موفقیت صادر شد.')
       setTimeout(() => setFeedback(null), 4000)
     },
     onError: (err: any) => {
-      setFormError(err.response?.data?.message || 'خطا در صدور فاکتور نوبت.')
+      const msg = err.response?.data?.message || 'خطا در صدور فاکتور نوبت.'
+      notify.error(msg)
+      setFormError(msg)
     },
   })
 
@@ -358,7 +364,20 @@ export const AppointmentsPage: React.FC = () => {
         </Card>
       </div>
 
-      {/* Appointments List */}
+      {/* View Switcher: List vs Kanban Board */}
+      <div className="flex items-center justify-between gap-3">
+        <LiquidTabBar
+          layoutId="appointments-view-mode"
+          activeId={viewMode}
+          onChange={(id) => setViewMode(id as 'list' | 'kanban')}
+          items={[
+            { id: 'list', label: 'نمای فهرستی و جزئیات', badge: appointments.length },
+            { id: 'kanban', label: 'نمای کانبان وضعیت پذیرش' },
+          ]}
+        />
+      </div>
+
+      {/* Appointments List or Kanban */}
       {isLoading ? (
         <div className="p-12 text-center text-xs text-slate-400">
           {fa.common.loading}
@@ -371,6 +390,80 @@ export const AppointmentsPage: React.FC = () => {
           actionLabel={fa.appointments.bookNew}
           onAction={() => setBookModalOpen(true)}
         />
+      ) : viewMode === 'kanban' ? (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {[
+            { key: 'confirmed', title: 'تایید شده / در صف پذیرش', tone: 'border-blue-400/50' },
+            { key: 'completed', title: 'تکمیل شده (آماده صدور فاکتور)', tone: 'border-emerald-400/50' },
+            { key: 'no_show', title: 'عدم حضور / لغو شده', tone: 'border-rose-400/50' },
+          ].map((col) => {
+            const colItems = appointments.filter((a) =>
+              col.key === 'no_show'
+                ? a.status === 'no_show' || a.status === 'cancelled'
+                : a.status === col.key
+            )
+            return (
+              <div
+                key={col.key}
+                className={`rounded-2xl border ${col.tone} bg-slate-50/70 dark:bg-slate-900/60 p-3.5 space-y-3`}
+              >
+                <div className="flex items-center justify-between pb-2 border-b border-slate-200/70 dark:border-slate-800">
+                  <span className="text-xs font-black text-slate-800 dark:text-white">
+                    {col.title}
+                  </span>
+                  <Badge variant="primary">{toPersianDigits(colItems.length)}</Badge>
+                </div>
+                {colItems.length === 0 ? (
+                  <p className="py-6 text-center text-[11px] text-slate-400">موردی وجود ندارد</p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {colItems.map((apt) => (
+                      <Card key={apt.id} className="p-3.5 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-extrabold text-slate-900 dark:text-white">
+                            {apt.contact?.first_name} {apt.contact?.last_name}
+                          </span>
+                          <span className="text-[10px] font-mono text-blue-600">
+                            {apt.booking_number}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                          {apt.service?.name} • {formatJalali(apt.starts_at, true)}
+                        </div>
+                        <div className="flex items-center justify-between pt-1.5 border-t border-slate-100 dark:border-slate-800">
+                          <span className="text-[11px] font-bold text-emerald-600">
+                            {formatToman(apt.total_amount)}
+                          </span>
+                          <div className="flex gap-1">
+                            {apt.status !== 'completed' && (
+                              <Button
+                                size="sm"
+                                className="bg-emerald-600 text-[10px] px-2 py-1 min-h-0"
+                                onClick={() =>
+                                  statusMutation.mutate({ id: apt.id, action: 'complete' })
+                                }
+                              >
+                                تکمیل
+                              </Button>
+                            )}
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              className="text-[10px] px-2 py-1 min-h-0"
+                              onClick={() => issueInvoiceMutation.mutate(apt)}
+                            >
+                              فاکتور + PDF
+                            </Button>
+                          </div>
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )
+          })}
+        </div>
       ) : (
         <div className="grid grid-cols-1 gap-4">
           {appointments.map((apt) => (
@@ -718,6 +811,12 @@ export const AppointmentsPage: React.FC = () => {
         invoiceId={receiptInvoiceId}
         isOpen={!!receiptInvoiceId}
         onClose={() => setReceiptInvoiceId(null)}
+      />
+
+      <InvoicePdfPreviewModal
+        invoiceId={pdfPreviewId}
+        isOpen={!!pdfPreviewId}
+        onClose={() => setPdfPreviewId(null)}
       />
     </div>
   )

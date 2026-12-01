@@ -19,10 +19,11 @@ import { Modal } from '../../../components/ui/Modal'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { TomanAmountInput } from '../../../components/vibefarsi/TomanAmountInput'
 import { InvoiceReceiptPrinter } from '../../../components/billing/InvoiceReceiptPrinter'
+import { InvoicePdfPreviewModal } from '../../../components/billing/InvoicePdfPreviewModal'
+import { InvoicePdfSettingsStudio } from '../../../components/billing/InvoicePdfSettingsStudio'
 import { toPersianDigits } from '../../../lib/numerals'
 import { formatToman } from '../../../lib/currency'
 import { formatJalali } from '../../../lib/jalali'
-import { downloadInvoicePdf } from '../../../lib/pdfGenerator'
 import { PaginationBar } from '../../../components/ui/PaginationBar'
 import { fa } from '../../../i18n/fa'
 import { ModuleSettingsDrawer } from '../../../components/settings/ModuleSettingsDrawer'
@@ -36,12 +37,13 @@ import type {
 export const InvoicesPage: React.FC = () => {
   const queryClient = useQueryClient()
 
-  const [activeTab, setActiveTab] = useState<'invoices' | 'accounting'>('invoices')
+  const [activeTab, setActiveTab] = useState<'invoices' | 'accounting' | 'pdf_studio'>('invoices')
   const [page, setPage] = useState(1)
   const [createOpen, setCreateOpen] = useState(false)
   const [walletOpen, setWalletOpen] = useState(false)
   const [paymentInvoice, setPaymentInvoice] = useState<Invoice | null>(null)
   const [receiptInvoiceId, setReceiptInvoiceId] = useState<number | null>(null)
+  const [pdfPreviewInvoiceId, setPdfPreviewInvoiceId] = useState<number | null>(null)
   const [feedback, setFeedback] = useState<string | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
@@ -265,7 +267,26 @@ export const InvoicesPage: React.FC = () => {
           <BookOpen className="h-4 w-4" />
           <span>{fa.billing.tabAccounting}</span>
         </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('pdf_studio')}
+          className={`flex items-center gap-2 pb-3 px-4 text-xs font-bold border-b-2 transition-all cursor-pointer ${
+            activeTab === 'pdf_studio'
+              ? 'border-blue-600 text-blue-600'
+              : 'border-transparent text-slate-400 hover:text-slate-600'
+          }`}
+        >
+          <Printer className="h-4 w-4" />
+          <span>تنظیمات قالب PDF، لوگو و هویت شرکت</span>
+        </button>
       </div>
+
+      {activeTab === 'pdf_studio' && (
+        <Card className="p-6">
+          <InvoicePdfSettingsStudio />
+        </Card>
+      )}
 
       {/* Tab 1: Invoices Table */}
       {activeTab === 'invoices' && (
@@ -358,9 +379,9 @@ export const InvoicesPage: React.FC = () => {
                           <Button
                             size="sm"
                             variant="outline"
-                            onClick={() => downloadInvoicePdf(inv.id)}
+                            onClick={() => setPdfPreviewInvoiceId(inv.id)}
                           >
-                            دانلود PDF
+                            پیش‌نمایش / PDF
                           </Button>
 
                           {Number(inv.remaining_amount) > 0 && (
@@ -705,6 +726,12 @@ export const InvoicesPage: React.FC = () => {
         invoiceId={receiptInvoiceId}
         isOpen={!!receiptInvoiceId}
         onClose={() => setReceiptInvoiceId(null)}
+      />
+
+      <InvoicePdfPreviewModal
+        invoiceId={pdfPreviewInvoiceId}
+        isOpen={!!pdfPreviewInvoiceId}
+        onClose={() => setPdfPreviewInvoiceId(null)}
       />
     </div>
   )

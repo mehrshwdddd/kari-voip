@@ -5,6 +5,7 @@ import { Sidebar } from './Sidebar'
 import { MobileBottomDock } from './MobileBottomDock'
 import { CommandPalette } from '../devigner/CommandPalette'
 import { SipPhoneWidget } from '../../features/calls/components/SipPhoneWidget'
+import { ActionMorph } from '../uiarc/ActionMorph'
 import { useAuthStore } from '../../stores/authStore'
 
 export const AppLayout: React.FC = () => {
@@ -32,6 +33,9 @@ export const AppLayout: React.FC = () => {
 
         {/* Global Interactive SIP Softphone Keypad */}
         <SipPhoneWidget />
+
+        {/* Global ActionMorph Quick Composer FAB */}
+        <ActionMorph />
 
         {/* Global Command Palette */}
         <CommandPalette />

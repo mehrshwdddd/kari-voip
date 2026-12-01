@@ -33,6 +33,9 @@ import { Badge } from '../../../components/ui/Badge'
 import { Modal } from '../../../components/ui/Modal'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { WebRtcSoftphoneBar } from '../../../components/calls/WebRtcSoftphoneBar'
+import { useSoftphoneStore } from '../../../stores/softphoneStore'
+import { useUIStore } from '../../../stores/uiStore'
+import { notify } from '../../../lib/notify'
 import { toPersianDigits } from '../../../lib/numerals'
 import { formatToman } from '../../../lib/currency'
 import { formatJalali } from '../../../lib/jalali'
@@ -43,8 +46,8 @@ export const ReceptionistWorkspacePage: React.FC = () => {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { connected } = useCallSocket()
-
-  const [dialNumber, setDialNumber] = useState('')
+  const { dialNumber, setDialNumber, dialFromWorkspace } = useSoftphoneStore()
+  const { setSoftphoneOpen } = useUIStore()
   const [selectedCallId, setSelectedCallId] = useState<number | null>(null)
   const [quickNote, setQuickNote] = useState('')
   const [noteType, setNoteType] = useState<'note' | 'task' | 'follow_up'>('note')
@@ -55,6 +58,7 @@ export const ReceptionistWorkspacePage: React.FC = () => {
   const [toastMsg, setToastMsg] = useState<string | null>(null)
 
   const showToast = (msg: string) => {
+    notify.info(msg)
     setToastMsg(msg)
     setTimeout(() => setToastMsg(null), 3500)
   }
@@ -238,6 +242,33 @@ export const ReceptionistWorkspacePage: React.FC = () => {
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             {fa.workspace.subtitle}
           </p>
+        </div>
+
+        {/* 2-Way Synced SIP Keypad & Quick Actions Strip */}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => {
+              if (currentCall?.caller_number) {
+                dialFromWorkspace(currentCall.caller_number)
+              } else {
+                setSoftphoneOpen(true)
+              }
+            }}
+          >
+            <Phone className="h-4 w-4 text-emerald-600" />
+            صفحه‌کلید زنده SIP
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => navigate('/tasks')}>
+            ثبت وظیفه پیگیری
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => navigate('/appointments')}>
+            رزرو نوبت سریع
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => navigate('/invoices')}>
+            صدور فاکتور
+          </Button>
         </div>
 
         <div className="flex items-center gap-2">

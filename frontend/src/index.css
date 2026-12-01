@@ -79,34 +79,28 @@
   color-scheme: dark;
 }
 
-/* Dynamic System Brand Palette Overrides */
+/* Dynamic System Brand Palette Overrides — supports ANY custom HEX color via color-mix! */
+html[data-brand] {
+  --color-primary-hover: color-mix(in srgb, var(--color-primary) 85%, #000000);
+  --color-primary-light: color-mix(in srgb, var(--color-primary) 12%, transparent);
+}
 html[data-brand="emerald"] {
   --color-primary: #059669;
-  --color-primary-hover: #047857;
-  --color-primary-light: #ecfdf5;
 }
 html[data-brand="violet"] {
   --color-primary: #7c3aed;
-  --color-primary-hover: #6d28d9;
-  --color-primary-light: #f5f3ff;
 }
 html[data-brand="amber"] {
   --color-primary: #d97706;
-  --color-primary-hover: #b45309;
-  --color-primary-light: #fffbeb;
 }
 html[data-brand="rose"] {
   --color-primary: #e11d48;
-  --color-primary-hover: #be123c;
-  --color-primary-light: #fff1f2;
 }
 html[data-brand="cyan"] {
   --color-primary: #0891b2;
-  --color-primary-hover: #0e7490;
-  --color-primary-light: #ecfeff;
 }
 
-/* Map primary utility accents to chosen system brand color */
+/* Map primary utility accents to chosen system brand color (including custom user HEX!) */
 html[data-brand]:not([data-brand="blue"]) .bg-blue-600 {
   background-color: var(--color-primary) !important;
 }
