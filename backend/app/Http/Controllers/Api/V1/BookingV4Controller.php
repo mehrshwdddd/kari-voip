@@ -1,0 +1,305 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Models\Appointment;
+use App\Models\BookingWaitlist;
+use App\Models\Invoice;
+use App\Models\InvoiceInstallment;
+use App\Models\ServiceCategory;
+use App\Models\ServicePackage;
+use App\Services\Booking\BookingEngineV4Service;
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
+
+final class BookingV4Controller extends Controller
+{
+    public function __construct(
+        private readonly BookingEngineV4Service $engine
+    ) {}
+
+    public function slots(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'service_id' => ['required', 'integer', 'exists:services,id'],
+            'staff_id' => ['required', 'integer', 'exists:staff,id'],
+            'date' => ['required', 'date'],
+        ]);
+
+        return response()->json(
+            $this->engine->getAvailableSlots(
+                (int) $validated['service_id'],
+                (int) $validated['staff_id'],
+                $validated['date']
+            )
+        );
+    }
+
+    public function createHold(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'service_id' => ['required', 'integer', 'exists:services,id'],
+            'staff_id' => ['required', 'integer', 'exists:staff,id'],
+            'starts_at' => ['required', 'date'],
+            'contact_id' => ['nullable', 'integer', 'exists:contacts,id'],
+            'ttl_minutes' => ['nullable', 'integer', 'min:1', 'max:30'],
+        ]);
+
+        try {
+            $hold = $this->engine->createSlotHold(
+                (int) $validated['service_id'],
+                (int) $validated['staff_id'],
+                $validated['starts_at'],
+                $validated['contact_id'] ?? null,
+                $request->user()?->id,
+                (int) ($validated['ttl_minutes'] ?? 5)
+            );
+
+            return response()->json([
+                'message' => 'اسلات زمانی به‌صورت موقت قفل (Hold) شد.',
+                'data' => $hold,
+            ], 201);
+        } catch (RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 409);
+        }
+    }
+
+    public function checkIn(Appointment $appointment): JsonResponse
+    {
+        $appointment->update([
+            'checked_in_at' => now(),
+            'status' => $appointment->status === 'pending' ? 'confirmed' : $appointment->status,
+        ]);
+
+        return response()->json([
+            'message' => 'ساعت ورود مراجع در پذیرش ثبت شد.',
+            'data' => $appointment->fresh(),
+        ]);
+    }
+
+    public function checkOut(Appointment $appointment): JsonResponse
+    {
+        $appointment->update([
+            'checked_out_at' => now(),
+            'status' => 'completed',
+        ]);
+
+        return response()->json([
+            'message' => 'ساعت خروج مراجع ثبت و نوبت تکمیل شد.',
+            'data' => $appointment->fresh(),
+        ]);
+    }
+
+    public function waitlists(Request $request): JsonResponse
+    {
+        $query = BookingWaitlist::with([
+            'contact:id,first_name,last_name,phone_primary',
+            'service:id,name',
+            'staff:id,name',
+        ])->orderBy('preferred_date')->latest();
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->string('status'));
+        }
+
+        return response()->json(['data' => $query->get()]);
+    }
+
+    public function storeWaitlist(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'contact_id' => ['required', 'exists:contacts,id'],
+            'service_id' => ['required', 'exists:services,id'],
+            'staff_id' => ['nullable', 'exists:staff,id'],
+            'preferred_date' => ['required', 'date'],
+            'preferred_time_window' => ['nullable', 'string', 'max:64'],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $entry = BookingWaitlist::create([
+            ...$validated,
+            'branch_id' => $request->user()->branch_id,
+            'status' => 'waiting',
+        ]);
+
+        return response()->json([
+            'message' => 'مشتری با موفقیت در لیست انتظار ثبت شد.',
+            'data' => $entry->load(['contact:id,first_name,last_name,phone_primary', 'service:id,name']),
+        ], 201);
+    }
+
+    public function updateWaitlist(Request $request, BookingWaitlist $waitlist): JsonResponse
+    {
+        $validated = $request->validate([
+            'status' => ['required', 'in:waiting,notified,booked,cancelled'],
+        ]);
+
+        $waitlist->update([
+            'status' => $validated['status'],
+            'notified_at' => $validated['status'] === 'notified' ? now() : $waitlist->notified_at,
+        ]);
+
+        return response()->json(['message' => 'وضعیت لیست انتظار به‌روزرسانی شد.', 'data' => $waitlist->fresh()]);
+    }
+
+    public function categories(): JsonResponse
+    {
+        return response()->json([
+            'data' => ServiceCategory::orderBy('sort_order')->get(),
+        ]);
+    }
+
+    public function storeCategory(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'color' => ['nullable', 'string', 'max:24'],
+        ]);
+
+        $cat = ServiceCategory::create([
+            'branch_id' => $request->user()->branch_id,
+            'name' => $validated['name'],
+            'color' => $validated['color'] ?? '#2563eb',
+        ]);
+
+        return response()->json(['message' => 'دسته‌بندی خدمت ایجاد شد.', 'data' => $cat], 201);
+    }
+
+    public function packages(): JsonResponse
+    {
+        $packages = ServicePackage::latest()->get()->map(fn (ServicePackage $p) => [
+            ...$p->toArray(),
+            'items' => $p->items(),
+        ]);
+
+        return response()->json(['data' => $packages]);
+    }
+
+    public function storePackage(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:160'],
+            'description' => ['nullable', 'string'],
+            'discount_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.service_id' => ['required', 'exists:services,id'],
+            'items.*.quantity' => ['required', 'integer', 'min:1'],
+            'items.*.unit_price' => ['required', 'numeric', 'min:0'],
+        ]);
+
+        $pkg = DB::transaction(function () use ($validated, $request): ServicePackage {
+            $subtotal = 0.0;
+            foreach ($validated['items'] as $item) {
+                $subtotal += ((float) $item['unit_price']) * ((int) $item['quantity']);
+            }
+            $disc = (float) ($validated['discount_percent'] ?? 0);
+            $total = max(0, $subtotal * (1 - $disc / 100));
+
+            $package = ServicePackage::create([
+                'branch_id' => $request->user()->branch_id,
+                'name' => $validated['name'],
+                'description' => $validated['description'] ?? null,
+                'discount_percent' => $disc,
+                'total_price' => $total,
+            ]);
+
+            foreach ($validated['items'] as $item) {
+                DB::table('service_package_items')->insert([
+                    'package_id' => $package->id,
+                    'service_id' => $item['service_id'],
+                    'quantity' => $item['quantity'],
+                    'unit_price' => $item['unit_price'],
+                ]);
+            }
+
+            return $package;
+        });
+
+        return response()->json(['message' => 'پکیج خدمات با موفقیت ثبت شد.', 'data' => $pkg], 201);
+    }
+
+    /**
+     * Convert a Proforma Invoice into an Official Finalized Invoice.
+     */
+    public function convertProforma(Invoice $invoice): JsonResponse
+    {
+        if (! $invoice->is_proforma) {
+            return response()->json(['message' => 'این سند از قبل فاکتور رسمی است.'], 422);
+        }
+
+        $officialNumber = 'INV-'.now()->format('Ymd').'-'.str_pad((string) $invoice->id, 4, '0', STR_PAD_LEFT);
+
+        $invoice->update([
+            'proforma_number' => $invoice->proforma_number ?: $invoice->invoice_number,
+            'invoice_number' => $officialNumber,
+            'is_proforma' => false,
+            'converted_at' => now(),
+            'status' => $invoice->status === 'draft' ? 'sent' : $invoice->status,
+        ]);
+
+        return response()->json([
+            'message' => "پیش‌فاکتور با موفقیت به فاکتور رسمی شماره {$officialNumber} تبدیل شد.",
+            'data' => $invoice->fresh(),
+        ]);
+    }
+
+    /**
+     * Generate an automated installment plan for an invoice's remaining amount.
+     */
+    public function generateInstallments(Request $request, Invoice $invoice): JsonResponse
+    {
+        $validated = $request->validate([
+            'count' => ['required', 'integer', 'min:2', 'max:36'],
+            'first_due_date' => ['required', 'date'],
+            'interval_days' => ['nullable', 'integer', 'min:7', 'max:90'],
+        ]);
+
+        $remaining = (float) ($invoice->remaining_amount > 0 ? $invoice->remaining_amount : $invoice->total_amount);
+        if ($remaining <= 0) {
+            return response()->json(['message' => 'مبلغ مانده برای تقسیط وجود ندارد.'], 422);
+        }
+
+        $count = (int) $validated['count'];
+        $interval = (int) ($validated['interval_days'] ?? 30);
+        $baseAmount = floor($remaining / $count);
+        $remainder = $remaining - ($baseAmount * $count);
+
+        $created = DB::transaction(function () use ($invoice, $count, $interval, $baseAmount, $remainder, $validated): array {
+            InvoiceInstallment::where('invoice_id', $invoice->id)->where('status', 'pending')->delete();
+
+            $rows = [];
+            $due = Carbon::parse($validated['first_due_date']);
+            for ($i = 1; $i <= $count; $i++) {
+                $amount = $i === $count ? ($baseAmount + $remainder) : $baseAmount;
+                $rows[] = InvoiceInstallment::create([
+                    'invoice_id' => $invoice->id,
+                    'installment_number' => $i,
+                    'amount' => $amount,
+                    'due_date' => $due->toDateString(),
+                    'status' => 'pending',
+                ]);
+                $due->addDays($interval);
+            }
+
+            return $rows;
+        });
+
+        return response()->json([
+            'message' => "برنامه {$count} قسط برای فاکتور ایجاد شد.",
+            'data' => $created,
+        ], 201);
+    }
+
+    public function listInstallments(Invoice $invoice): JsonResponse
+    {
+        return response()->json([
+            'data' => InvoiceInstallment::where('invoice_id', $invoice->id)
+                ->orderBy('installment_number')
+                ->get(),
+        ]);
+    }
+}

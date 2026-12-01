@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ContactSourceEnum;
 use App\Enums\ContactStatusEnum;
+use App\Traits\HasOwnershipScope;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 final class Contact extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, HasOwnershipScope, SoftDeletes;
 
     protected $fillable = [
         'branch_id',

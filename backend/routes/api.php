@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AppointmentController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\AutomationWorkflowController;
+use App\Http\Controllers\Api\V1\BookingV4Controller;
 use App\Http\Controllers\Api\V1\BranchController;
 use App\Http\Controllers\Api\V1\CallController;
 use App\Http\Controllers\Api\V1\CampaignController;
@@ -15,11 +16,16 @@ use App\Http\Controllers\Api\V1\IvrFlowController;
 use App\Http\Controllers\Api\V1\MessagingController;
 use App\Http\Controllers\Api\V1\ModuleSettingsController;
 use App\Http\Controllers\Api\V1\NotificationController;
+use App\Http\Controllers\Api\V1\NotificationV4Controller;
 use App\Http\Controllers\Api\V1\PortalController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\RoleController;
 use App\Http\Controllers\Api\V1\SetupController;
+use App\Http\Controllers\Api\V1\SmsV4Controller;
+use App\Http\Controllers\Api\V1\StatefulWorkflowController;
+use App\Http\Controllers\Api\V1\StatusBuilderController;
 use App\Http\Controllers\Api\V1\TaskController;
+use App\Http\Controllers\Api\V1\TreasurySettingsController;
 use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Controllers\Api\V1\UserProfileController;
 use App\Http\Controllers\Api\V1\VoipConfigController;
@@ -100,13 +106,63 @@ Route::middleware(['auth:sanctum', 'throttle:api', 'audit'])->group(function () 
     // Tasks & Follow-ups (Enterprise v3.0)
     Route::apiResource('tasks', TaskController::class)->except(['show']);
 
-    // Real-Time In-App Notification Center (Enterprise v3.0)
+    // Real-Time In-App Notification Center (Enterprise v3.0 & v4.0 Multi-Channel)
     Route::prefix('notifications')->group(function () {
         Route::get('/', [NotificationController::class, 'index']);
         Route::get('unread-count', [NotificationController::class, 'unreadCount']);
+        Route::get('preferences', [NotificationV4Controller::class, 'getPreferences']);
+        Route::put('preferences', [NotificationV4Controller::class, 'savePreferences']);
+        Route::get('broadcasts', [NotificationV4Controller::class, 'broadcasts']);
+        Route::post('broadcasts', [NotificationV4Controller::class, 'sendBroadcast']);
         Route::post('{notification}/read', [NotificationController::class, 'markAsRead']);
         Route::post('read-all', [NotificationController::class, 'markAllRead']);
         Route::delete('{notification}', [NotificationController::class, 'destroy']);
+    });
+
+    // Dynamic StatusBuilder & Commercial Treasury Settings (Enterprise v4.0)
+    Route::prefix('custom-statuses')->group(function () {
+        Route::get('/', [StatusBuilderController::class, 'index']);
+        Route::post('/', [StatusBuilderController::class, 'store']);
+        Route::post('reorder', [StatusBuilderController::class, 'reorder']);
+        Route::put('{customStatus}', [StatusBuilderController::class, 'update']);
+        Route::delete('{customStatus}', [StatusBuilderController::class, 'destroy']);
+    });
+
+    Route::prefix('treasury')->group(function () {
+        Route::get('/', [TreasurySettingsController::class, 'index']);
+        Route::post('bank-accounts', [TreasurySettingsController::class, 'storeBankAccount']);
+        Route::delete('bank-accounts/{bankAccount}', [TreasurySettingsController::class, 'destroyBankAccount']);
+        Route::post('pos-terminals', [TreasurySettingsController::class, 'storePosTerminal']);
+        Route::delete('pos-terminals/{posTerminal}', [TreasurySettingsController::class, 'destroyPosTerminal']);
+        Route::post('preview-invoice-number', [TreasurySettingsController::class, 'previewInvoiceNumber']);
+    });
+
+    // BookingEngine v4 (4-Layer Slots, Atomic SlotHold, Waitlist, Packages, Check-in/out & Proforma/Installments)
+    Route::prefix('booking-v4')->group(function () {
+        Route::get('slots', [BookingV4Controller::class, 'slots']);
+        Route::post('holds', [BookingV4Controller::class, 'createHold']);
+        Route::get('waitlists', [BookingV4Controller::class, 'waitlists']);
+        Route::post('waitlists', [BookingV4Controller::class, 'storeWaitlist']);
+        Route::put('waitlists/{waitlist}', [BookingV4Controller::class, 'updateWaitlist']);
+        Route::get('categories', [BookingV4Controller::class, 'categories']);
+        Route::post('categories', [BookingV4Controller::class, 'storeCategory']);
+        Route::get('packages', [BookingV4Controller::class, 'packages']);
+        Route::post('packages', [BookingV4Controller::class, 'storePackage']);
+    });
+    Route::post('appointments/{appointment}/check-in', [BookingV4Controller::class, 'checkIn']);
+    Route::post('appointments/{appointment}/check-out', [BookingV4Controller::class, 'checkOut']);
+    Route::post('invoices/{invoice}/convert-proforma', [BookingV4Controller::class, 'convertProforma']);
+    Route::get('invoices/{invoice}/installments', [BookingV4Controller::class, 'listInstallments']);
+    Route::post('invoices/{invoice}/installments', [BookingV4Controller::class, 'generateInstallments']);
+
+    // Stateful Visual Graph Workflow Engine (Enterprise v4.0 BPMS)
+    Route::prefix('stateful-workflows')->group(function () {
+        Route::get('instances', [StatefulWorkflowController::class, 'instances']);
+        Route::post('instances/{instance}/advance', [StatefulWorkflowController::class, 'advanceInstance']);
+        Route::post('instances/{instance}/go-back', [StatefulWorkflowController::class, 'goBackInstance']);
+        Route::get('{workflow}/graph', [StatefulWorkflowController::class, 'getGraph']);
+        Route::put('{workflow}/graph', [StatefulWorkflowController::class, 'saveGraph']);
+        Route::post('{workflow}/start', [StatefulWorkflowController::class, 'startInstance']);
     });
 
     // Event-Driven Workflow Automation Engine (Enterprise v3.0)
@@ -209,6 +265,10 @@ Route::middleware(['auth:sanctum', 'throttle:api', 'audit'])->group(function () 
         Route::put('templates/{template}', [MessagingController::class, 'updateTemplate']);
         Route::delete('templates/{template}', [MessagingController::class, 'destroyTemplate']);
         Route::post('send', [MessagingController::class, 'send']);
+        Route::post('send-pattern', [SmsV4Controller::class, 'sendPattern']);
+        Route::get('balance', [SmsV4Controller::class, 'balance']);
+        Route::get('scheduled', [SmsV4Controller::class, 'scheduledQueue']);
+        Route::post('scheduled/{messageLog}/cancel', [SmsV4Controller::class, 'cancelScheduled']);
         Route::get('logs', [MessagingController::class, 'logs']);
         Route::get('providers', [MessagingController::class, 'providers']);
     });

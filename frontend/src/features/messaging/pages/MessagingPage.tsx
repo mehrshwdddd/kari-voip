@@ -16,6 +16,7 @@ import { Badge } from '../../../components/ui/Badge'
 import { Modal } from '../../../components/ui/Modal'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { DeleteButton } from '../../../components/devigner/DeleteButton'
+import { SmsPatternAndQueueBar } from '../../../components/messaging/SmsPatternAndQueueBar'
 import { toPersianDigits } from '../../../lib/numerals'
 import { formatJalali } from '../../../lib/jalali'
 import { fa } from '../../../i18n/fa'
@@ -196,6 +197,9 @@ export const MessagingPage: React.FC = () => {
           <Badge variant="primary">آماده جایگزینی</Badge>
         </Card>
       </div>
+
+      {/* Enterprise v4.0: Pattern SMS + Live Balance + Scheduled Queue */}
+      <SmsPatternAndQueueBar />
 
       {/* Tabs */}
       <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800">

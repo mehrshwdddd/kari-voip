@@ -15,6 +15,7 @@ import { DeleteButton } from '../../../components/devigner/DeleteButton'
 import { notify } from '../../../lib/notify'
 import { toPersianDigits } from '../../../lib/numerals'
 import { formatJalali } from '../../../lib/jalali'
+import { StatefulWorkflowStudio } from '../../../components/workflows/StatefulWorkflowStudio'
 
 interface WorkflowAction {
   type: 'create_invoice' | 'create_followup_appointment' | 'send_sms' | 'create_task' | 'send_notification'
@@ -109,7 +110,7 @@ const PRESET_TEMPLATES = [
 
 export const WorkflowsPage: React.FC = () => {
   const queryClient = useQueryClient()
-  const [tab, setTab] = useState<'rules' | 'logs'>('rules')
+  const [tab, setTab] = useState<'rules' | 'visual' | 'logs'>('rules')
   const [modalOpen, setModalOpen] = useState(false)
 
   const [name, setName] = useState('')
@@ -254,14 +255,17 @@ export const WorkflowsPage: React.FC = () => {
       <LiquidTabBar
         layoutId="workflows-tab-bar"
         activeId={tab}
-        onChange={(id) => setTab(id as 'rules' | 'logs')}
+        onChange={(id) => setTab(id as 'rules' | 'visual' | 'logs')}
         items={[
           { id: 'rules', label: 'گردش کارهای فعال', badge: workflows.length },
+          { id: 'visual', label: 'طراح گراف بصری و پرونده‌های زنده' },
           { id: 'logs', label: 'تاریخچه اجرای زنده', badge: logs.length },
         ]}
       />
 
-      {tab === 'rules' ? (
+      {tab === 'visual' ? (
+        <StatefulWorkflowStudio workflows={workflows} />
+      ) : tab === 'rules' ? (
         isLoading ? (
           <p className="text-xs text-slate-400 py-8 text-center">در حال بارگذاری گردش کارها...</p>
         ) : workflows.length === 0 ? (

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Contact;
 use App\Models\ContactTag;
+use App\Services\RBAC\PermissionCatalogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -15,15 +16,8 @@ final class ContactController extends Controller
         $this->authorize('viewAny', Contact::class);
 
         $user = $request->user();
-        $query = Contact::with(['branch:id,name', 'assignedUser:id,name', 'tagPivots:id,name,color']);
-
-        // Branch boundary check (BOLA prevention)
-        if ($user->branch_id && ! $user->hasRole('owner')) {
-            $query->where(function ($q) use ($user) {
-                $q->where('branch_id', $user->branch_id)
-                    ->orWhereNull('branch_id');
-            });
-        }
+        $query = Contact::with(['branch:id,name', 'assignedUser:id,name', 'tagPivots:id,name,color'])
+            ->visibleTo($user, 'contacts', 'assigned_user_id', 'created_by', 'branch_id');
 
         if ($request->filled('search')) {
             $search = trim($request->input('search'));
@@ -52,6 +46,13 @@ final class ContactController extends Controller
         }
 
         $contacts = $query->latest()->paginate($request->integer('per_page', 20));
+
+        // Enterprise v4.0: Mask phone numbers for restricted roles lacking contacts.phone.unmask
+        $contacts->getCollection()->transform(function (Contact $c) use ($user): Contact {
+            $c->phone_primary = PermissionCatalogService::maskPhoneIfNeeded($c->phone_primary, $user);
+
+            return $c;
+        });
 
         return response()->json($contacts);
     }

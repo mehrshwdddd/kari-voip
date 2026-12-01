@@ -5,13 +5,15 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Task;
 use App\Services\Notifications\NotificationService;
+use App\Services\Workflows\StatefulWorkflowEngineService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 final class TaskController extends Controller
 {
     public function __construct(
-        private readonly NotificationService $notifications
+        private readonly NotificationService $notifications,
+        private readonly StatefulWorkflowEngineService $statefulWorkflows
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -93,7 +95,9 @@ final class TaskController extends Controller
     {
         $validated = $request->validate([
             'title' => ['sometimes', 'required', 'string', 'max:200'],
+            'task_type' => ['sometimes', 'string', 'in:general,follow_up,system_workflow'],
             'description' => ['nullable', 'string', 'max:2000'],
+            'outcome_notes' => ['nullable', 'string', 'max:2000'],
             'status' => ['sometimes', 'string', 'in:todo,in_progress,review,done,cancelled'],
             'priority' => ['sometimes', 'string', 'in:low,medium,high,urgent'],
             'due_at' => ['nullable', 'date'],
@@ -101,11 +105,16 @@ final class TaskController extends Controller
             'checklist' => ['nullable', 'array'],
         ]);
 
+        $wasDone = $task->status === 'done';
         if (isset($validated['status']) && $validated['status'] === 'done' && ! $task->completed_at) {
             $validated['completed_at'] = now();
         }
 
         $task->update($validated);
+
+        if (! $wasDone && $task->status === 'done') {
+            $this->statefulWorkflows->onTaskCompleted($task->fresh());
+        }
 
         return response()->json([
             'message' => 'وظیفه به‌روزرسانی شد.',

@@ -2,15 +2,20 @@
 
 namespace App\Models;
 
+use App\Traits\HasOwnershipScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 final class Task extends Model
 {
+    use HasOwnershipScope;
+
     protected $fillable = [
         'branch_id',
         'title',
+        'task_type',
         'description',
+        'outcome_notes',
         'status',
         'priority',
         'due_at',
@@ -20,6 +25,9 @@ final class Task extends Model
         'call_id',
         'appointment_id',
         'invoice_id',
+        'workflow_instance_id',
+        'workflow_node_key',
+        'auto_advance',
         'checklist',
         'completed_at',
     ];

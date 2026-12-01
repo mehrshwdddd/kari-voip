@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\RoleEnum;
 use App\Http\Controllers\Controller;
+use App\Services\RBAC\PermissionCatalogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +38,9 @@ final class RoleController extends Controller
                     'label' => $role->display_name ?: ($enum ? $enum->label() : $role->name),
                     'description' => $role->description,
                     'is_system' => $isSystem,
+                    'max_discount_percent' => (float) ($role->max_discount_percent ?? 100),
+                    'data_scopes' => is_array($role->data_scopes) ? $role->data_scopes : (json_decode((string) $role->data_scopes, true) ?: []),
+                    'hidden_menus' => is_array($role->hidden_menus) ? $role->hidden_menus : (json_decode((string) $role->hidden_menus, true) ?: []),
                     'users_count' => (int) ($userCounts[$role->id] ?? 0),
                     'permissions' => $role->permissions->pluck('name')->values()->all(),
                 ];
@@ -65,6 +69,7 @@ final class RoleController extends Controller
         return response()->json([
             'permissions' => $permissions,
             'grouped' => $grouped,
+            'catalog' => PermissionCatalogService::catalog(),
         ]);
     }
 
@@ -74,6 +79,9 @@ final class RoleController extends Controller
             'name' => ['nullable', 'string', 'max:64', 'regex:/^[a-z0-9_-]+$/', Rule::unique('roles', 'name')->where('guard_name', 'sanctum')],
             'display_name' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:255'],
+            'max_discount_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'data_scopes' => ['nullable', 'array'],
+            'hidden_menus' => ['nullable', 'array'],
             'permissions' => ['required', 'array'],
             'permissions.*' => ['string'],
         ]);
@@ -86,6 +94,9 @@ final class RoleController extends Controller
             'display_name' => $validated['display_name'],
             'description' => $validated['description'] ?? null,
             'is_system' => false,
+            'max_discount_percent' => $validated['max_discount_percent'] ?? 100,
+            'data_scopes' => ! empty($validated['data_scopes']) ? json_encode($validated['data_scopes']) : null,
+            'hidden_menus' => ! empty($validated['hidden_menus']) ? json_encode($validated['hidden_menus']) : null,
         ]);
 
         $validPermissions = Permission::where('guard_name', 'sanctum')
@@ -103,6 +114,9 @@ final class RoleController extends Controller
                 'label' => $role->display_name,
                 'description' => $role->description,
                 'is_system' => false,
+                'max_discount_percent' => (float) ($role->max_discount_percent ?? 100),
+                'data_scopes' => $validated['data_scopes'] ?? [],
+                'hidden_menus' => $validated['hidden_menus'] ?? [],
                 'permissions' => $validPermissions,
             ],
         ], 201);
@@ -117,6 +131,9 @@ final class RoleController extends Controller
         $validated = $request->validate([
             'display_name' => ['sometimes', 'required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:255'],
+            'max_discount_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'data_scopes' => ['nullable', 'array'],
+            'hidden_menus' => ['nullable', 'array'],
             'permissions' => ['sometimes', 'array'],
             'permissions.*' => ['string'],
         ]);
@@ -126,6 +143,15 @@ final class RoleController extends Controller
         }
         if (array_key_exists('description', $validated)) {
             $role->description = $validated['description'];
+        }
+        if (array_key_exists('max_discount_percent', $validated)) {
+            $role->max_discount_percent = $validated['max_discount_percent'];
+        }
+        if (array_key_exists('data_scopes', $validated)) {
+            $role->data_scopes = json_encode($validated['data_scopes']);
+        }
+        if (array_key_exists('hidden_menus', $validated)) {
+            $role->hidden_menus = json_encode($validated['hidden_menus']);
         }
         $role->save();
 

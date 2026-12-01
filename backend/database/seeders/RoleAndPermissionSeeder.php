@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\RoleEnum;
+use App\Services\RBAC\PermissionCatalogService;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -15,40 +16,7 @@ final class RoleAndPermissionSeeder extends Seeder
         // Reset cached roles and permissions
         app()[PermissionRegistrar::class]->forgetCachedPermissions();
 
-        $permissions = [
-            'company.view',
-            'company.update',
-            'branches.view',
-            'branches.create',
-            'branches.update',
-            'branches.delete',
-            'users.view',
-            'users.create',
-            'users.update',
-            'users.delete',
-            'roles.view',
-            'roles.manage',
-            'contacts.view',
-            'contacts.create',
-            'contacts.update',
-            'contacts.delete',
-            'contacts.export',
-            'contacts.import',
-            'calls.view',
-            'calls.make',
-            'calls.recording.listen',
-            'campaigns.view',
-            'campaigns.manage',
-            'appointments.view',
-            'appointments.manage',
-            'invoices.view',
-            'invoices.manage',
-            'sms.send',
-            'sms.templates',
-            'reports.view',
-            'settings.manage',
-            'developer.manage',
-        ];
+        $permissions = PermissionCatalogService::allPermissionNames();
 
         foreach ($permissions as $permission) {
             Permission::findOrCreate($permission, 'sanctum');
@@ -64,6 +32,8 @@ final class RoleAndPermissionSeeder extends Seeder
             'branches.view',
             'users.view',
             'contacts.view',
+            'contacts.view.branch',
+            'contacts.phone.unmask',
             'contacts.create',
             'contacts.update',
             'contacts.export',
@@ -74,19 +44,28 @@ final class RoleAndPermissionSeeder extends Seeder
             'appointments.manage',
             'invoices.view',
             'reports.view',
+            'tasks.view',
+            'tasks.manage',
+            'notifications.view',
         ]);
 
         // 3. Receptionist
         $receptionistRole = Role::findOrCreate(RoleEnum::RECEPTIONIST->value, 'sanctum');
         $receptionistRole->syncPermissions([
             'contacts.view',
+            'contacts.view.branch',
+            'contacts.phone.unmask',
             'contacts.create',
             'contacts.update',
             'calls.view',
             'calls.make',
             'appointments.view',
             'appointments.manage',
+            'appointments.waitlist.manage',
             'sms.send',
+            'tasks.view',
+            'tasks.manage',
+            'notifications.view',
         ]);
 
         // 4. Call Agent

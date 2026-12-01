@@ -10,6 +10,7 @@ import { PaginationBar } from '../../../components/ui/PaginationBar'
 import { notify } from '../../../lib/notify'
 import { formatJalali } from '../../../lib/jalali'
 import { cn } from '../../../lib/utils'
+import { NotificationPreferencesAndBroadcast } from '../../../components/notifications/NotificationPreferencesAndBroadcast'
 
 interface NotificationRecord {
   id: number
@@ -111,9 +112,13 @@ export const NotificationsPage: React.FC = () => {
           { id: 'workflow', label: 'گردش کار' },
           { id: 'billing', label: 'مالی و فاکتور' },
           { id: 'call', label: 'تماس‌ها' },
+          { id: 'settings_broadcast', label: 'ساعات سکوت و اطلاعیه همگانی' },
         ]}
       />
 
+      {category === 'settings_broadcast' ? (
+        <NotificationPreferencesAndBroadcast />
+      ) : (
       <Card className="border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
         <Card.Content className="p-0">
           {isLoading ? (
@@ -182,6 +187,7 @@ export const NotificationsPage: React.FC = () => {
           />
         </Card.Content>
       </Card>
+      )}
     </div>
   )
 }

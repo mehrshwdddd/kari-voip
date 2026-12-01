@@ -7,6 +7,9 @@ import { Button } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/Input'
 import { Badge } from '../../../components/ui/Badge'
 import { VoipWizardModal } from '../components/VoipWizardModal'
+import { LiquidTabBar } from '../../../components/uiarc/LiquidTabBar'
+import { StatusBuilderStudio } from '../../../components/settings/StatusBuilderStudio'
+import { TreasuryAndCommercialStudio } from '../../../components/settings/TreasuryAndCommercialStudio'
 import { fa } from '../../../i18n/fa'
 import type { Company, VoipIntegration } from '../../../types'
 
@@ -20,6 +23,7 @@ export const SettingsPage: React.FC = () => {
   const [invoicePrefix, setInvoicePrefix] = useState('VR-')
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const [voipWizardOpen, setVoipWizardOpen] = useState(false)
+  const [activeTab, setActiveTab] = useState<'general' | 'statuses' | 'treasury'>('general')
 
   const { data, isLoading } = useQuery<{ company: Company }>({
     queryKey: ['company-profile'],
@@ -92,6 +96,22 @@ export const SettingsPage: React.FC = () => {
         </Button>
       </div>
 
+      <LiquidTabBar
+        layoutId="enterprise-settings-tabs"
+        activeId={activeTab}
+        onChange={(id) => setActiveTab(id as 'general' | 'statuses' | 'treasury')}
+        items={[
+          { id: 'general', label: 'تنظیمات شرکت و VoIP' },
+          { id: 'statuses', label: 'وضعیت‌ساز پویا (StatusBuilder)' },
+          { id: 'treasury', label: 'خزانه، کارتخوان و شماره‌گذاری' },
+        ]}
+      />
+
+      {activeTab === 'statuses' && <StatusBuilderStudio />}
+      {activeTab === 'treasury' && <TreasuryAndCommercialStudio />}
+
+      {activeTab === 'general' && (
+        <>
       {/* VoIP Integration Status Card */}
       <Card className="p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-blue-100 dark:border-blue-900/40">
         <div className="flex items-center gap-4">
@@ -198,6 +218,8 @@ export const SettingsPage: React.FC = () => {
           </form>
         )}
       </Card>
+        </>
+      )}
 
       <VoipWizardModal
         isOpen={voipWizardOpen}

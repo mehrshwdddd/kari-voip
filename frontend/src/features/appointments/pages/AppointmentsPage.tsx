@@ -31,6 +31,7 @@ import { formatToman } from '../../../lib/currency'
 import { formatJalali } from '../../../lib/jalali'
 import { fa } from '../../../i18n/fa'
 import { ModuleSettingsDrawer } from '../../../components/settings/ModuleSettingsDrawer'
+import { BookingSlotAndWaitlistStudio } from '../../../components/appointments/BookingSlotAndWaitlistStudio'
 import type {
   Appointment,
   ServiceItem,
@@ -46,7 +47,7 @@ export const AppointmentsPage: React.FC = () => {
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().slice(0, 10))
   const [filterByDate, setFilterByDate] = useState(false)
   const [statusFilter, setStatusFilter] = useState('')
-  const [viewMode, setViewMode] = useState<'list' | 'kanban'>('list')
+  const [viewMode, setViewMode] = useState<'list' | 'kanban' | 'slots_waitlist'>('list')
   const [page, setPage] = useState(1)
   const [bookModalOpen, setBookModalOpen] = useState(false)
   const [serviceModalOpen, setServiceModalOpen] = useState(false)
@@ -364,21 +365,28 @@ export const AppointmentsPage: React.FC = () => {
         </Card>
       </div>
 
-      {/* View Switcher: List vs Kanban Board */}
+      {/* View Switcher: List vs Kanban Board vs 4-Layer Slot Picker & Waitlist */}
       <div className="flex items-center justify-between gap-3">
         <LiquidTabBar
           layoutId="appointments-view-mode"
           activeId={viewMode}
-          onChange={(id) => setViewMode(id as 'list' | 'kanban')}
+          onChange={(id) => setViewMode(id as 'list' | 'kanban' | 'slots_waitlist')}
           items={[
             { id: 'list', label: 'نمای فهرستی و جزئیات', badge: appointments.length },
             { id: 'kanban', label: 'نمای کانبان وضعیت پذیرش' },
+            { id: 'slots_waitlist', label: 'اسلات‌پیکر ۴ لایه و لیست انتظار' },
           ]}
         />
       </div>
 
-      {/* Appointments List or Kanban */}
-      {isLoading ? (
+      {/* Appointments List or Kanban or 4-Layer Slot Studio */}
+      {viewMode === 'slots_waitlist' ? (
+        <BookingSlotAndWaitlistStudio
+          services={servicesData?.services ?? []}
+          staffList={staffData?.staff ?? []}
+          contacts={contactsData?.data ?? []}
+        />
+      ) : isLoading ? (
         <div className="p-12 text-center text-xs text-slate-400">
           {fa.common.loading}
         </div>

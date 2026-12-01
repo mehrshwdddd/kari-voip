@@ -73,12 +73,14 @@ export const UsersPage: React.FC = () => {
   const [role, setRole] = useState('receptionist')
   const [error, setError] = useState<string | null>(null)
 
-  // Custom Role Form
+  // Custom Role Form (Enterprise v4.0 Data-Scope RBAC)
   const [roleModalOpen, setRoleModalOpen] = useState(false)
   const [editingRole, setEditingRole] = useState<RoleItem | null>(null)
   const [roleDisplayName, setRoleDisplayName] = useState('')
   const [roleSlug, setRoleSlug] = useState('')
   const [roleDescription, setRoleDescription] = useState('')
+  const [roleMaxDiscount, setRoleMaxDiscount] = useState('20')
+  const [roleDataScopes, setRoleDataScopes] = useState<Record<string, string>>({})
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>([])
 
   const { data: usersData, isLoading } = useQuery<PaginatedResponse<UserType>>({
@@ -112,6 +114,7 @@ export const UsersPage: React.FC = () => {
   const { data: permsData } = useQuery<{
     permissions: string[]
     grouped?: Record<string, string[]>
+    catalog?: Record<string, { title: string; supports_scope: boolean; items: Record<string, string> }>
   }>({
     queryKey: ['permissions-matrix'],
     queryFn: async () => {
@@ -121,9 +124,13 @@ export const UsersPage: React.FC = () => {
   })
 
   const rolesList = rolesData?.roles ?? []
-  const groupedPerms: Record<string, string[]> = permsData?.grouped ?? {
-    general: permsData?.permissions ?? [],
-  }
+  const catalogData = permsData?.catalog ?? {}
+  const groupedPerms: Record<string, string[]> =
+    Object.keys(catalogData).length > 0
+      ? Object.fromEntries(Object.entries(catalogData).map(([k, v]) => [k, Object.keys(v.items)]))
+      : permsData?.grouped ?? {
+          general: permsData?.permissions ?? [],
+        }
 
   const createMutation = useMutation({
     mutationFn: async (payload: Record<string, unknown>) => {
@@ -151,19 +158,20 @@ export const UsersPage: React.FC = () => {
 
   const saveRoleMutation = useMutation({
     mutationFn: async () => {
+      const payload = {
+        display_name: roleDisplayName,
+        description: roleDescription || null,
+        max_discount_percent: Number(roleMaxDiscount || 0),
+        data_scopes: roleDataScopes,
+        permissions: selectedPermissions,
+      }
       if (editingRole) {
-        const res = await apiClient.put(`/roles/${editingRole.id}`, {
-          display_name: roleDisplayName,
-          description: roleDescription || null,
-          permissions: selectedPermissions,
-        })
+        const res = await apiClient.put(`/roles/${editingRole.id}`, payload)
         return res.data
       }
       const res = await apiClient.post('/roles', {
+        ...payload,
         name: roleSlug.trim() || undefined,
-        display_name: roleDisplayName,
-        description: roleDescription || null,
-        permissions: selectedPermissions,
       })
       return res.data
     },
@@ -197,15 +205,19 @@ export const UsersPage: React.FC = () => {
     setRoleDisplayName('')
     setRoleSlug('')
     setRoleDescription('')
+    setRoleMaxDiscount('20')
+    setRoleDataScopes({ contacts: 'branch', appointments: 'branch', invoices: 'own', tasks: 'assigned' })
     setSelectedPermissions([])
     setRoleModalOpen(true)
   }
 
-  const openEditRole = (r: RoleItem) => {
+  const openEditRole = (r: RoleItem & { max_discount_percent?: number; data_scopes?: Record<string, string> }) => {
     setEditingRole(r)
     setRoleDisplayName(r.label)
     setRoleSlug(r.name)
     setRoleDescription(r.description || '')
+    setRoleMaxDiscount(String(r.max_discount_percent ?? 100))
+    setRoleDataScopes(r.data_scopes ?? {})
     setSelectedPermissions(r.permissions || [])
     setRoleModalOpen(true)
   }
@@ -662,50 +674,91 @@ export const UsersPage: React.FC = () => {
             )}
           </div>
 
-          <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-              توضیحات نقش
-            </label>
-            <input
-              type="text"
-              value={roleDescription}
-              onChange={(e) => setRoleDescription(e.target.value)}
-              placeholder="شرح مسئولیت‌ها و محدوده دسترسی این نقش..."
-              className="w-full min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                توضیحات نقش
+              </label>
+              <input
+                type="text"
+                value={roleDescription}
+                onChange={(e) => setRoleDescription(e.target.value)}
+                placeholder="شرح مسئولیت‌ها و محدوده دسترسی این نقش..."
+                className="w-full min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                سقف مجاز تخفیف فاکتور (%)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={100}
+                dir="ltr"
+                value={roleMaxDiscount}
+                onChange={(e) => setRoleMaxDiscount(e.target.value)}
+                className="w-full min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
+              />
+            </div>
           </div>
 
-          {/* Grouped Permission Matrix */}
+          {/* Grouped Permission Matrix + Data-Scope Selector */}
           <div className="space-y-3 max-h-80 overflow-y-auto pl-1">
             {Object.entries(groupedPerms).map(([moduleKey, perms]) => {
               const allChecked = perms.length > 0 && perms.every((p) => selectedPermissions.includes(p))
+              const catInfo = catalogData[moduleKey]
               return (
                 <div
                   key={moduleKey}
                   className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3.5 space-y-2.5"
                 >
-                  <div className="flex items-center justify-between border-b border-slate-200/60 dark:border-slate-700/60 pb-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/60 dark:border-slate-700/60 pb-2">
                     <span className="text-xs font-black text-slate-900 dark:text-white">
-                      {MODULE_TITLES[moduleKey] || moduleKey}
+                      {catInfo?.title || MODULE_TITLES[moduleKey] || moduleKey}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => toggleGroupPerms(perms)}
-                      className="text-[11px] font-bold text-blue-600 hover:underline cursor-pointer"
-                    >
-                      {allChecked ? 'لغو همه' : 'انتخاب همه'}
-                    </button>
+
+                    <div className="flex items-center gap-2">
+                      {catInfo?.supports_scope && (
+                        <select
+                          aria-label={`محدوده دید داده ${moduleKey}`}
+                          value={roleDataScopes[moduleKey] || 'branch'}
+                          onChange={(e) =>
+                            setRoleDataScopes((prev) => ({ ...prev, [moduleKey]: e.target.value }))
+                          }
+                          className="h-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-[11px] font-bold text-slate-700 dark:text-slate-200"
+                        >
+                          <option value="all">دید داده: کل سازمان</option>
+                          <option value="branch">دید داده: فقط شعبه</option>
+                          <option value="assigned">دید داده: ارجاع‌شده به من</option>
+                          <option value="own">دید داده: فقط ثبت خودم</option>
+                        </select>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => toggleGroupPerms(perms)}
+                        className="text-[11px] font-bold text-blue-600 hover:underline cursor-pointer"
+                      >
+                        {allChecked ? 'لغو همه' : 'انتخاب همه'}
+                      </button>
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {perms.map((perm) => (
                       <div
                         key={perm}
-                        className="flex items-center justify-between rounded-xl bg-white dark:bg-slate-900 px-3 py-2 border border-slate-100 dark:border-slate-800"
+                        className="flex items-center justify-between gap-2 rounded-xl bg-white dark:bg-slate-900 px-3 py-2 border border-slate-100 dark:border-slate-800"
                       >
-                        <span className="text-[11px] font-mono text-slate-700 dark:text-slate-300">
-                          {perm}
-                        </span>
+                        <div className="min-w-0">
+                          <div className="text-[11px] font-bold text-slate-800 dark:text-slate-200 truncate">
+                            {catInfo?.items?.[perm] || perm}
+                          </div>
+                          <div className="text-[9px] font-mono text-slate-400 truncate" dir="ltr">
+                            {perm}
+                          </div>
+                        </div>
                         <Switch
                           size="sm"
                           isSelected={selectedPermissions.includes(perm)}
