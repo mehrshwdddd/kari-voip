@@ -75,31 +75,130 @@
   --text-primary: #f8fafc;
   --text-secondary: #a1a5ad;
   --text-muted: #6c7078;
-  --color-primary-light: rgba(217, 255, 102, 0.14);
+  --color-primary-light: rgba(140, 123, 255, 0.16);
   --accent-lime: #d9ff66;
   --accent-lavender: #8c7bff;
+
+  /* HeroUI v3 semantic variables unified to Obsidian + Lavender + Acid-Lime */
+  --background: #141517;
+  --foreground: #f8fafc;
+  --surface: #1e2022;
+  --surface-foreground: #f8fafc;
+  --surface-secondary: #26282b;
+  --surface-tertiary: #2c2f33;
+  --default: #26282b;
+  --default-foreground: #f8fafc;
+  --border: rgba(255, 255, 255, 0.08);
+  --separator: rgba(255, 255, 255, 0.07);
+  --accent: #8c7bff;
+  --accent-foreground: #ffffff;
+  --focus: #8c7bff;
+  --success: #d9ff66;
+  --success-foreground: #141517;
   color-scheme: dark;
 }
 
-/* Global Obsidian Dark Surface Cohesion across all CRM & Medical OS pages */
+/* Global Obsidian Dark Surface Cohesion across EVERY CRM, VoIP & Medical OS page */
 .dark body {
   background-color: #141517;
   color: #f8fafc;
 }
-.dark .dark\:bg-slate-950 {
+.dark [data-slot="card"] {
+  background-color: #1e2022;
+  border-color: rgba(255, 255, 255, 0.07);
+  border-radius: 24px;
+}
+.dark [data-slot="modal-dialog"],
+.dark [data-slot="drawer-content"] {
+  background-color: #1e2022;
+  border-color: rgba(255, 255, 255, 0.09);
+}
+.dark .dark\:bg-slate-950,
+.dark .dark\:bg-slate-950\/50 {
   background-color: #141517 !important;
 }
-.dark .dark\:bg-slate-900 {
+.dark .dark\:bg-slate-900,
+.dark .dark\:bg-slate-900\/95,
+.dark .dark\:bg-slate-900\/90,
+.dark .dark\:bg-slate-900\/80,
+.dark .dark\:bg-slate-900\/70,
+.dark .dark\:bg-slate-900\/60 {
   background-color: #1e2022 !important;
 }
-.dark .dark\:bg-slate-800 {
+.dark .dark\:bg-slate-800,
+.dark .dark\:bg-slate-800\/95,
+.dark .dark\:bg-slate-800\/90,
+.dark .dark\:bg-slate-800\/80,
+.dark .dark\:bg-slate-800\/70,
+.dark .dark\:bg-slate-800\/60,
+.dark .dark\:bg-slate-800\/50,
+.dark .dark\:bg-slate-800\/40 {
   background-color: #26282b !important;
 }
-.dark .dark\:border-slate-800 {
+.dark .dark\:border-slate-800,
+.dark .dark\:border-slate-800\/80,
+.dark .dark\:border-slate-800\/70,
+.dark .dark\:divide-slate-800 > :not(:last-child),
+.dark .dark\:divide-slate-800\/70 > :not(:last-child) {
   border-color: rgba(255, 255, 255, 0.07) !important;
 }
-.dark .dark\:border-slate-700 {
+.dark .dark\:border-slate-700,
+.dark .dark\:border-slate-700\/80 {
   border-color: rgba(255, 255, 255, 0.11) !important;
+}
+
+/* Unify legacy blue/indigo/emerald accents into Obsidian Lavender (#8C7BFF) & Acid-Lime (#D9FF66) */
+.dark .dark\:bg-blue-950\/50,
+.dark .dark\:bg-blue-950\/40,
+.dark .dark\:bg-blue-950\/30,
+.dark .dark\:bg-indigo-950\/50,
+.dark .dark\:bg-indigo-950\/40 {
+  background-color: rgba(140, 123, 255, 0.14) !important;
+}
+.dark .dark\:bg-emerald-950\/50,
+.dark .dark\:bg-emerald-950\/40,
+.dark .dark\:bg-emerald-950\/30 {
+  background-color: rgba(217, 255, 102, 0.14) !important;
+}
+.dark .text-blue-500,
+.dark .text-blue-400,
+.dark .dark\:text-blue-400,
+.dark .dark\:text-blue-300,
+.dark .text-indigo-500,
+.dark .text-indigo-400,
+.dark .dark\:text-indigo-400 {
+  color: #a99cff !important;
+}
+.dark .text-emerald-600,
+.dark .text-emerald-500,
+.dark .dark\:text-emerald-400,
+.dark .dark\:text-emerald-300 {
+  color: #d9ff66 !important;
+}
+.dark .bg-emerald-600,
+.dark .bg-emerald-500 {
+  background-color: #d9ff66 !important;
+  color: #141517 !important;
+}
+.dark .bg-emerald-600 *,
+.dark .bg-emerald-500 * {
+  color: #141517 !important;
+}
+.dark .bg-indigo-600,
+.dark .bg-violet-600 {
+  background-color: #8c7bff !important;
+  color: #ffffff !important;
+}
+.dark .border-emerald-500,
+.dark .border-emerald-500\/60,
+.dark .border-emerald-500\/40 {
+  border-color: rgba(217, 255, 102, 0.45) !important;
+}
+.dark .border-blue-500,
+.dark .border-blue-500\/60,
+.dark .dark\:border-blue-800,
+.dark .dark\:border-blue-900\/40 {
+  border-color: rgba(140, 123, 255, 0.4) !important;
 }
 
 /* Dynamic System Brand Palette Overrides — supports ANY custom HEX color via color-mix! */

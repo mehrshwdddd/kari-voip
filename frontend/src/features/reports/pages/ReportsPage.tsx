@@ -247,7 +247,7 @@ export const ReportsPage: React.FC = () => {
                     <XAxis dataKey="name" tick={{ fontSize: 11 }} />
                     <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
                     <Tooltip />
-                    <Bar dataKey="count" fill="#2563EB" radius={[8, 8, 0, 0]} />
+                    <Bar dataKey="count" fill="#8C7BFF" radius={[10, 10, 10, 10]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -265,7 +265,7 @@ export const ReportsPage: React.FC = () => {
                     <XAxis dataKey="name" tick={{ fontSize: 11 }} />
                     <YAxis tick={{ fontSize: 11 }} />
                     <Tooltip />
-                    <Bar dataKey="amount" fill="#10B981" radius={[8, 8, 0, 0]} />
+                    <Bar dataKey="amount" fill="#D9FF66" radius={[10, 10, 10, 10]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

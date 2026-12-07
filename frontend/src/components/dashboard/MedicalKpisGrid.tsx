@@ -65,12 +65,23 @@ export const MedicalKpisGrid: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {items.map((kpi) => (
-          <Card key={kpi.label} className="p-3.5 space-y-1">
-            <div className="text-[11px] font-bold text-slate-500 truncate">{kpi.label}</div>
+        {items.map((kpi, idx) => (
+          <Card
+            key={kpi.label}
+            className="rounded-[22px] border border-slate-200/80 dark:border-white/[0.06] bg-white dark:bg-[#1E2022] hover:border-[#8C7BFF]/45 transition-all p-3.5 space-y-1.5"
+          >
+            <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 truncate">{kpi.label}</div>
             <div className="flex items-center justify-between gap-1">
-              <span className="text-base font-black text-slate-900 dark:text-white">{kpi.value}</span>
-              <Chip size="sm" variant="soft" color={kpi.tone} className="h-5 text-[10px]">زنده</Chip>
+              <span className="text-base font-black text-slate-900 dark:text-white tabular-nums">{kpi.value}</span>
+              <span
+                className={
+                  idx % 2 === 0
+                    ? 'rounded-full bg-[#D9FF66]/15 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700 dark:text-[#D9FF66]'
+                    : 'rounded-full bg-[#8C7BFF]/18 px-2 py-0.5 text-[10px] font-extrabold text-[#6D5CE7] dark:text-[#B8ACFF]'
+                }
+              >
+                زنده
+              </span>
             </div>
           </Card>
         ))}

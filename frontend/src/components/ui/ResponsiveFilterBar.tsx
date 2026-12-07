@@ -29,7 +29,7 @@ export const ResponsiveFilterBar: React.FC<ResponsiveFilterBarProps> = ({
 
   return (
     <div
-      className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 sm:p-4"
+      className="rounded-[24px] border border-slate-200/80 dark:border-white/[0.06] bg-white dark:bg-[#1E2022] p-3 sm:p-4"
       dir="rtl"
     >
       <div className="flex items-center gap-2">
@@ -40,7 +40,7 @@ export const ResponsiveFilterBar: React.FC<ResponsiveFilterBarProps> = ({
           aria-label={searchPlaceholder}
           className="flex-1"
         >
-          <SearchField.Group className="min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70">
+          <SearchField.Group className="min-h-[42px] rounded-full border border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#141517]">
             <SearchField.SearchIcon />
             <SearchField.Input placeholder={searchPlaceholder} className="text-xs" />
             <SearchField.ClearButton />
@@ -52,11 +52,11 @@ export const ResponsiveFilterBar: React.FC<ResponsiveFilterBarProps> = ({
           type="button"
           onClick={() => setSheetOpen(true)}
           aria-label="فیلتر پیشرفته"
-          className="relative flex sm:hidden h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 active:scale-95 transition-all cursor-pointer"
+          className="relative flex sm:hidden h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full border border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#232528] text-slate-700 dark:text-slate-200 active:scale-95 transition-all cursor-pointer"
         >
           <FunnelIcon className="h-5 w-5" />
           {activeFilterCount > 0 && (
-            <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-blue-600 text-[10px] font-black text-white">
+            <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#D9FF66] text-[10px] font-black text-[#141517]">
               {activeFilterCount}
             </span>
           )}

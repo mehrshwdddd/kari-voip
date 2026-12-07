@@ -56,12 +56,12 @@ export function ResponsiveDataView<T extends { id: string | number }>({
       <div className="hidden md:block overflow-x-auto">
         <table aria-label={ariaLabel} className="w-full border-collapse text-right">
           <thead>
-            <tr className="border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-800/60">
+            <tr className="border-b border-slate-200/80 dark:border-white/[0.06] bg-slate-50/90 dark:bg-[#232528]">
               {columns.map((col) => (
                 <th
                   key={col.key}
                   className={cn(
-                    'px-4 py-3.5 text-xs font-bold text-slate-600 dark:text-slate-300 first:rounded-r-xl last:rounded-l-xl whitespace-nowrap',
+                    'px-4 py-3.5 text-xs font-extrabold text-slate-600 dark:text-slate-300 first:rounded-r-2xl last:rounded-l-2xl whitespace-nowrap',
                     alignClass(col.align)
                   )}
                 >
@@ -70,7 +70,7 @@ export function ResponsiveDataView<T extends { id: string | number }>({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
+          <tbody className="divide-y divide-slate-100 dark:divide-white/[0.05]">
             {items.map((item) => (
               <tr
                 key={String(item.id)}
@@ -78,8 +78,8 @@ export function ResponsiveDataView<T extends { id: string | number }>({
                 className={cn(
                   'transition-colors',
                   onRowClick
-                    ? 'cursor-pointer hover:bg-slate-50/90 dark:hover:bg-slate-800/40'
-                    : 'hover:bg-slate-50/60 dark:hover:bg-slate-800/30'
+                    ? 'cursor-pointer hover:bg-slate-50/90 dark:hover:bg-[#8C7BFF]/[0.07]'
+                    : 'hover:bg-slate-50/60 dark:hover:bg-white/[0.03]'
                 )}
               >
                 {columns.map((col) => (

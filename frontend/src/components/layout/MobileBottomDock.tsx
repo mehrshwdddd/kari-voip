@@ -64,7 +64,7 @@ export const MobileBottomDock: React.FC = () => {
     >
       <nav
         aria-label="ناوبری موبایل"
-        className="pointer-events-auto mx-auto max-w-sm rounded-[26px] border border-white/65 dark:border-slate-700/70 bg-white/75 dark:bg-slate-900/75 backdrop-blur-2xl shadow-[0_12px_36px_-6px_rgba(15,23,42,0.22)] dark:shadow-[0_14px_40px_-6px_rgba(0,0,0,0.65)] px-2 py-1.5"
+        className="pointer-events-auto mx-auto max-w-sm rounded-[28px] border border-white/65 dark:border-white/[0.08] bg-white/85 dark:bg-[#1E2022]/92 backdrop-blur-2xl shadow-[0_12px_36px_-6px_rgba(15,23,42,0.22)] dark:shadow-[0_14px_40px_-6px_rgba(0,0,0,0.75)] px-2 py-1.5"
       >
         <div className="grid grid-cols-5 items-center gap-1">
           {items.map((item) => {
@@ -78,7 +78,7 @@ export const MobileBottomDock: React.FC = () => {
                 className={cn(
                   'relative flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl transition-all duration-200 active:scale-95 cursor-pointer',
                   isActive
-                    ? 'bg-blue-600/12 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 font-extrabold shadow-xs'
+                    ? 'bg-[#D9FF66] text-[#141517] font-black shadow-[0_0_16px_rgba(217,255,102,0.28)]'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 )}
               >

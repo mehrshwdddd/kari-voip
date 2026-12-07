@@ -23,25 +23,25 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      'inline-flex items-center justify-center gap-2 font-medium rounded-xl transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-offset-2 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none cursor-pointer'
+      'inline-flex items-center justify-center gap-2 font-bold rounded-full transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-offset-2 active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none cursor-pointer'
 
     const sizeStyles = {
-      sm: 'px-3 py-1.5 text-xs min-h-[36px]',
-      md: 'px-4 py-2.5 text-sm min-h-[44px]', // 44px touch target
-      lg: 'px-5 py-3 text-base min-h-[48px]',
+      sm: 'px-3.5 py-1.5 text-xs min-h-[36px]',
+      md: 'px-5 py-2.5 text-sm min-h-[42px]',
+      lg: 'px-6 py-3 text-base min-h-[48px]',
     }
 
     const variantStyles = {
       primary:
-        'bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500 shadow-sm shadow-blue-500/20',
+        'bg-[#8C7BFF] text-white hover:bg-[#7A68F5] focus:ring-[#8C7BFF] shadow-[0_6px_20px_rgba(140,123,255,0.28)]',
       secondary:
-        'bg-slate-100 text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 focus:ring-slate-400',
+        'bg-slate-100 text-slate-800 hover:bg-slate-200 dark:bg-[#26282B] dark:text-slate-100 dark:hover:bg-[#303338] dark:border dark:border-white/[0.07] focus:ring-[#8C7BFF]',
       outline:
-        'border border-slate-300 bg-transparent text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800/60 focus:ring-slate-400',
+        'border border-slate-300 bg-transparent text-slate-700 hover:bg-slate-50 dark:border-white/[0.12] dark:text-slate-200 dark:hover:bg-[#26282B] dark:hover:border-[#D9FF66]/45 focus:ring-[#8C7BFF]',
       ghost:
-        'bg-transparent text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 focus:ring-slate-400',
+        'bg-transparent text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-[#26282B] focus:ring-[#8C7BFF]',
       danger:
-        'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500 shadow-sm shadow-red-500/20',
+        'bg-rose-600 text-white hover:bg-rose-700 focus:ring-rose-500 shadow-sm shadow-rose-500/20',
     }
 
     return (
