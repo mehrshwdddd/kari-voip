@@ -68,27 +68,65 @@
 }
 
 .dark {
-  --bg-primary: #090d16;
-  --bg-surface: #0f172a;
-  --bg-surface-elevated: #1e293b;
-  --border-color: #334155;
+  --bg-primary: #141517;
+  --bg-surface: #1e2022;
+  --bg-surface-elevated: #26282b;
+  --border-color: rgba(255, 255, 255, 0.07);
   --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-  --color-primary-light: rgba(59, 130, 246, 0.16);
+  --text-secondary: #a1a5ad;
+  --text-muted: #6c7078;
+  --color-primary-light: rgba(217, 255, 102, 0.14);
+  --accent-lime: #d9ff66;
+  --accent-lavender: #8c7bff;
   color-scheme: dark;
+}
+
+/* Global Obsidian Dark Surface Cohesion across all CRM & Medical OS pages */
+.dark body {
+  background-color: #141517;
+  color: #f8fafc;
+}
+.dark .dark\:bg-slate-950 {
+  background-color: #141517 !important;
+}
+.dark .dark\:bg-slate-900 {
+  background-color: #1e2022 !important;
+}
+.dark .dark\:bg-slate-800 {
+  background-color: #26282b !important;
+}
+.dark .dark\:border-slate-800 {
+  border-color: rgba(255, 255, 255, 0.07) !important;
+}
+.dark .dark\:border-slate-700 {
+  border-color: rgba(255, 255, 255, 0.11) !important;
 }
 
 /* Dynamic System Brand Palette Overrides — supports ANY custom HEX color via color-mix! */
 html[data-brand] {
   --color-primary-hover: color-mix(in srgb, var(--color-primary) 85%, #000000);
-  --color-primary-light: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  --color-primary-light: color-mix(in srgb, var(--color-primary) 14%, transparent);
+}
+html[data-brand="lime"] {
+  --color-primary: #d9ff66;
+  --color-primary-hover: #c7f048;
+  --accent: #d9ff66;
+}
+html[data-brand="lime"] .bg-blue-600,
+html[data-brand="lime"] [data-slot="button"].button--primary {
+  background-color: #d9ff66 !important;
+  color: #141517 !important;
+  font-weight: 800;
+}
+html[data-brand="lime"] .bg-blue-600 *,
+html[data-brand="lime"] [data-slot="button"].button--primary * {
+  color: #141517 !important;
 }
 html[data-brand="emerald"] {
   --color-primary: #059669;
 }
 html[data-brand="violet"] {
-  --color-primary: #7c3aed;
+  --color-primary: #8c7bff;
 }
 html[data-brand="amber"] {
   --color-primary: #d97706;

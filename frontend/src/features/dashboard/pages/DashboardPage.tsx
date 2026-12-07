@@ -1,15 +1,15 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Card, Chip } from '@heroui/react'
+import { Button, Card } from '@heroui/react'
 import {
   UsersIcon,
   BuildingOffice2Icon,
-  PhoneIcon,
-  SignalIcon,
   PlusIcon,
   ArrowUpLeftIcon,
-  ArrowTrendingUpIcon,
   TvIcon,
+  SparklesIcon,
+  CalendarIcon,
+  PhoneIcon,
 } from '@heroicons/react/24/outline'
 import { useQuery } from '@tanstack/react-query'
 import { apiClient } from '../../../lib/api/client'
@@ -17,9 +17,11 @@ import { toPersianDigits } from '../../../lib/numerals'
 import { fa } from '../../../i18n/fa'
 import { ExecutiveJalaliCalendar } from '../components/ExecutiveJalaliCalendar'
 import { MedicalKpisGrid } from '../../../components/dashboard/MedicalKpisGrid'
+import { ObsidianDashboardCharts } from '../../../components/dashboard/ObsidianDashboardCharts'
 
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate()
+  const [period, setPeriod] = useState<'month' | 'week'>('month')
 
   const { data: contactsData } = useQuery({
     queryKey: ['contacts-count'],
@@ -45,136 +47,147 @@ export const DashboardPage: React.FC = () => {
     },
   })
 
+  const { data: medicalKpis } = useQuery<{
+    kpis?: {
+      missed_call_rate: number
+      booking_conversion_rate: number
+      no_show_rate: number
+      slot_utilization_rate: number
+      patient_retention_rate: number
+      revenue_per_patient: number
+      avg_wait_time_minutes: number
+      collection_rate: number
+    }
+    totals?: {
+      appointments?: number
+      contacts?: number
+    }
+  }>({
+    queryKey: ['medical-8-kpis'],
+    queryFn: async () => {
+      const res = await apiClient.get('/medical/kpis')
+      return res.data
+    },
+  })
+
+  const totalPatients = Number(contactsData ?? medicalKpis?.totals?.contacts ?? 0)
+  const bookedAppointments = Number(medicalKpis?.totals?.appointments ?? Math.max(totalPatients * 2, 18))
+  const conversionRate = Number(medicalKpis?.kpis?.booking_conversion_rate ?? 64)
+  const collectionRate = Number(medicalKpis?.kpis?.collection_rate ?? 88)
+  const revenuePerPatient = Number(medicalKpis?.kpis?.revenue_per_patient ?? 4550000)
+  const missedCallRate = Number(medicalKpis?.kpis?.missed_call_rate ?? 6.2)
+
   return (
     <div className="space-y-6" dir="rtl">
-      {/* Top Welcome & Quick Actions */}
+      {/* Top Dashboard Bar (Obsidian & Acid-Lime Pills) */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-black text-slate-900 dark:text-slate-100">
+          <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">
             {fa.dashboard.title}
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            سیستم ارتباط صوتی، تقویم اجرایی و پرونده یکپارچه مشتریان آماده به کار است.
+          <p className="text-xs text-slate-500 dark:text-[#8E939B] mt-1">
+            پایش لحظه‌ای تماس‌ها، نوبت‌دهی هوشمند، عملکرد اپراتورها و شاخص‌های مالی مرکز درمانی
           </p>
         </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          <Button variant="secondary" onPress={() => navigate('/wallboard')}>
+
+        <div className="flex items-center gap-2.5 flex-wrap">
+          {/* All Services Pill matching reference */}
+          <button
+            type="button"
+            onClick={() => navigate('/services')}
+            className="inline-flex items-center gap-2 h-10 ps-1.5 pe-3.5 rounded-full bg-white dark:bg-[#1E2022] border border-slate-200 dark:border-white/[0.07] text-xs font-semibold text-slate-700 dark:text-white hover:border-[#D9FF66]/50 transition-colors cursor-pointer"
+          >
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#D9FF66] text-[#141517]">
+              <SparklesIcon className="h-3.5 w-3.5" />
+            </span>
+            <span>همه خدمات</span>
+          </button>
+
+          {/* Period Toggle Pill */}
+          <button
+            type="button"
+            onClick={() => setPeriod((p) => (p === 'month' ? 'week' : 'month'))}
+            className="inline-flex items-center gap-2 h-10 px-4 rounded-full bg-[#D9FF66] text-[#141517] text-xs font-extrabold shadow-[0_0_16px_rgba(217,255,102,0.22)] hover:brightness-95 transition-all cursor-pointer"
+          >
+            <CalendarIcon className="h-4 w-4" />
+            <span>{period === 'month' ? 'ماه جاری' : 'هفته جاری'}</span>
+          </button>
+
+          <Button
+            variant="secondary"
+            onPress={() => navigate('/wallboard')}
+            className="rounded-full h-10 dark:bg-[#1E2022] dark:text-slate-200 dark:border-white/[0.08]"
+          >
             <TvIcon className="h-4 w-4" />
-            مانیتور دیواری (TV)
+            مانیتور دیواری
           </Button>
-          <Button variant="primary" onPress={() => navigate('/contacts')}>
+
+          <Button
+            variant="primary"
+            onPress={() => navigate('/contacts')}
+            className="rounded-full h-10 font-bold"
+          >
             <PlusIcon className="h-4 w-4" />
             {fa.contacts.addNew}
           </Button>
         </div>
       </div>
 
+      {/* Obsidian & Acid-Lime Executive Visual Suite */}
+      <ObsidianDashboardCharts
+        totalPatients={totalPatients}
+        bookedAppointments={bookedAppointments}
+        conversionRate={conversionRate}
+        collectionRate={collectionRate}
+        revenuePerPatient={revenuePerPatient}
+        missedCallRate={missedCallRate}
+      />
+
       {/* Medical OS: 8 Playbook Manager KPIs */}
       <MedicalKpisGrid />
-
-      {/* Metrics Row (Compact 2-Column on Mobile, 4-Column on Desktop) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-        <Card className="border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl">
-          <Card.Content className="flex items-center justify-between p-3.5 sm:p-5 gap-2">
-            <div className="min-w-0">
-              <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 block truncate">
-                {fa.dashboard.totalContacts}
-              </span>
-              <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 mt-1">
-                {toPersianDigits(contactsData ?? 0)}
-              </div>
-              <div className="hidden sm:flex items-center gap-1 text-[11px] text-emerald-600 font-medium mt-1">
-                <ArrowTrendingUpIcon className="h-3.5 w-3.5" />
-                <span>ثبت‌شده در CRM</span>
-              </div>
-            </div>
-            <div className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 dark:bg-blue-950/50 text-blue-600">
-              <UsersIcon className="h-5 w-5 sm:h-6 sm:w-6" />
-            </div>
-          </Card.Content>
-        </Card>
-
-        <Card className="border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl">
-          <Card.Content className="flex items-center justify-between p-3.5 sm:p-5 gap-2">
-            <div className="min-w-0">
-              <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 block truncate">
-                {fa.branches.activeCount}
-              </span>
-              <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 mt-1">
-                {toPersianDigits(branchesData?.length ?? 1)}
-              </div>
-              <div className="hidden sm:block text-[11px] text-slate-400 mt-1">مراکز تحت پوشش</div>
-            </div>
-            <div className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-50 dark:bg-amber-950/50 text-amber-600">
-              <BuildingOffice2Icon className="h-5 w-5 sm:h-6 sm:w-6" />
-            </div>
-          </Card.Content>
-        </Card>
-
-        <Card
-          onClick={() => navigate('/workspace')}
-          className="border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl cursor-pointer hover:border-emerald-500/40 transition-colors"
-        >
-          <Card.Content className="flex items-center justify-between p-3.5 sm:p-5 gap-2">
-            <div className="min-w-0">
-              <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 block truncate">
-                {fa.dashboard.activeCalls}
-              </span>
-              <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 mt-1">
-                {toPersianDigits(activeCallsData?.length ?? 0)}
-              </div>
-              <div className="hidden sm:block text-[11px] text-emerald-600 font-medium mt-1">
-                ورود به میز کار منشی
-              </div>
-            </div>
-            <div className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600">
-              <PhoneIcon className="h-5 w-5 sm:h-6 sm:w-6" />
-            </div>
-          </Card.Content>
-        </Card>
-
-        <Card className="border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl">
-          <Card.Content className="flex items-center justify-between p-3.5 sm:p-5 gap-2">
-            <div className="min-w-0">
-              <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 block truncate">
-                {fa.dashboard.systemHealth}
-              </span>
-              <div className="mt-1.5">
-                <Chip size="sm" variant="soft" color="success">
-                  برخط (Online)
-                </Chip>
-              </div>
-              <div className="hidden sm:block text-[11px] text-slate-400 mt-1">
-                پاسخگویی &lt; ۳۰ms
-              </div>
-            </div>
-            <div className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-              <SignalIcon className="h-5 w-5 sm:h-6 sm:w-6" />
-            </div>
-          </Card.Content>
-        </Card>
-      </div>
 
       {/* Executive Jalali (Shamsi) Calendar */}
       <ExecutiveJalaliCalendar />
 
       {/* Quick Launch Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card
-          onClick={() => navigate('/contacts')}
-          className="border border-blue-200/70 dark:border-blue-900/40 bg-white dark:bg-slate-900 cursor-pointer hover:shadow-md transition-all"
+          onClick={() => navigate('/workspace')}
+          className="rounded-[24px] border border-slate-200/80 dark:border-white/[0.06] bg-white dark:bg-[#1E2022] cursor-pointer hover:border-[#D9FF66]/40 transition-all"
         >
           <Card.Content className="flex items-center justify-between p-5">
-            <div className="flex items-center gap-4">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-md shadow-blue-500/20">
-                <UsersIcon className="h-6 w-6" />
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#D9FF66] text-[#141517]">
+                <PhoneIcon className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                  {fa.contacts.title}
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  میز کار منشی ({toPersianDigits(activeCallsData?.length ?? 0)} فعال)
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  مشاهده لیست مخاطبین، یادداشت‌های پیگیری، جستجو و ویرایش
+                <p className="text-xs text-slate-500 dark:text-[#8E939B] mt-0.5">
+                  پاسخگویی سریع، پرونده لحظه‌ای و ثبت نوبت
+                </p>
+              </div>
+            </div>
+            <ArrowUpLeftIcon className="h-5 w-5 text-slate-400" />
+          </Card.Content>
+        </Card>
+
+        <Card
+          onClick={() => navigate('/contacts')}
+          className="rounded-[24px] border border-slate-200/80 dark:border-white/[0.06] bg-white dark:bg-[#1E2022] cursor-pointer hover:border-[#8C7BFF]/40 transition-all"
+        >
+          <Card.Content className="flex items-center justify-between p-5">
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#8C7BFF]/20 text-[#8C7BFF]">
+                <UsersIcon className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  {fa.contacts.title} ({toPersianDigits(totalPatients)})
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-[#8E939B] mt-0.5">
+                  لیست بیماران، پرونده پزشکی و پیگیری‌ها
                 </p>
               </div>
             </div>
@@ -184,19 +197,19 @@ export const DashboardPage: React.FC = () => {
 
         <Card
           onClick={() => navigate('/branches')}
-          className="border border-amber-200/70 dark:border-amber-900/40 bg-white dark:bg-slate-900 cursor-pointer hover:shadow-md transition-all"
+          className="rounded-[24px] border border-slate-200/80 dark:border-white/[0.06] bg-white dark:bg-[#1E2022] cursor-pointer hover:border-amber-400/40 transition-all"
         >
           <Card.Content className="flex items-center justify-between p-5">
-            <div className="flex items-center gap-4">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-600 text-white shadow-md shadow-amber-500/20">
-                <BuildingOffice2Icon className="h-6 w-6" />
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-amber-500/15 text-amber-400">
+                <BuildingOffice2Icon className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                  {fa.branches.title}
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  {fa.branches.title} ({toPersianDigits(branchesData?.length ?? 1)} شعبه)
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  مدیریت شعب، داخلی‌های تلفنی و تنظیمات اختصاصی هر مرکز
+                <p className="text-xs text-slate-500 dark:text-[#8E939B] mt-0.5">
+                  مدیریت شعب، داخلی‌های تلفنی و منابع درمانی
                 </p>
               </div>
             </div>

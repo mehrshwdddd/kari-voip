@@ -231,15 +231,16 @@ export const ContactsPage: React.FC = () => {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-black text-slate-900 dark:text-slate-100">
+          <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">
             {fa.contacts.title}
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 dark:text-[#8E939B] mt-1">
             {fa.contacts.subtitle}
           </p>
         </div>
         <Button
           variant="primary"
+          className="rounded-full h-10 font-extrabold"
           onPress={() => {
             resetForm()
             setIsModalOpen(true)
@@ -271,7 +272,7 @@ export const ContactsPage: React.FC = () => {
             setSelectedBranch(e.target.value)
             setPage(1)
           }}
-          className="w-full sm:w-auto min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
+          className="w-full sm:w-auto min-h-[42px] rounded-full border border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#232528] px-4 py-2 text-xs text-slate-900 dark:text-white outline-none focus:border-[#D9FF66]"
         >
           <option value="">همه شعب</option>
           {(branchesData?.branches ?? []).map((b) => (
@@ -287,7 +288,7 @@ export const ContactsPage: React.FC = () => {
             setSelectedStatus(e.target.value)
             setPage(1)
           }}
-          className="w-full sm:w-auto min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
+          className="w-full sm:w-auto min-h-[42px] rounded-full border border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#232528] px-4 py-2 text-xs text-slate-900 dark:text-white outline-none focus:border-[#D9FF66]"
         >
           <option value="">همه وضعیت‌ها</option>
           <option value="active">فعال</option>
@@ -298,7 +299,7 @@ export const ContactsPage: React.FC = () => {
       </ResponsiveFilterBar>
 
       {/* Responsive Table (Desktop) / Card List (Mobile) — ZERO DOM nesting bugs */}
-      <Card className="border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
+      <Card className="rounded-[26px] border border-slate-200/80 dark:border-white/[0.06] bg-white dark:bg-[#1E2022]">
         <Card.Content className="p-0 sm:p-2">
           <ResponsiveDataView
             ariaLabel="لیست مشتریان و مخاطبین"

@@ -102,62 +102,54 @@ export const Header: React.FC = () => {
       : (rawRole as unknown as { name?: string })?.name || 'اپراتور'
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b border-slate-200/80 bg-white/85 px-4 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/85">
-      {/* Right side: Mobile Drawer trigger + Brand / Branch */}
+    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b border-slate-200/80 bg-white/90 px-5 backdrop-blur-xl dark:border-white/[0.06] dark:bg-[#141517]/95">
+      {/* Right side: Mobile Drawer trigger + Capsule Search */}
       <div className="flex items-center gap-3">
         <Button
           isIconOnly
           variant="ghost"
           onPress={() => setMobileDrawerOpen(true)}
           aria-label="باز کردن منوی ناوبری"
-          className="md:hidden min-h-[42px] min-w-[42px] text-slate-600 dark:text-slate-300"
+          className="md:hidden min-h-[40px] min-w-[40px] rounded-full text-slate-600 dark:text-slate-300"
         >
-          <Bars3Icon className="h-6 w-6" />
+          <Bars3Icon className="h-5 w-5" />
         </Button>
 
-        <div className="flex flex-col">
-          <div className="flex items-center gap-2">
-            <span className="font-extrabold text-sm text-slate-900 dark:text-slate-100">
-              {fa.appName}
-            </span>
-            {user?.branch && (
-              <Chip size="sm" variant="soft" color="accent" className="h-5 text-[11px] font-bold">
-                {user.branch.name}
-              </Chip>
-            )}
+        {/* Minimal Capsule Command Palette Search (Exact Reference Style) */}
+        <button
+          type="button"
+          onClick={() => setCommandPaletteOpen(true)}
+          className="hidden sm:flex items-center gap-3 px-4 py-2.5 rounded-full border border-slate-200 dark:border-white/[0.06] bg-slate-100/90 dark:bg-[#222427] text-slate-400 hover:border-[#D9FF66]/50 transition-colors w-72 md:w-80 justify-between cursor-pointer"
+        >
+          <div className="flex items-center gap-2.5 text-xs">
+            <MagnifyingGlassIcon className="h-4 w-4 text-slate-400" />
+            <span>{fa.common.commandPalette}</span>
           </div>
-          <span className="text-[11px] text-slate-400 hidden sm:block">{fa.appSubtitle}</span>
-        </div>
+          <kbd className="px-2 py-0.5 text-[10px] bg-white dark:bg-[#141517] border border-slate-200 dark:border-white/10 rounded-full text-slate-500">
+            Ctrl K
+          </kbd>
+        </button>
+
+        {user?.branch && (
+          <Chip size="sm" variant="soft" color="accent" className="hidden xl:inline-flex h-6 text-[11px] font-bold rounded-full">
+            {user.branch.name}
+          </Chip>
+        )}
       </div>
 
-      {/* Center: Command Palette Trigger */}
-      <button
-        type="button"
-        onClick={() => setCommandPaletteOpen(true)}
-        className="hidden sm:flex items-center gap-3 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-800/50 text-slate-400 hover:border-blue-500/40 transition-colors w-72 justify-between cursor-pointer"
-      >
-        <div className="flex items-center gap-2 text-xs">
-          <MagnifyingGlassIcon className="h-4 w-4" />
-          <span>{fa.common.commandPalette}</span>
-        </div>
-        <kbd className="px-1.5 py-0.5 text-[10px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-md text-slate-500">
-          Ctrl K
-        </kbd>
-      </button>
-
-      {/* Left side: Notifications Bell + Softphone Keypad + Theme & Color Popover + Executive Profile Card */}
-      <div className="flex items-center gap-2">
+      {/* Left side: Circular Action Buttons (Notifications + SIP Softphone + Theme + Profile) */}
+      <div className="flex items-center gap-2.5">
         <Tooltip>
           <Tooltip.Trigger>
             <button
               type="button"
               onClick={() => navigate('/notifications')}
               aria-label="مرکز اعلان‌ها"
-              className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 hover:border-blue-500/40 transition-colors cursor-pointer"
+              className="relative flex h-10 w-10 items-center justify-center rounded-full border border-slate-200/80 dark:border-white/[0.06] bg-slate-100 dark:bg-[#222427] text-slate-600 dark:text-slate-300 hover:border-[#D9FF66]/50 transition-colors cursor-pointer"
             >
-              <IconMorph preset="bell" active={unreadCount > 0} size={19} />
+              <IconMorph preset="bell" active={unreadCount > 0} size={18} />
               {unreadCount > 0 && (
-                <span className="absolute -top-1 -left-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-black text-white shadow-sm">
+                <span className="absolute -top-0.5 -left-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#D9FF66] px-1 text-[10px] font-black text-[#141517] shadow-sm">
                   {unreadCount > 99 ? '99+' : unreadCount}
                 </span>
               )}
@@ -168,15 +160,19 @@ export const Header: React.FC = () => {
 
         <Tooltip>
           <Tooltip.Trigger>
-            <Button
-              isIconOnly
-              variant={softphoneOpen ? 'primary' : 'secondary'}
-              onPress={() => setSoftphoneOpen(!softphoneOpen)}
+            <button
+              type="button"
+              onClick={() => setSoftphoneOpen(!softphoneOpen)}
               aria-label="باز کردن کیپد تلفن"
-              className="min-h-[40px] min-w-[40px]"
+              className={cn(
+                'flex h-10 w-10 items-center justify-center rounded-full border transition-all cursor-pointer',
+                softphoneOpen
+                  ? 'bg-[#D9FF66] border-[#D9FF66] text-[#141517] shadow-[0_0_16px_rgba(217,255,102,0.35)]'
+                  : 'border-slate-200/80 dark:border-white/[0.06] bg-slate-100 dark:bg-[#222427] text-slate-600 dark:text-slate-300 hover:border-[#D9FF66]/50'
+              )}
             >
-              <PhoneIcon className="h-5 w-5" />
-            </Button>
+              <PhoneIcon className="h-4.5 w-4.5" />
+            </button>
           </Tooltip.Trigger>
           <Tooltip.Content>کیپد تلفن نرم‌افزاری (SIP Softphone)</Tooltip.Content>
         </Tooltip>
@@ -190,12 +186,12 @@ export const Header: React.FC = () => {
               setProfileOpen(false)
             }}
             aria-label="تغییر حالت شب و روز"
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 hover:border-blue-500/40 transition-colors cursor-pointer"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200/80 dark:border-white/[0.06] bg-slate-100 dark:bg-[#222427] text-slate-600 dark:text-slate-300 hover:border-[#D9FF66]/50 transition-colors cursor-pointer"
           >
             {theme === 'dark' ? (
-              <SunIcon className="h-5 w-5 text-amber-400" />
+              <SunIcon className="h-4.5 w-4.5 text-[#D9FF66]" />
             ) : (
-              <MoonIcon className="h-5 w-5 text-slate-600" />
+              <MoonIcon className="h-4.5 w-4.5 text-slate-600" />
             )}
           </button>
 

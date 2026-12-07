@@ -271,9 +271,12 @@ test.describe('VoiceReach OS Enterprise v2.0 E2E', () => {
     await expect(page.getByRole('heading', { name: /دیگر هیچ تماس و مشتری را/ })).toBeVisible()
     await expect(page.getByText('ماشین‌حساب بازگشت سرمایه (ROI)')).toBeVisible()
 
-    // Toggle Dark Mode and verify `<html class="dark">`
+    // Obsidian Dark-First default -> toggle to Light -> toggle back to Dark
     const html = page.locator('html')
+    await expect(html).toHaveClass(/dark/)
     const themeBtn = page.getByRole('button', { name: 'تغییر حالت شب و روز' })
+    await themeBtn.click()
+    await expect(html).not.toHaveClass(/dark/)
     await themeBtn.click()
     await expect(html).toHaveClass(/dark/)
   })
@@ -288,6 +291,7 @@ test.describe('VoiceReach OS Enterprise v2.0 E2E', () => {
     await seedAuthenticatedSession(page)
     await page.goto('/dashboard')
 
+    await expect(page.getByText('بیماران و سرنخ‌های جدید')).toBeVisible()
     await expect(page.getByText('تقویم اجرایی شمسی')).toBeVisible()
     await expect(page.getByLabel('انتخاب ماه شمسی')).toBeVisible()
     await expect(page.getByLabel('انتخاب سال شمسی')).toBeVisible()

@@ -300,7 +300,7 @@ export const ReceptionistWorkspacePage: React.FC = () => {
       />
 
       {/* Dialpad / Click-to-Call Bar */}
-      <Card className="p-4">
+      <Card className="p-4 rounded-[24px] dark:bg-[#1E2022] dark:border-white/[0.06]">
         <form onSubmit={handleDial} className="flex flex-col sm:flex-row items-center gap-3">
           <div className="flex-1 w-full">
             <Input
@@ -308,7 +308,7 @@ export const ReceptionistWorkspacePage: React.FC = () => {
               placeholder={fa.workspace.dialPlaceholder}
               value={dialNumber}
               onChange={(e) => setDialNumber(e.target.value)}
-              leadingIcon={<PhoneOutgoing className="h-4 w-4 text-blue-500" />}
+              leadingIcon={<PhoneOutgoing className="h-4 w-4 text-[#D9FF66]" />}
             />
           </div>
           <Button
@@ -316,7 +316,7 @@ export const ReceptionistWorkspacePage: React.FC = () => {
             size="md"
             isLoading={clickToCallMutation.isPending}
             icon={<Phone className="h-4 w-4" />}
-            className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700"
+            className="w-full sm:w-auto rounded-full bg-[#D9FF66] hover:brightness-95 text-[#141517] font-black shadow-[0_0_16px_rgba(217,255,102,0.22)]"
           >
             {fa.workspace.clickToCall}
           </Button>
@@ -326,7 +326,7 @@ export const ReceptionistWorkspacePage: React.FC = () => {
       {/* Main Workspace Area: Active Call + Screen Pop */}
       {!currentCall ? (
         <EmptyState
-          icon={<Radio className="h-10 w-10 text-blue-500 stroke-1" />}
+          icon={<Radio className="h-10 w-10 text-[#D9FF66] stroke-1" />}
           title={fa.workspace.noActiveCalls}
           description={fa.workspace.noActiveCallsDesc}
           actionLabel={fa.workspace.simulateInbound}
@@ -338,10 +338,10 @@ export const ReceptionistWorkspacePage: React.FC = () => {
           <div className="lg:col-span-2 space-y-5">
             {/* Live Call Control Banner */}
             <Card
-              className={`p-6 border-2 transition-all ${
+              className={`p-6 rounded-[26px] border-2 transition-all ${
                 currentCall.status === 'ringing'
-                  ? 'border-amber-400 bg-amber-50/30 dark:bg-amber-950/20'
-                  : 'border-emerald-500/60 bg-white dark:bg-slate-900'
+                  ? 'border-[#D9FF66] bg-[#D9FF66]/10 dark:bg-[#D9FF66]/[0.08]'
+                  : 'border-[#D9FF66]/50 bg-white dark:bg-[#1E2022]'
               }`}
             >
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-5 border-b border-slate-100 dark:border-slate-800">

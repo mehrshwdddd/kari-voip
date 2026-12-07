@@ -4,7 +4,7 @@ export type ThemeMode = 'light' | 'dark' | 'system'
 export type SidebarMode = 'expanded' | 'compact' | 'hover'
 export type SidebarDensity = 'comfortable' | 'compact'
 export type OperatorPresence = 'available' | 'break' | 'busy' | 'dnd'
-export type BrandPaletteKey = 'blue' | 'emerald' | 'violet' | 'amber' | 'rose' | 'cyan' | 'custom'
+export type BrandPaletteKey = 'lime' | 'blue' | 'emerald' | 'violet' | 'amber' | 'rose' | 'cyan' | 'custom'
 
 export interface SavedColorItem {
   id: string
@@ -13,9 +13,10 @@ export interface SavedColorItem {
 }
 
 export const BRAND_PALETTES: Array<{ key: Exclude<BrandPaletteKey, 'custom'>; label: string; hex: string }> = [
+  { key: 'lime', label: 'لیمویی نئونی (Obsidian)', hex: '#d9ff66' },
   { key: 'blue', label: 'آبی رویال', hex: '#2563eb' },
   { key: 'emerald', label: 'سبز زمردی', hex: '#059669' },
-  { key: 'violet', label: 'بنفش یاقوتی', hex: '#7c3aed' },
+  { key: 'violet', label: 'بنفش یاقوتی', hex: '#8c7bff' },
   { key: 'cyan', label: 'فیروزه‌ای مدرن', hex: '#0891b2' },
   { key: 'amber', label: 'طلایی کهربایی', hex: '#d97706' },
   { key: 'rose', label: 'سرخابی سازمانی', hex: '#e11d48' },
@@ -62,19 +63,20 @@ interface UIState extends PersistedUISettings {
   removeSavedCustomColor: (id: string) => void
 }
 
-const UI_STORAGE_KEY = 'voicereach_ui_v3'
+const UI_STORAGE_KEY = 'voicereach_ui_v4'
 
 const DEFAULT_PERSISTED: PersistedUISettings = {
-  themeMode: 'light',
-  sidebarMode: 'expanded',
+  themeMode: 'dark',
+  sidebarMode: 'compact',
   sidebarDensity: 'comfortable',
   sidebarShowBadges: true,
-  pinnedRoutes: ['/workspace', '/contacts', '/appointments', '/tasks', '/workflows'],
-  brandPrimaryColor: '#2563eb',
-  brandPalette: 'blue',
+  pinnedRoutes: ['/workspace', '/contacts', '/appointments', '/reception-queue', '/tasks'],
+  brandPrimaryColor: '#d9ff66',
+  brandPalette: 'lime',
   savedCustomColors: [
-    { id: 'c-indigo', name: 'نیلی سازمانی', hex: '#4f46e5' },
-    { id: 'c-teal', name: 'سبز اقیانوسی', hex: '#0d9488' },
+    { id: 'c-lime', name: 'لیمویی نئونی', hex: '#d9ff66' },
+    { id: 'c-lavender', name: 'بنفش مدرن', hex: '#8c7bff' },
+    { id: 'c-royal', name: 'آبی رویال', hex: '#2563eb' },
   ],
 }
 

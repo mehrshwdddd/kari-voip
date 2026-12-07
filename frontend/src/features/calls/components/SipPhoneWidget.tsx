@@ -185,12 +185,12 @@ export const SipPhoneWidget: React.FC = () => {
       role="dialog"
       aria-label="تلفن نرم‌افزاری SIP"
       dir="rtl"
-      className="fixed bottom-24 left-4 md:bottom-6 md:left-6 z-50 w-[324px] max-w-[calc(100vw-2rem)] rounded-3xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl shadow-2xl overflow-hidden"
+      className="fixed bottom-24 left-4 md:bottom-6 md:left-6 z-50 w-[332px] max-w-[calc(100vw-2rem)] rounded-[28px] border border-slate-200 dark:border-white/[0.08] bg-white/95 dark:bg-[#1A1C1E]/95 backdrop-blur-xl shadow-2xl overflow-hidden"
     >
-      <div className="flex items-center justify-between bg-slate-900 px-4 py-3 text-white">
+      <div className="flex items-center justify-between bg-slate-900 dark:bg-[#141517] px-4 py-3.5 text-white border-b border-white/[0.06]">
         <div className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse" />
-          <span className="text-xs font-extrabold">SIP Softphone</span>
+          <span className="h-2.5 w-2.5 rounded-full bg-[#D9FF66] shadow-[0_0_8px_#D9FF66] animate-pulse" />
+          <span className="text-xs font-extrabold tracking-tight">SIP Softphone</span>
           <Chip size="sm" variant="soft" color="success" className="h-5 text-[10px]">
             سینک با میز کار
           </Chip>
@@ -199,24 +199,24 @@ export const SipPhoneWidget: React.FC = () => {
           type="button"
           onClick={() => setSoftphoneOpen(false)}
           aria-label="بستن تلفن"
-          className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white cursor-pointer"
+          className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-slate-300 hover:bg-white/20 hover:text-white cursor-pointer"
         >
           <XMarkIcon className="h-4 w-4" />
         </button>
       </div>
 
-      <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-3 py-2 text-[11px]">
-        <div className="flex gap-1">
+      <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/[0.06] px-3.5 py-2.5 text-[11px]">
+        <div className="flex gap-1.5">
           {([1, 2] as const).map((line) => (
             <button
               key={line}
               type="button"
               onClick={() => setActiveLine(line)}
               className={cn(
-                'rounded-lg px-2.5 py-1 font-bold transition-colors cursor-pointer',
+                'rounded-full px-3 py-1 font-bold transition-colors cursor-pointer',
                 activeLine === line
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
+                  ? 'bg-[#D9FF66] text-[#141517]'
+                  : 'bg-slate-100 dark:bg-[#232528] text-slate-500 dark:text-[#8E939B]'
               )}
             >
               خط {toPersianDigits(line)}
@@ -229,8 +229,10 @@ export const SipPhoneWidget: React.FC = () => {
             type="button"
             onClick={() => setTab('keypad')}
             className={cn(
-              'rounded-lg px-2 py-1 font-bold cursor-pointer',
-              tab === 'keypad' ? 'text-blue-600 bg-blue-50 dark:bg-blue-950/60' : 'text-slate-400'
+              'rounded-full px-2.5 py-1 font-bold cursor-pointer transition-colors',
+              tab === 'keypad'
+                ? 'text-[#141517] bg-[#D9FF66]/90 dark:bg-[#26282B] dark:text-[#D9FF66]'
+                : 'text-slate-400'
             )}
           >
             صفحه‌کلید
@@ -239,8 +241,10 @@ export const SipPhoneWidget: React.FC = () => {
             type="button"
             onClick={() => setTab('recent')}
             className={cn(
-              'rounded-lg px-2 py-1 font-bold cursor-pointer flex items-center gap-1',
-              tab === 'recent' ? 'text-blue-600 bg-blue-50 dark:bg-blue-950/60' : 'text-slate-400'
+              'rounded-full px-2.5 py-1 font-bold cursor-pointer flex items-center gap-1 transition-colors',
+              tab === 'recent'
+                ? 'text-[#141517] bg-[#D9FF66]/90 dark:bg-[#26282B] dark:text-[#D9FF66]'
+                : 'text-slate-400'
             )}
           >
             <ClockIcon className="h-3.5 w-3.5" />
@@ -252,7 +256,7 @@ export const SipPhoneWidget: React.FC = () => {
       {tab === 'keypad' ? (
         <div className="p-4 space-y-3.5">
           {/* LCD Display + Live CRM Match */}
-          <div className="rounded-2xl bg-slate-100 dark:bg-slate-800/80 px-3.5 py-3 text-center space-y-1.5">
+          <div className="rounded-2xl bg-slate-100 dark:bg-[#141517] border border-transparent dark:border-white/[0.06] px-3.5 py-3 text-center space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <input
                 type="text"
@@ -260,14 +264,14 @@ export const SipPhoneWidget: React.FC = () => {
                 value={dialNumber}
                 onChange={(e) => setDialNumber(e.target.value.replace(/[^0-9*#+]/g, ''))}
                 placeholder="شماره را وارد کنید..."
-                className="w-full bg-transparent text-center font-mono text-lg font-black tracking-widest text-slate-900 dark:text-white outline-none"
+                className="w-full bg-transparent text-center font-mono text-lg font-black tracking-widest text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-[#6B7078] outline-none"
               />
               {dialNumber && (
                 <button
                   type="button"
                   onClick={backspace}
                   aria-label="پاک کردن آخرین رقم"
-                  className="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                  className="text-slate-400 hover:text-slate-700 dark:hover:text-[#D9FF66] cursor-pointer"
                 >
                   <BackspaceIcon className="h-5 w-5" />
                 </button>
@@ -278,7 +282,7 @@ export const SipPhoneWidget: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate(`/contacts/${matchedContact.id}`)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-blue-600/12 px-2.5 py-0.5 text-[11px] font-extrabold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#D9FF66]/20 px-2.5 py-0.5 text-[11px] font-extrabold text-slate-900 dark:text-[#D9FF66] hover:underline cursor-pointer"
               >
                 <UserCircleIcon className="h-3.5 w-3.5" />
                 <span>
@@ -288,29 +292,30 @@ export const SipPhoneWidget: React.FC = () => {
             )}
 
             {callState !== 'idle' && (
-              <div className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+              <div className="text-[11px] font-bold text-emerald-600 dark:text-[#D9FF66]">
                 {callState === 'ringing'
                   ? 'در حال شماره‌گیری...'
                   : `مکالمه فعال • ${formatTimer(seconds)}`}
               </div>
             )}
             {statusMessage && (
-              <div className="text-[10px] text-slate-500 dark:text-slate-400">{statusMessage}</div>
+              <div className="text-[10px] text-slate-500 dark:text-[#8E939B]">{statusMessage}</div>
             )}
           </div>
 
-          <div className="grid grid-cols-3 gap-2" dir="ltr">
+          {/* Circular Obsidian DTMF Keypad */}
+          <div className="grid grid-cols-3 gap-2.5 justify-items-center" dir="ltr">
             {KEYPAD_KEYS.map((k) => (
               <button
                 key={k.digit}
                 type="button"
                 onClick={() => handleKeyPress(k.digit)}
-                className="flex flex-col items-center justify-center rounded-2xl border border-slate-200/80 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-800/60 py-2.5 transition-all hover:bg-blue-50 dark:hover:bg-blue-950/40 hover:border-blue-400 active:scale-95 cursor-pointer"
+                className="flex flex-col items-center justify-center w-full h-12 rounded-full border border-slate-200/80 dark:border-white/[0.06] bg-slate-50 dark:bg-[#232528] transition-all hover:bg-slate-100 dark:hover:bg-[#2E3136] hover:border-[#D9FF66]/60 active:scale-95 cursor-pointer"
               >
-                <span className="text-lg font-black leading-none text-slate-900 dark:text-white">
+                <span className="text-base font-black leading-none text-slate-900 dark:text-white">
                   {k.digit}
                 </span>
-                <span className="mt-0.5 text-[9px] font-bold tracking-widest text-slate-400 h-3">
+                <span className="mt-0.5 text-[9px] font-bold tracking-widest text-slate-400 dark:text-[#8E939B] h-2.5">
                   {k.sub}
                 </span>
               </button>
@@ -322,10 +327,10 @@ export const SipPhoneWidget: React.FC = () => {
               type="button"
               onClick={toggleMuted}
               className={cn(
-                'flex flex-col items-center gap-1 rounded-xl py-2 font-bold cursor-pointer transition-colors',
+                'flex flex-col items-center gap-1 rounded-2xl py-2 font-bold cursor-pointer transition-colors',
                 muted
-                  ? 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                  ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+                  : 'bg-slate-100 dark:bg-[#232528] text-slate-600 dark:text-[#A1A6AE]'
               )}
             >
               <MicrophoneIcon className="h-4 w-4" />
@@ -335,10 +340,10 @@ export const SipPhoneWidget: React.FC = () => {
               type="button"
               onClick={toggleHeld}
               className={cn(
-                'flex flex-col items-center gap-1 rounded-xl py-2 font-bold cursor-pointer transition-colors',
+                'flex flex-col items-center gap-1 rounded-2xl py-2 font-bold cursor-pointer transition-colors',
                 held
-                  ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                  ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
+                  : 'bg-slate-100 dark:bg-[#232528] text-slate-600 dark:text-[#A1A6AE]'
               )}
             >
               <PauseIcon className="h-4 w-4" />
@@ -347,7 +352,7 @@ export const SipPhoneWidget: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('/workspace')}
-              className="flex flex-col items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800 py-2 font-bold text-slate-600 dark:text-slate-300 cursor-pointer"
+              className="flex flex-col items-center gap-1 rounded-2xl bg-slate-100 dark:bg-[#232528] py-2 font-bold text-slate-600 dark:text-[#A1A6AE] hover:dark:text-white cursor-pointer"
             >
               <ArrowsRightLeftIcon className="h-4 w-4" />
               <span>میز کار</span>
@@ -356,10 +361,10 @@ export const SipPhoneWidget: React.FC = () => {
               type="button"
               onClick={toggleRecording}
               className={cn(
-                'flex flex-col items-center gap-1 rounded-xl py-2 font-bold cursor-pointer transition-colors',
+                'flex flex-col items-center gap-1 rounded-2xl py-2 font-bold cursor-pointer transition-colors',
                 recording
-                  ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                  ? 'bg-[#D9FF66]/20 text-slate-900 dark:text-[#D9FF66]'
+                  : 'bg-slate-100 dark:bg-[#232528] text-slate-600 dark:text-[#A1A6AE]'
               )}
             >
               <SpeakerWaveIcon className="h-4 w-4" />
@@ -373,7 +378,7 @@ export const SipPhoneWidget: React.FC = () => {
               variant="primary"
               isDisabled={!dialNumber.trim()}
               onPress={handleDial}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold h-11 rounded-2xl"
+              className="bg-[#D9FF66] hover:brightness-95 text-[#141517] font-black h-11 rounded-full shadow-[0_0_20px_rgba(217,255,102,0.28)]"
             >
               <PhoneIcon className="h-5 w-5" />
               برقراری تماس
@@ -383,7 +388,7 @@ export const SipPhoneWidget: React.FC = () => {
               fullWidth
               variant="danger"
               onPress={handleHangup}
-              className="font-extrabold h-11 rounded-2xl"
+              className="font-extrabold h-11 rounded-full"
             >
               <PhoneXMarkIcon className="h-5 w-5" />
               قطع تماس
@@ -400,12 +405,12 @@ export const SipPhoneWidget: React.FC = () => {
                 setDialNumber(num)
                 setTab('keypad')
               }}
-              className="flex w-full items-center justify-between rounded-xl border border-slate-100 dark:border-slate-800 px-3 py-2.5 text-xs hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+              className="flex w-full items-center justify-between rounded-2xl border border-slate-100 dark:border-white/[0.06] bg-slate-50/50 dark:bg-[#232528] px-3.5 py-2.5 text-xs hover:border-[#D9FF66]/50 cursor-pointer"
             >
-              <span className="font-mono font-bold text-slate-800 dark:text-slate-100" dir="ltr">
+              <span className="font-mono font-bold text-slate-800 dark:text-white" dir="ltr">
                 {num}
               </span>
-              <span className="text-emerald-600 font-bold flex items-center gap-1">
+              <span className="text-emerald-600 dark:text-[#D9FF66] font-bold flex items-center gap-1">
                 <PhoneIcon className="h-3.5 w-3.5" />
                 شماره‌گیری
               </span>

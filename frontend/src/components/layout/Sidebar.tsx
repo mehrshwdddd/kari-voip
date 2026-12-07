@@ -277,12 +277,17 @@ export const Sidebar: React.FC = () => {
         to={item.path}
         onClick={() => setMobileDrawerOpen(false)}
         className={cn(
-          'flex items-center gap-3 rounded-xl font-medium transition-all duration-150',
-          sidebarDensity === 'compact' ? 'px-3 py-2 text-xs' : 'px-3 py-2.5 text-[13px]',
-          compactView && 'justify-center px-2',
+          'flex items-center gap-3 font-medium transition-all duration-150',
+          compactView
+            ? 'mx-auto h-11 w-11 justify-center rounded-full'
+            : sidebarDensity === 'compact'
+              ? 'rounded-2xl px-3.5 py-2 text-xs'
+              : 'rounded-2xl px-3.5 py-2.5 text-[13px]',
           isActive
-            ? 'bg-blue-600 text-white font-bold shadow-sm'
-            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/70 dark:hover:text-white'
+            ? 'bg-[#D9FF66] text-[#141517] font-black shadow-[0_0_20px_rgba(217,255,102,0.28)]'
+            : compactView
+              ? 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[#232528] dark:text-slate-300 dark:hover:bg-[#2D3035] dark:hover:text-white'
+              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-[#232528] dark:hover:text-white'
         )}
       >
         <span className="shrink-0">{isActive ? item.activeIcon : item.icon}</span>
@@ -296,7 +301,7 @@ export const Sidebar: React.FC = () => {
                 color={isActive ? 'default' : item.badge === 'AI' ? 'accent' : 'success'}
                 className={cn(
                   'h-5 text-[10px] font-bold px-1.5',
-                  isActive && 'bg-white/20 text-white'
+                  isActive && 'bg-[#141517]/15 text-[#141517]'
                 )}
               >
                 {item.badge}
@@ -320,27 +325,30 @@ export const Sidebar: React.FC = () => {
   }
 
   const renderSidebarBody = (compactView: boolean, isMobileSheet = false) => (
-    <div className="relative flex h-full flex-col bg-white dark:bg-slate-900" dir="rtl">
-      {/* Clean Brand Header */}
-      <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-100 px-3.5 dark:border-slate-800">
+    <div className="relative flex h-full flex-col bg-white dark:bg-[#141517]" dir="rtl">
+      {/* Minimal Obsidian Brand Header with Electric Lime Bolt */}
+      <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-100 px-3.5 dark:border-white/[0.06]">
         <button
           type="button"
           onClick={() => {
             setMobileDrawerOpen(false)
             navigate('/dashboard')
           }}
-          className="flex items-center gap-2.5 overflow-hidden text-right cursor-pointer"
+          className={cn(
+            'flex items-center gap-2.5 overflow-hidden text-right cursor-pointer',
+            compactView && 'mx-auto'
+          )}
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
-            <PhoneSolid className="h-4 w-4" />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#D9FF66]/15 text-[#D9FF66] dark:bg-transparent">
+            <BoltSolid className="h-6 w-6 text-[#141517] dark:text-[#D9FF66]" />
           </div>
           {!compactView && (
             <div className="flex flex-col">
               <span className="text-sm font-extrabold tracking-tight text-slate-900 dark:text-white">
                 {fa.appName}
               </span>
-              <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400">
-                نسخه سازمانی ۳.۰
+              <span className="text-[10px] font-bold text-emerald-600 dark:text-[#D9FF66]">
+                پلتفرم پزشکی ۴.۰
               </span>
             </div>
           )}
