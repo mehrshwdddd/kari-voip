@@ -141,12 +141,14 @@ export const NotificationPreferencesAndBroadcast: React.FC = () => {
 
         <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3.5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <label className="flex items-center gap-2 text-xs font-bold">
+            <div className="flex items-center gap-2 text-xs font-bold">
               <Switch size="sm" isSelected={quietEnabled} onChange={setQuietEnabled}>
-                <Switch.Control><Switch.Thumb /></Switch.Control>
+                <Switch.Content className="cursor-pointer">
+                  <Switch.Control><Switch.Thumb /></Switch.Control>
+                </Switch.Content>
               </Switch>
               <span>فعال‌سازی ساعات سکوت</span>
-            </label>
+            </div>
             <div className="flex items-center gap-2 text-xs">
               <span>از</span>
               <input
@@ -164,12 +166,14 @@ export const NotificationPreferencesAndBroadcast: React.FC = () => {
               />
             </div>
           </div>
-          <label className="flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-300">
+          <div className="flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-300">
             <Switch size="sm" isSelected={allowUrgent} onChange={setAllowUrgent}>
-              <Switch.Control><Switch.Thumb /></Switch.Control>
+              <Switch.Content className="cursor-pointer">
+                <Switch.Control><Switch.Thumb /></Switch.Control>
+              </Switch.Content>
             </Switch>
             <span>اجازه عبور پیامک‌های با اولویت بحرانی (Urgent) در ساعات سکوت</span>
-          </label>
+          </div>
         </div>
 
         <div className="space-y-2">
@@ -264,12 +268,14 @@ export const NotificationPreferencesAndBroadcast: React.FC = () => {
               <option value="roles">نقش‌های منتخب</option>
             </select>
           </div>
-          <label className="flex items-center gap-2 text-xs">
+          <div className="flex items-center gap-2 text-xs">
             <Switch size="sm" isSelected={bSendSms} onChange={setBSendSms}>
-              <Switch.Control><Switch.Thumb /></Switch.Control>
+              <Switch.Content className="cursor-pointer">
+                <Switch.Control><Switch.Thumb /></Switch.Control>
+              </Switch.Content>
             </Switch>
             <span>ارسال همزمان از طریق کانال پیامک</span>
-          </label>
+          </div>
           <Button
             variant="primary"
             className="w-full"

@@ -74,7 +74,7 @@ const DEFAULT_PERSISTED: PersistedUISettings = {
   brandPrimaryColor: '#8c7bff',
   brandPalette: 'violet',
   savedCustomColors: [
-    { id: 'c-lavender', name: 'بنفش مدرن (Obsidian)', hex: '#8c7bff' },
+    { id: 'c-lavender', name: 'بنفش مدرن', hex: '#8c7bff' },
     { id: 'c-lime', name: 'لیمویی نئونی', hex: '#d9ff66' },
     { id: 'c-royal', name: 'آبی رویال', hex: '#2563eb' },
   ],

@@ -193,6 +193,11 @@ body {
   transition: background-color 180ms ease, color 180ms ease;
 }
 
+input[type="checkbox"] {
+  accent-color: var(--color-primary, #8c7bff);
+  cursor: pointer;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;

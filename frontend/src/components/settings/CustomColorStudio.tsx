@@ -59,7 +59,7 @@ export const CustomColorStudio: React.FC<CustomColorStudioProps> = ({ compact = 
             {brandPrimaryColor.toUpperCase()}
           </span>
         </div>
-        <div className="grid grid-cols-6 gap-1.5">
+        <div className="grid grid-cols-7 gap-1">
           {BRAND_PALETTES.map((p) => (
             <button
               key={p.key}
@@ -71,29 +71,30 @@ export const CustomColorStudio: React.FC<CustomColorStudioProps> = ({ compact = 
               }}
               style={{ backgroundColor: p.hex }}
               className={cn(
-                'flex h-7 w-7 items-center justify-center rounded-full mx-auto text-white transition-transform cursor-pointer',
+                'flex h-6 w-6 items-center justify-center rounded-full mx-auto transition-transform cursor-pointer',
+                p.key === 'lime' ? 'text-[#141517]' : 'text-white',
                 brandPalette === p.key
-                  ? 'ring-2 ring-offset-2 ring-slate-900 dark:ring-white scale-110'
-                  : 'opacity-85 hover:opacity-100'
+                  ? 'ring-2 ring-offset-2 ring-offset-[#1E2022] ring-slate-900 dark:ring-white scale-110'
+                  : 'opacity-85 hover:opacity-100 hover:scale-105'
               )}
             >
-              {brandPalette === p.key && <CheckIcon className="h-3.5 w-3.5 stroke-[3]" />}
+              {brandPalette === p.key && <CheckIcon className="h-3 w-3 stroke-[3]" />}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Custom Color Picker + Save */}
-      <div className="rounded-2xl border border-slate-200/80 dark:border-slate-700/80 bg-slate-50/80 dark:bg-slate-800/50 p-3 space-y-2.5">
+      {/* Custom Color Picker + Save (Never overflows in compact sidebar or header popover!) */}
+      <div className="rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/80 dark:bg-[#141517]/80 p-2.5 space-y-2 overflow-hidden">
         <span className="block text-[11px] font-extrabold text-slate-700 dark:text-slate-200">
           انتخابگر رنگ دلخواه (Color Picker)
         </span>
-        <div className="flex items-center gap-2">
-          <label className="relative flex h-10 w-12 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-slate-300 dark:border-slate-600 shadow-xs">
+        <div className={cn('flex items-center gap-1.5 min-w-0', compact && 'flex-wrap')}>
+          <label className="relative flex h-9 w-10 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-slate-300 dark:border-white/15 shadow-xs">
             <input
               type="color"
               aria-label="انتخاب رنگ دلخواه سیستم"
-              value={/^#[0-9A-Fa-f]{6}$/.test(pickerHex) ? pickerHex : '#2563eb'}
+              value={/^#[0-9A-Fa-f]{6}$/.test(pickerHex) ? pickerHex : '#8c7bff'}
               onChange={(e) => handleLivePick(e.target.value)}
               className="absolute inset-0 h-14 w-14 -m-2 cursor-pointer border-0 p-0"
             />
@@ -104,8 +105,8 @@ export const CustomColorStudio: React.FC<CustomColorStudioProps> = ({ compact = 
             maxLength={7}
             value={pickerHex}
             onChange={(e) => handleLivePick(e.target.value)}
-            placeholder="#2563eb"
-            className="w-24 min-h-[38px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-center font-mono text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-blue-500"
+            placeholder="#8c7bff"
+            className="flex-1 min-w-0 h-9 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#1E2022] px-2 text-center font-mono text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-[#8C7BFF]"
           />
           {!compact && (
             <input
@@ -113,12 +114,17 @@ export const CustomColorStudio: React.FC<CustomColorStudioProps> = ({ compact = 
               value={colorName}
               onChange={(e) => setColorName(e.target.value)}
               placeholder="نام دلخواه (مثلاً برند کلینیک)"
-              className="flex-1 min-h-[38px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
+              className="flex-1 min-w-[120px] h-9 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#1E2022] px-2.5 text-xs text-slate-900 dark:text-white outline-none focus:border-[#8C7BFF]"
             />
           )}
-          <Button size="sm" variant="primary" onPress={handleSaveColor}>
+          <Button
+            size="sm"
+            variant="primary"
+            onPress={handleSaveColor}
+            className={cn('shrink-0 h-9 rounded-xl px-2.5 text-xs', compact && 'w-full')}
+          >
             <PlusIcon className="h-3.5 w-3.5" />
-            ذخیره
+            ذخیره رنگ
           </Button>
         </div>
       </div>

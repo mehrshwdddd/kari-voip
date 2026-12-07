@@ -333,6 +333,12 @@ test.describe('VoiceReach OS Enterprise v2.0 E2E', () => {
 
     await page.getByRole('button', { name: /شخصی‌سازی ظاهر و رنگ‌بندی/ }).click()
     await expect(page.getByText('انتخابگر رنگ دلخواه (Color Picker)')).toBeVisible()
+
+    // Verify HeroUI v3 Switch toggles genuinely flip state on click
+    const switchInput = page.locator('[data-slot="switch-content"] input[type="checkbox"]').first()
+    const initialChecked = await switchInput.isChecked()
+    await page.locator('[data-slot="switch-content"]').first().click()
+    await expect(switchInput).toBeChecked({ checked: !initialChecked })
   })
 
   test('6. TV Wallboard cockpit renders live SLA metrics', async ({ page }) => {

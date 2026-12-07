@@ -344,9 +344,11 @@ export const InvoicePdfSettingsStudio: React.FC<InvoicePdfSettingsStudioProps> =
               isSelected={Boolean(form.show_official_stamp)}
               onChange={(v) => setForm((p) => ({ ...p, show_official_stamp: v }))}
             >
-              <Switch.Control>
-                <Switch.Thumb />
-              </Switch.Control>
+              <Switch.Content className="cursor-pointer">
+                <Switch.Control>
+                  <Switch.Thumb />
+                </Switch.Control>
+              </Switch.Content>
             </Switch>
           </div>
         </div>

@@ -540,9 +540,11 @@ export const ProfilePage: React.FC = () => {
                     isSelected={sidebarDensity === 'compact'}
                     onChange={(v) => setSidebarDensity(v ? 'compact' : 'comfortable')}
                   >
-                    <Switch.Control>
-                      <Switch.Thumb />
-                    </Switch.Control>
+                    <Switch.Content className="cursor-pointer">
+                      <Switch.Control>
+                        <Switch.Thumb />
+                      </Switch.Control>
+                    </Switch.Content>
                   </Switch>
                 </div>
 
@@ -551,9 +553,11 @@ export const ProfilePage: React.FC = () => {
                     نمایش نشانگرهای زنده (AI / زنده)
                   </span>
                   <Switch size="sm" isSelected={sidebarShowBadges} onChange={setSidebarShowBadges}>
-                    <Switch.Control>
-                      <Switch.Thumb />
-                    </Switch.Control>
+                    <Switch.Content className="cursor-pointer">
+                      <Switch.Control>
+                        <Switch.Thumb />
+                      </Switch.Control>
+                    </Switch.Content>
                   </Switch>
                 </div>
               </Card.Content>

@@ -145,39 +145,49 @@ export const StatusBuilderStudio: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap gap-4 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
-          <label className="flex items-center gap-2">
+          <div className="flex items-center gap-2">
             <Switch size="sm" isSelected={isDefault} onChange={setIsDefault}>
-              <Switch.Control><Switch.Thumb /></Switch.Control>
+              <Switch.Content className="cursor-pointer">
+                <Switch.Control><Switch.Thumb /></Switch.Control>
+              </Switch.Content>
             </Switch>
             <span>وضعیت پیش‌فرض</span>
-          </label>
-          <label className="flex items-center gap-2">
+          </div>
+          <div className="flex items-center gap-2">
             <Switch size="sm" isSelected={isFinal} onChange={setIsFinal}>
-              <Switch.Control><Switch.Thumb /></Switch.Control>
+              <Switch.Content className="cursor-pointer">
+                <Switch.Control><Switch.Thumb /></Switch.Control>
+              </Switch.Content>
             </Switch>
             <span>وضعیت پایانی</span>
-          </label>
-          <label className="flex items-center gap-2">
+          </div>
+          <div className="flex items-center gap-2">
             <Switch size="sm" isSelected={locksRecord} onChange={setLocksRecord}>
-              <Switch.Control><Switch.Thumb /></Switch.Control>
+              <Switch.Content className="cursor-pointer">
+                <Switch.Control><Switch.Thumb /></Switch.Control>
+              </Switch.Content>
             </Switch>
             <span>قفل ویرایش سند</span>
-          </label>
+          </div>
           {entityType === 'invoice' && (
-            <label className="flex items-center gap-2">
+            <div className="flex items-center gap-2">
               <Switch size="sm" isSelected={convertsProforma} onChange={setConvertsProforma}>
-                <Switch.Control><Switch.Thumb /></Switch.Control>
+                <Switch.Content className="cursor-pointer">
+                  <Switch.Control><Switch.Thumb /></Switch.Control>
+                </Switch.Content>
               </Switch>
               <span>تبدیل خودکار پیش‌فاکتور به فاکتور</span>
-            </label>
+            </div>
           )}
           {entityType === 'appointment' && (
-            <label className="flex items-center gap-2">
+            <div className="flex items-center gap-2">
               <Switch size="sm" isSelected={cancelsSms} onChange={setCancelsSms}>
-                <Switch.Control><Switch.Thumb /></Switch.Control>
+                <Switch.Content className="cursor-pointer">
+                  <Switch.Control><Switch.Thumb /></Switch.Control>
+                </Switch.Content>
               </Switch>
               <span>لغو خودکار پیامک‌های یادآوری</span>
-            </label>
+            </div>
           )}
         </div>
       </Card>

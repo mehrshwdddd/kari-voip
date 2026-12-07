@@ -375,7 +375,7 @@ export const Sidebar: React.FC = () => {
       {settingsOpen && (
         <div
           ref={settingsPanelRef}
-          className="mx-3 mt-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/95 p-3.5 shadow-lg space-y-3.5 z-30"
+          className="mx-3 mt-3 rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#1E2022] p-3 shadow-2xl space-y-3 z-30"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
@@ -432,18 +432,22 @@ export const Sidebar: React.FC = () => {
               isSelected={sidebarDensity === 'compact'}
               onChange={(v) => setSidebarDensity(v ? 'compact' : 'comfortable')}
             >
-              <Switch.Control>
-                <Switch.Thumb />
-              </Switch.Control>
+              <Switch.Content className="cursor-pointer">
+                <Switch.Control>
+                  <Switch.Thumb />
+                </Switch.Control>
+              </Switch.Content>
             </Switch>
           </div>
 
           <div className="flex items-center justify-between text-xs">
             <span className="text-slate-700 dark:text-slate-300">نشانگرهای زنده</span>
             <Switch size="sm" isSelected={sidebarShowBadges} onChange={setSidebarShowBadges}>
-              <Switch.Control>
-                <Switch.Thumb />
-              </Switch.Control>
+              <Switch.Content className="cursor-pointer">
+                <Switch.Control>
+                  <Switch.Thumb />
+                </Switch.Control>
+              </Switch.Content>
             </Switch>
           </div>
         </div>

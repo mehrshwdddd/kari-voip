@@ -764,9 +764,11 @@ export const UsersPage: React.FC = () => {
                           isSelected={selectedPermissions.includes(perm)}
                           onChange={() => togglePerm(perm)}
                         >
-                          <Switch.Control>
-                            <Switch.Thumb />
-                          </Switch.Control>
+                          <Switch.Content className="cursor-pointer">
+                            <Switch.Control>
+                              <Switch.Thumb />
+                            </Switch.Control>
+                          </Switch.Content>
                         </Switch>
                       </div>
                     ))}

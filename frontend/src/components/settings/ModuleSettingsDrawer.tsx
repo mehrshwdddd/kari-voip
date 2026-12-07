@@ -130,9 +130,11 @@ export const ModuleSettingsDrawer: React.FC<ModuleSettingsDrawerProps> = ({
                       isSelected={val}
                       onChange={(checked) => setFormState((prev) => ({ ...prev, [key]: checked }))}
                     >
-                      <Switch.Control>
-                        <Switch.Thumb />
-                      </Switch.Control>
+                      <Switch.Content className="cursor-pointer">
+                        <Switch.Control>
+                          <Switch.Thumb />
+                        </Switch.Control>
+                      </Switch.Content>
                     </Switch>
                   </div>
                 )

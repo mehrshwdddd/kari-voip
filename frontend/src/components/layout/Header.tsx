@@ -198,7 +198,7 @@ export const Header: React.FC = () => {
           {themeOpen && (
             <div
               dir="rtl"
-              className="absolute left-0 mt-2 w-64 rounded-2xl border border-slate-200/90 dark:border-slate-700/80 bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl p-3.5 shadow-2xl space-y-3.5 z-50"
+              className="absolute left-0 mt-2 w-72 rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white/95 dark:bg-[#1E2022]/98 backdrop-blur-2xl p-3.5 shadow-2xl space-y-3.5 z-50"
             >
               <div className="space-y-1.5">
                 <div className="text-[11px] font-extrabold text-slate-500 dark:text-slate-400">

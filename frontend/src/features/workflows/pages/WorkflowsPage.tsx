@@ -296,9 +296,11 @@ export const WorkflowsPage: React.FC = () => {
                       isSelected={wf.is_active}
                       onChange={() => toggleMutation.mutate(wf.id)}
                     >
-                      <Switch.Control>
-                        <Switch.Thumb />
-                      </Switch.Control>
+                      <Switch.Content className="cursor-pointer">
+                        <Switch.Control>
+                          <Switch.Thumb />
+                        </Switch.Control>
+                      </Switch.Content>
                     </Switch>
                   </div>
 

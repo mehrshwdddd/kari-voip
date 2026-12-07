@@ -134,7 +134,9 @@ export const FacilityProfileStudio: React.FC = () => {
                 isSelected={Boolean(modules[key])}
                 onChange={(val) => setModules((prev) => ({ ...prev, [key]: val }))}
               >
-                <Switch.Control><Switch.Thumb /></Switch.Control>
+                <Switch.Content className="cursor-pointer">
+                  <Switch.Control><Switch.Thumb /></Switch.Control>
+                </Switch.Content>
               </Switch>
             </div>
           ))}
