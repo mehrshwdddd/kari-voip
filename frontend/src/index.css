@@ -127,6 +127,14 @@ html[data-brand="emerald"] {
 }
 html[data-brand="violet"] {
   --color-primary: #8c7bff;
+  --color-primary-hover: #7a68f5;
+  --accent: #8c7bff;
+}
+html[data-brand="violet"] .bg-blue-600,
+html[data-brand="violet"] [data-slot="button"].button--primary {
+  background-color: #8c7bff !important;
+  color: #ffffff !important;
+  font-weight: 800;
 }
 html[data-brand="amber"] {
   --color-primary: #d97706;

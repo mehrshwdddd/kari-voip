@@ -63,7 +63,7 @@ interface UIState extends PersistedUISettings {
   removeSavedCustomColor: (id: string) => void
 }
 
-const UI_STORAGE_KEY = 'voicereach_ui_v4'
+const UI_STORAGE_KEY = 'voicereach_ui_v5'
 
 const DEFAULT_PERSISTED: PersistedUISettings = {
   themeMode: 'dark',
@@ -71,18 +71,18 @@ const DEFAULT_PERSISTED: PersistedUISettings = {
   sidebarDensity: 'comfortable',
   sidebarShowBadges: true,
   pinnedRoutes: ['/workspace', '/contacts', '/appointments', '/reception-queue', '/tasks'],
-  brandPrimaryColor: '#d9ff66',
-  brandPalette: 'lime',
+  brandPrimaryColor: '#8c7bff',
+  brandPalette: 'violet',
   savedCustomColors: [
+    { id: 'c-lavender', name: 'بنفش مدرن (Obsidian)', hex: '#8c7bff' },
     { id: 'c-lime', name: 'لیمویی نئونی', hex: '#d9ff66' },
-    { id: 'c-lavender', name: 'بنفش مدرن', hex: '#8c7bff' },
     { id: 'c-royal', name: 'آبی رویال', hex: '#2563eb' },
   ],
 }
 
 function loadPersisted(): PersistedUISettings {
   try {
-    const raw = localStorage.getItem(UI_STORAGE_KEY) || localStorage.getItem('voicereach_ui_v2')
+    const raw = localStorage.getItem(UI_STORAGE_KEY)
     if (raw) {
       return { ...DEFAULT_PERSISTED, ...JSON.parse(raw) }
     }

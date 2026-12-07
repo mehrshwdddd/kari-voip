@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { motion } from 'framer-motion'
 import { Chip, Drawer, Switch, Tooltip } from '@heroui/react'
 import {
   Squares2X2Icon,
@@ -277,16 +278,16 @@ export const Sidebar: React.FC = () => {
         to={item.path}
         onClick={() => setMobileDrawerOpen(false)}
         className={cn(
-          'flex items-center gap-3 font-medium transition-all duration-150',
+          'flex items-center gap-3 font-medium transition-all duration-200 active:scale-95',
           compactView
-            ? 'mx-auto h-11 w-11 justify-center rounded-full'
+            ? 'mx-auto h-11 w-11 justify-center rounded-full hover:scale-108'
             : sidebarDensity === 'compact'
-              ? 'rounded-2xl px-3.5 py-2 text-xs'
-              : 'rounded-2xl px-3.5 py-2.5 text-[13px]',
+              ? 'rounded-2xl px-3.5 py-2 text-xs hover:-translate-x-0.5'
+              : 'rounded-2xl px-3.5 py-2.5 text-[13px] hover:-translate-x-0.5',
           isActive
             ? 'bg-[#D9FF66] text-[#141517] font-black shadow-[0_0_20px_rgba(217,255,102,0.28)]'
             : compactView
-              ? 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[#232528] dark:text-slate-300 dark:hover:bg-[#2D3035] dark:hover:text-white'
+              ? 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[#232528] dark:text-slate-300 dark:hover:bg-[#2D3035] dark:hover:text-[#D9FF66] dark:hover:ring-1 dark:hover:ring-[#D9FF66]/40'
               : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-[#232528] dark:hover:text-white'
         )}
       >
@@ -314,9 +315,14 @@ export const Sidebar: React.FC = () => {
 
     if (compactView) {
       return (
-        <Tooltip key={item.path}>
+        <Tooltip key={item.path} delay={120}>
           <Tooltip.Trigger>{linkContent}</Tooltip.Trigger>
-          <Tooltip.Content placement="left">{item.label}</Tooltip.Content>
+          <Tooltip.Content
+            placement="left"
+            className="rounded-full bg-[#1E2022] text-white border border-white/15 px-3 py-1.5 text-xs font-bold shadow-xl"
+          >
+            {item.label}
+          </Tooltip.Content>
         </Tooltip>
       )
     }
@@ -527,17 +533,34 @@ export const Sidebar: React.FC = () => {
 
   return (
     <>
-      {/* Desktop Sidebar */}
-      <aside
+      {/* Desktop Sidebar with Framer Motion Spring Width + Floating Edge Toggle */}
+      <motion.aside
+        initial={false}
+        animate={{ width: isCompact ? 76 : 256 }}
+        transition={{ type: 'spring', stiffness: 320, damping: 30 }}
         onMouseEnter={() => sidebarMode === 'hover' && setHovered(true)}
         onMouseLeave={() => sidebarMode === 'hover' && !settingsOpen && setHovered(false)}
-        className={cn(
-          'sticky top-0 z-40 hidden md:flex flex-col h-[100dvh] border-l border-slate-200/80 dark:border-slate-800 transition-all duration-200',
-          isCompact ? 'w-[72px]' : 'w-64'
-        )}
+        className="sticky top-0 z-40 hidden md:flex flex-col h-[100dvh] shrink-0 border-l border-slate-200/80 dark:border-white/[0.06] bg-white dark:bg-[#141517]"
       >
+        {/* Prominent Floating Expand/Collapse Edge Toggle */}
+        <motion.button
+          type="button"
+          whileHover={{ scale: 1.12 }}
+          whileTap={{ scale: 0.92 }}
+          onClick={() => setSidebarMode(isCompact ? 'expanded' : 'compact')}
+          aria-label={isCompact ? 'باز کردن سایدبار' : 'جمع کردن سایدبار'}
+          title={isCompact ? 'باز کردن سایدبار' : 'جمع کردن سایدبار'}
+          className="absolute top-[50px] -left-3.5 z-50 flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 dark:border-white/15 bg-white dark:bg-[#232528] text-slate-600 dark:text-slate-200 hover:bg-[#D9FF66] hover:text-[#141517] hover:border-[#D9FF66] shadow-lg transition-colors cursor-pointer"
+        >
+          {isCompact ? (
+            <ChevronLeftIcon className="h-3.5 w-3.5 stroke-[2.5]" />
+          ) : (
+            <ChevronRightIcon className="h-3.5 w-3.5 stroke-[2.5]" />
+          )}
+        </motion.button>
+
         {renderSidebarBody(isCompact, false)}
-      </aside>
+      </motion.aside>
 
       {/* Mobile Slide-Over Menu */}
       <Drawer.Backdrop
