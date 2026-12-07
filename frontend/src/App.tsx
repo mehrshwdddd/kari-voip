@@ -30,6 +30,7 @@ const DeveloperPage = lazy(() => import('./features/developer/pages/DeveloperPag
 const WorkflowsPage = lazy(() => import('./features/workflows/pages/WorkflowsPage').then((m) => ({ default: m.WorkflowsPage })))
 const TasksPage = lazy(() => import('./features/tasks/pages/TasksPage').then((m) => ({ default: m.TasksPage })))
 const NotificationsPage = lazy(() => import('./features/notifications/pages/NotificationsPage').then((m) => ({ default: m.NotificationsPage })))
+const ReceptionQueuePage = lazy(() => import('./features/reception/pages/ReceptionQueuePage').then((m) => ({ default: m.ReceptionQueuePage })))
 
 const PageLoader: React.FC = () => (
   <div className="flex min-h-[40vh] items-center justify-center text-sm text-slate-500 dark:text-slate-400" dir="rtl">
@@ -77,6 +78,7 @@ export function App() {
               <Route path="/campaigns" element={<CampaignsPage />} />
               <Route path="/campaigns/:id" element={<CampaignDetailPage />} />
               <Route path="/appointments" element={<AppointmentsPage />} />
+              <Route path="/reception-queue" element={<ReceptionQueuePage />} />
               <Route path="/invoices" element={<InvoicesPage />} />
               <Route path="/messaging" element={<MessagingPage />} />
               <Route path="/ai-receptionist" element={<AIReceptionistPage />} />

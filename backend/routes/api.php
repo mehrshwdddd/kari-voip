@@ -7,17 +7,22 @@ use App\Http\Controllers\Api\V1\BookingV4Controller;
 use App\Http\Controllers\Api\V1\BranchController;
 use App\Http\Controllers\Api\V1\CallController;
 use App\Http\Controllers\Api\V1\CampaignController;
+use App\Http\Controllers\Api\V1\ClinicalResourceController;
+use App\Http\Controllers\Api\V1\ClinicalVisitController;
 use App\Http\Controllers\Api\V1\CompanyController;
 use App\Http\Controllers\Api\V1\ContactController;
 use App\Http\Controllers\Api\V1\DeveloperController;
 use App\Http\Controllers\Api\V1\DncController;
+use App\Http\Controllers\Api\V1\FacilityProfileController;
 use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\IvrFlowController;
+use App\Http\Controllers\Api\V1\MedicalIntelligenceController;
 use App\Http\Controllers\Api\V1\MessagingController;
 use App\Http\Controllers\Api\V1\ModuleSettingsController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\NotificationV4Controller;
 use App\Http\Controllers\Api\V1\PortalController;
+use App\Http\Controllers\Api\V1\ReceptionQueueController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\RoleController;
 use App\Http\Controllers\Api\V1\SetupController;
@@ -141,6 +146,7 @@ Route::middleware(['auth:sanctum', 'throttle:api', 'audit'])->group(function () 
     Route::prefix('booking-v4')->group(function () {
         Route::get('slots', [BookingV4Controller::class, 'slots']);
         Route::post('holds', [BookingV4Controller::class, 'createHold']);
+        Route::post('confirm-hold', [ReceptionQueueController::class, 'confirmFromHold']);
         Route::get('waitlists', [BookingV4Controller::class, 'waitlists']);
         Route::post('waitlists', [BookingV4Controller::class, 'storeWaitlist']);
         Route::put('waitlists/{waitlist}', [BookingV4Controller::class, 'updateWaitlist']);
@@ -148,6 +154,35 @@ Route::middleware(['auth:sanctum', 'throttle:api', 'audit'])->group(function () 
         Route::post('categories', [BookingV4Controller::class, 'storeCategory']);
         Route::get('packages', [BookingV4Controller::class, 'packages']);
         Route::post('packages', [BookingV4Controller::class, 'storePackage']);
+    });
+
+    // VoiceReach Medical OS: Facility Profiles, Light EMR, Clinical Resources, Live Reception Queue & 8 KPIs
+    Route::get('facility/profile', [FacilityProfileController::class, 'show']);
+    Route::put('facility/profile', [FacilityProfileController::class, 'update']);
+
+    Route::prefix('patients/{contact}')->group(function () {
+        Route::get('clinical-visits', [ClinicalVisitController::class, 'index']);
+        Route::post('clinical-visits', [ClinicalVisitController::class, 'store']);
+        Route::get('access-logs', [ClinicalVisitController::class, 'accessLogs']);
+    });
+    Route::put('clinical-visits/{clinicalVisit}', [ClinicalVisitController::class, 'update']);
+
+    Route::prefix('clinical-resources')->group(function () {
+        Route::get('/', [ClinicalResourceController::class, 'index']);
+        Route::post('/', [ClinicalResourceController::class, 'store']);
+        Route::put('{clinicalResource}/status', [ClinicalResourceController::class, 'updateStatus']);
+        Route::delete('{clinicalResource}', [ClinicalResourceController::class, 'destroy']);
+    });
+
+    Route::prefix('reception-queue')->group(function () {
+        Route::get('/', [ReceptionQueueController::class, 'index']);
+        Route::post('{appointment}/transition', [ReceptionQueueController::class, 'transition']);
+    });
+
+    Route::prefix('medical')->group(function () {
+        Route::get('kpis', [MedicalIntelligenceController::class, 'kpis']);
+        Route::post('ai/safety-check', [MedicalIntelligenceController::class, 'aiSafetyCheck']);
+        Route::post('messengers/send', [MedicalIntelligenceController::class, 'sendDomesticMessenger']);
     });
     Route::post('appointments/{appointment}/check-in', [BookingV4Controller::class, 'checkIn']);
     Route::post('appointments/{appointment}/check-out', [BookingV4Controller::class, 'checkOut']);

@@ -19,6 +19,7 @@ final class Contact extends Model
 
     protected $fillable = [
         'branch_id',
+        'patient_code',
         'first_name',
         'last_name',
         'national_id',
@@ -29,6 +30,8 @@ final class Contact extends Model
         'birth_date',
         'avatar',
         'status',
+        'no_show_count',
+        'booking_restricted_until',
         'source',
         'assigned_user_id',
         'tags',

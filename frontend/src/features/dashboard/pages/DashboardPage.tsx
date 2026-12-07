@@ -16,6 +16,7 @@ import { apiClient } from '../../../lib/api/client'
 import { toPersianDigits } from '../../../lib/numerals'
 import { fa } from '../../../i18n/fa'
 import { ExecutiveJalaliCalendar } from '../components/ExecutiveJalaliCalendar'
+import { MedicalKpisGrid } from '../../../components/dashboard/MedicalKpisGrid'
 
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate()
@@ -67,6 +68,9 @@ export const DashboardPage: React.FC = () => {
           </Button>
         </div>
       </div>
+
+      {/* Medical OS: 8 Playbook Manager KPIs */}
+      <MedicalKpisGrid />
 
       {/* Metrics Row (Compact 2-Column on Mobile, 4-Column on Desktop) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">

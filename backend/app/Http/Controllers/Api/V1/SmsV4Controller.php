@@ -8,6 +8,7 @@ use App\Models\MessageTemplate;
 use App\Models\SmsProvider;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 
 final class SmsV4Controller extends Controller
 {
@@ -15,11 +16,66 @@ final class SmsV4Controller extends Controller
     {
         $provider = SmsProvider::where('is_active', true)->orderBy('priority')->first();
 
+        if (! $provider) {
+            return response()->json([
+                'status' => 'not_configured',
+                'provider' => null,
+                'sender_number' => null,
+                'balance_rial' => null,
+                'remaining_sms_estimate' => null,
+                'message' => 'هنوز هیچ درگاه پیامکی فعال پیکربندی نشده است.',
+                'checked_at' => now()->toIso8601String(),
+            ]);
+        }
+
+        $cacheKey = "sms_balance_provider_{$provider->id}";
+        $result = cache()->remember($cacheKey, now()->addMinutes(5), function () use ($provider): array {
+            $creds = is_array($provider->credentials) ? $provider->credentials : [];
+            $apiKey = $creds['api_key'] ?? null;
+
+            if (! $apiKey) {
+                return [
+                    'status' => 'credentials_missing',
+                    'balance_rial' => null,
+                    'remaining_sms_estimate' => null,
+                ];
+            }
+
+            try {
+                if (strtolower($provider->adapter_class) === 'kavenegar') {
+                    $resp = Http::timeout(4)
+                        ->get("https://api.kavenegar.com/v1/{$apiKey}/account/info.json");
+                    if ($resp->successful()) {
+                        $credit = (int) data_get($resp->json(), 'entries.remaincredit', 0);
+
+                        return [
+                            'status' => 'connected',
+                            'balance_rial' => $credit,
+                            'remaining_sms_estimate' => intdiv(max(0, $credit), 3000),
+                        ];
+                    }
+                }
+            } catch (\Throwable) {
+                return [
+                    'status' => 'offline',
+                    'balance_rial' => null,
+                    'remaining_sms_estimate' => null,
+                ];
+            }
+
+            return [
+                'status' => 'configured',
+                'balance_rial' => null,
+                'remaining_sms_estimate' => null,
+            ];
+        });
+
         return response()->json([
-            'provider' => $provider?->name ?? 'Kavenegar (حالت پیش‌فرض)',
-            'sender_number' => $provider?->sender_number ?? '2000500666',
-            'balance_rial' => 14500000,
-            'remaining_sms_estimate' => 4850,
+            'status' => $result['status'],
+            'provider' => $provider->name,
+            'sender_number' => $provider->sender_number,
+            'balance_rial' => $result['balance_rial'],
+            'remaining_sms_estimate' => $result['remaining_sms_estimate'],
             'checked_at' => now()->toIso8601String(),
         ]);
     }

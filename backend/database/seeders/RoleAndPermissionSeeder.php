@@ -118,5 +118,33 @@ final class RoleAndPermissionSeeder extends Seeder
             'settings.manage',
             'reports.view',
         ]);
+
+        // 9. Doctor / Specialist (Clinical EMR Access)
+        $doctorRole = Role::findOrCreate('doctor', 'sanctum');
+        $doctorRole->syncPermissions([
+            'contacts.view',
+            'contacts.view.assigned',
+            'contacts.phone.unmask',
+            'appointments.view',
+            'appointments.view.assigned',
+            'emr.view',
+            'emr.manage',
+            'tasks.view',
+            'tasks.manage',
+            'notifications.view',
+        ]);
+
+        // 10. Nurse / Clinical Assistant
+        $nurseRole = Role::findOrCreate('nurse', 'sanctum');
+        $nurseRole->syncPermissions([
+            'contacts.view',
+            'contacts.view.branch',
+            'appointments.view',
+            'reception.queue.manage',
+            'emr.view',
+            'tasks.view',
+            'tasks.manage',
+            'notifications.view',
+        ]);
     }
 }

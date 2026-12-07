@@ -8,9 +8,12 @@ use App\Events\CallStarted;
 use App\Jobs\MissedCallRecoveryJob;
 use App\Jobs\PostCallAiQaJob;
 use App\Models\Appointment;
+use App\Models\Call;
 use App\Models\Contact;
 use App\Models\DoNotCall;
+use App\Models\MessageLog;
 use App\Models\Payment;
+use App\Models\Task;
 use App\Services\AI\Adapters\OpenAICompatibleAdapter;
 use App\Services\AI\Contracts\AIAdapterInterface;
 use App\Services\AI\IntentDetector;
@@ -164,6 +167,44 @@ class AppServiceProvider extends ServiceProvider
                     'contact_id' => $appointment->contact_id,
                     'amount' => (float) $appointment->total_amount,
                     'service_name' => $appointment->service?->name ?? 'نوبت',
+                ]);
+            }
+
+            // Medical OS: Track repeated no-shows & auto-cancel scheduled reminders on cancellation
+            if ($appointment->wasChanged('status') && $appointment->status === 'no_show' && $appointment->contact_id) {
+                $contact = Contact::find($appointment->contact_id);
+                if ($contact) {
+                    $newCount = ((int) $contact->no_show_count) + 1;
+                    $contact->update([
+                        'no_show_count' => $newCount,
+                        'booking_restricted_until' => $newCount >= 3 ? now()->addDays(14) : $contact->booking_restricted_until,
+                    ]);
+                }
+            }
+
+            if ($appointment->wasChanged('status') && $appointment->status === 'cancelled') {
+                MessageLog::where('reference_type', 'appointment')
+                    ->where('reference_id', $appointment->id)
+                    ->where('status', 'scheduled')
+                    ->update(['status' => 'cancelled']);
+            }
+        });
+
+        // Medical OS: Auto-create high-priority follow-up Task on every Missed Inbound Call
+        Call::saved(function (Call $call): void {
+            $statusVal = $call->status instanceof \BackedEnum ? (string) $call->status->value : (string) $call->status;
+            if ($statusVal === 'missed' && ! Task::where('call_id', $call->id)->exists()) {
+                Task::create([
+                    'branch_id' => $call->branch_id,
+                    'title' => "پیگیری تماس از دست رفته: {$call->caller_number}",
+                    'task_type' => 'follow_up',
+                    'description' => 'تماس ورودی بی‌پاسخ ماند؛ لطفاً جهت ثبت نوبت یا پاسخگویی با بیمار تماس بگیرید.',
+                    'status' => 'todo',
+                    'priority' => 'high',
+                    'due_at' => now()->addHours(2),
+                    'assigned_to' => $call->user_id,
+                    'contact_id' => $call->contact_id,
+                    'call_id' => $call->id,
                 ]);
             }
         });

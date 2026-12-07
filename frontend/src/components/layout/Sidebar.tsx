@@ -142,6 +142,14 @@ export const Sidebar: React.FC = () => {
       group: 'main',
     },
     {
+      label: 'صف پذیرش و منابع',
+      path: '/reception-queue',
+      icon: <BuildingOffice2Icon className="h-5 w-5" />,
+      activeIcon: <BuildingOffice2Solid className="h-5 w-5" />,
+      badge: 'کلینیک',
+      group: 'main',
+    },
+    {
       label: fa.nav.invoices,
       path: '/invoices',
       icon: <DocumentTextIcon className="h-5 w-5" />,

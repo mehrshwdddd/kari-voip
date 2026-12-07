@@ -13,6 +13,8 @@ final class CompanyProfile extends Model
 
     protected $fillable = [
         'name',
+        'facility_profile',
+        'enabled_medical_modules',
         'logo',
         'phone',
         'address',
@@ -31,6 +33,7 @@ final class CompanyProfile extends Model
         return [
             'working_hours' => 'array',
             'settings' => 'array',
+            'enabled_medical_modules' => 'array',
             'invoice_counter' => 'integer',
         ];
     }

@@ -63,9 +63,19 @@ final class PermissionCatalogService
                     'appointments.view.own' => 'مشاهده نوبت‌های ثبت‌شده توسط خود',
                     'appointments.manage' => 'ثبت، ویرایش و مدیریت نوبت‌ها',
                     'appointments.waitlist.manage' => 'مدیریت لیست انتظار (Waitlist)',
+                    'reception.queue.manage' => 'مدیریت صف پذیرش زنده کلینیک',
+                    'resources.manage' => 'مدیریت منابع درمانی (اتاق، دستگاه، تخت و اتاق عمل)',
                     'services.manage' => 'مدیریت کاتالوگ خدمات، پکیج‌ها و شیفت‌ها',
                     'appointments.settings.view' => 'مشاهده تنظیمات نوبت‌دهی',
                     'appointments.settings.manage' => 'ویرایش تنظیمات نوبت‌دهی',
+                ],
+            ],
+            'emr' => [
+                'title' => 'پرونده بالینی و ویزیت (Light EMR)',
+                'supports_scope' => true,
+                'items' => [
+                    'emr.view' => 'مشاهده پرونده بالینی بیماران (اختصاصی کادر درمان)',
+                    'emr.manage' => 'ثبت و ویرایش شرح حال، معاینه و طرح درمان',
                 ],
             ],
             'invoices' => [

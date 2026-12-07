@@ -192,19 +192,22 @@ final class BookingV4Controller extends Controller
         ]);
 
         $pkg = DB::transaction(function () use ($validated, $request): ServicePackage {
-            $subtotal = 0.0;
+            // Exact integer-rial arithmetic (zero float drift)
+            $subtotalMinor = 0;
             foreach ($validated['items'] as $item) {
-                $subtotal += ((float) $item['unit_price']) * ((int) $item['quantity']);
+                $unitMinor = (int) round((string) $item['unit_price']);
+                $subtotalMinor += $unitMinor * ((int) $item['quantity']);
             }
-            $disc = (float) ($validated['discount_percent'] ?? 0);
-            $total = max(0, $subtotal * (1 - $disc / 100));
+            $discBasisPoints = (int) round(((float) ($validated['discount_percent'] ?? 0)) * 100);
+            $discountMinor = intdiv($subtotalMinor * $discBasisPoints, 10000);
+            $totalMinor = max(0, $subtotalMinor - $discountMinor);
 
             $package = ServicePackage::create([
                 'branch_id' => $request->user()->branch_id,
                 'name' => $validated['name'],
                 'description' => $validated['description'] ?? null,
-                'discount_percent' => $disc,
-                'total_price' => $total,
+                'discount_percent' => number_format($discBasisPoints / 100, 2, '.', ''),
+                'total_price' => number_format($totalMinor, 2, '.', ''),
             ]);
 
             foreach ($validated['items'] as $item) {
@@ -212,7 +215,7 @@ final class BookingV4Controller extends Controller
                     'package_id' => $package->id,
                     'service_id' => $item['service_id'],
                     'quantity' => $item['quantity'],
-                    'unit_price' => $item['unit_price'],
+                    'unit_price' => number_format((int) round((string) $item['unit_price']), 2, '.', ''),
                 ]);
             }
 
@@ -258,27 +261,29 @@ final class BookingV4Controller extends Controller
             'interval_days' => ['nullable', 'integer', 'min:7', 'max:90'],
         ]);
 
-        $remaining = (float) ($invoice->remaining_amount > 0 ? $invoice->remaining_amount : $invoice->total_amount);
-        if ($remaining <= 0) {
+        // Exact integer-rial arithmetic (zero float drift)
+        $remainingRaw = $invoice->remaining_amount > 0 ? $invoice->remaining_amount : $invoice->total_amount;
+        $remainingMinor = (int) round((string) $remainingRaw);
+        if ($remainingMinor <= 0) {
             return response()->json(['message' => 'مبلغ مانده برای تقسیط وجود ندارد.'], 422);
         }
 
         $count = (int) $validated['count'];
         $interval = (int) ($validated['interval_days'] ?? 30);
-        $baseAmount = floor($remaining / $count);
-        $remainder = $remaining - ($baseAmount * $count);
+        $baseMinor = intdiv($remainingMinor, $count);
+        $remainderMinor = $remainingMinor - ($baseMinor * $count);
 
-        $created = DB::transaction(function () use ($invoice, $count, $interval, $baseAmount, $remainder, $validated): array {
+        $created = DB::transaction(function () use ($invoice, $count, $interval, $baseMinor, $remainderMinor, $validated): array {
             InvoiceInstallment::where('invoice_id', $invoice->id)->where('status', 'pending')->delete();
 
             $rows = [];
             $due = Carbon::parse($validated['first_due_date']);
             for ($i = 1; $i <= $count; $i++) {
-                $amount = $i === $count ? ($baseAmount + $remainder) : $baseAmount;
+                $amountMinor = $i === $count ? ($baseMinor + $remainderMinor) : $baseMinor;
                 $rows[] = InvoiceInstallment::create([
                     'invoice_id' => $invoice->id,
                     'installment_number' => $i,
-                    'amount' => $amount,
+                    'amount' => number_format($amountMinor, 2, '.', ''),
                     'due_date' => $due->toDateString(),
                     'status' => 'pending',
                 ]);

@@ -10,6 +10,7 @@ import { VoipWizardModal } from '../components/VoipWizardModal'
 import { LiquidTabBar } from '../../../components/uiarc/LiquidTabBar'
 import { StatusBuilderStudio } from '../../../components/settings/StatusBuilderStudio'
 import { TreasuryAndCommercialStudio } from '../../../components/settings/TreasuryAndCommercialStudio'
+import { FacilityProfileStudio } from '../../../components/settings/FacilityProfileStudio'
 import { fa } from '../../../i18n/fa'
 import type { Company, VoipIntegration } from '../../../types'
 
@@ -23,7 +24,7 @@ export const SettingsPage: React.FC = () => {
   const [invoicePrefix, setInvoicePrefix] = useState('VR-')
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const [voipWizardOpen, setVoipWizardOpen] = useState(false)
-  const [activeTab, setActiveTab] = useState<'general' | 'statuses' | 'treasury'>('general')
+  const [activeTab, setActiveTab] = useState<'general' | 'facility' | 'statuses' | 'treasury'>('general')
 
   const { data, isLoading } = useQuery<{ company: Company }>({
     queryKey: ['company-profile'],
@@ -99,14 +100,16 @@ export const SettingsPage: React.FC = () => {
       <LiquidTabBar
         layoutId="enterprise-settings-tabs"
         activeId={activeTab}
-        onChange={(id) => setActiveTab(id as 'general' | 'statuses' | 'treasury')}
+        onChange={(id) => setActiveTab(id as 'general' | 'facility' | 'statuses' | 'treasury')}
         items={[
           { id: 'general', label: 'تنظیمات شرکت و VoIP' },
+          { id: 'facility', label: 'پروفایل مرکز درمانی' },
           { id: 'statuses', label: 'وضعیت‌ساز پویا (StatusBuilder)' },
           { id: 'treasury', label: 'خزانه، کارتخوان و شماره‌گذاری' },
         ]}
       />
 
+      {activeTab === 'facility' && <FacilityProfileStudio />}
       {activeTab === 'statuses' && <StatusBuilderStudio />}
       {activeTab === 'treasury' && <TreasuryAndCommercialStudio />}
 
