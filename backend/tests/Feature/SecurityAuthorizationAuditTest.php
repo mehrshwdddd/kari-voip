@@ -114,6 +114,28 @@ final class SecurityAuthorizationAuditTest extends TestCase
             'last_name' => 'محمدی',
             'phone_primary' => '09121110000',
         ]);
+        $contactSameBranch = Contact::create([
+            'branch_id' => $branchA->id,
+            'first_name' => 'رضا',
+            'last_name' => 'احمدی',
+            'phone_primary' => '09121110000',
+        ]);
+        $contactNoBranch = Contact::create([
+            'branch_id' => null,
+            'first_name' => 'نرگس',
+            'last_name' => 'قاسمی',
+            'phone_primary' => '09121110000',
+        ]);
+
+        // Duplicate suggestions must stay inside the user's visible branches.
+        $duplicateResponse = $this->actingAs($managerA, 'sanctum')
+            ->getJson("/api/v1/contacts/{$contactA->id}/duplicates")
+            ->assertOk()
+            ->json('duplicates');
+        $duplicateIds = array_map(static fn (array $item): int => (int) $item['id'], $duplicateResponse);
+        $this->assertContains($contactSameBranch->id, $duplicateIds);
+        $this->assertContains($contactNoBranch->id, $duplicateIds);
+        $this->assertNotContains($contactB->id, $duplicateIds);
 
         $this->actingAs($managerA, 'sanctum')->getJson("/api/v1/contacts/{$contactB->id}")->assertForbidden();
         $this->actingAs($managerA, 'sanctum')->putJson("/api/v1/contacts/{$contactB->id}", [

@@ -181,12 +181,19 @@ final class ContactController extends Controller
         ]);
     }
 
-    public function duplicates(Contact $contact): JsonResponse
+    public function duplicates(Request $request, Contact $contact): JsonResponse
     {
         $this->authorize('view', $contact);
 
+        $user = $request->user();
+
         $duplicates = Contact::query()
             ->where('id', '!=', $contact->id)
+            ->when($user?->branch_id, function ($query) use ($user): void {
+                $query->where(function ($branchQuery) use ($user): void {
+                    $branchQuery->where('branch_id', $user->branch_id)->orWhereNull('branch_id');
+                });
+            })
             ->where(function ($query) use ($contact): void {
                 $query->where('phone_primary', $contact->phone_primary);
                 if ($contact->email) {
