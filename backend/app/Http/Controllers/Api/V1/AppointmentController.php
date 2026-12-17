@@ -9,6 +9,7 @@ use App\Models\Staff;
 use App\Models\StaffSchedule;
 use App\Services\Appointments\ReminderScheduler;
 use App\Services\Billing\Money;
+use App\Services\Booking\AppointmentCancellationService;
 use App\Services\Booking\BookingEngineV4Service;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -19,7 +20,8 @@ final class AppointmentController extends Controller
 {
     public function __construct(
         private readonly BookingEngineV4Service $bookingEngine,
-        private readonly ReminderScheduler $reminderScheduler
+        private readonly ReminderScheduler $reminderScheduler,
+        private readonly AppointmentCancellationService $cancellationService
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -209,6 +211,16 @@ final class AppointmentController extends Controller
             $validated['status'] = $validated['status'] ?? 'rescheduled';
         }
 
+        if (($validated['status'] ?? null) === 'cancelled') {
+            $this->cancellationService->cancel($appointment, $validated['notes'] ?? null);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'نوبت لغو شد و لیست انتظار اطلاع‌رسانی گردید.',
+                'appointment' => $appointment->fresh()->load(['contact', 'service', 'staff']),
+            ]);
+        }
+
         $appointment->update($validated);
 
         return response()->json([
@@ -222,15 +234,11 @@ final class AppointmentController extends Controller
     {
         $this->authorize('delete', $appointment);
 
-        $appointment->update([
-            'status' => 'cancelled',
-            'cancelled_at' => now(),
-        ]);
-        $appointment->delete();
+        $this->cancellationService->cancel($appointment, null, true);
 
         return response()->json([
             'success' => true,
-            'message' => 'نوبت لغو و حذف شد.',
+            'message' => 'نوبت لغو شد و لیست انتظار اطلاع‌رسانی گردید.',
         ]);
     }
 
