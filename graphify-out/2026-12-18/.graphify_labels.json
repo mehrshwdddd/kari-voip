@@ -1,13 +1,11 @@
 {
   "1": "Appointments & Audit Models",
   "7": "Billing & Invoice Controller",
-  "8": "Docker Compose & Infrastructure",
   "15": "Developer API & Webhook System",
   "19": "Commercial Database Migrations",
   "22": "AI Receptionist & SMS Adapters",
   "23": "Backend Build & Tooling",
   "24": "TypeScript Compiler Config",
-  "28": "CampaignController Module",
   "32": "tsconfig.node.json Module",
   "34": "AppServiceProvider Module",
   "35": "CampaignOutcomeEnum Module",
