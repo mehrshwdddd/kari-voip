@@ -36,8 +36,7 @@ final class PortalController extends Controller
 
         $phone = $validated['phone'];
         $contact = Contact::query()
-            ->where('phone_primary', $phone)
-            ->orWhere('phone_secondary', $phone)
+            ->wherePhone($phone)
             ->first();
 
         if (! $contact) {

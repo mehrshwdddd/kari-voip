@@ -9,6 +9,7 @@ use App\Models\Invoice;
 use App\Models\InvoiceInstallment;
 use App\Models\ServiceCategory;
 use App\Models\ServicePackage;
+use App\Services\Billing\InvoiceService;
 use App\Services\Booking\BookingEngineV4Service;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -19,7 +20,8 @@ use RuntimeException;
 final class BookingV4Controller extends Controller
 {
     public function __construct(
-        private readonly BookingEngineV4Service $engine
+        private readonly BookingEngineV4Service $engine,
+        private readonly InvoiceService $invoiceService
     ) {}
 
     public function slots(Request $request): JsonResponse
@@ -282,19 +284,11 @@ final class BookingV4Controller extends Controller
             return response()->json(['message' => 'این سند از قبل فاکتور رسمی است.'], 422);
         }
 
-        $officialNumber = 'INV-'.now()->format('Ymd').'-'.str_pad((string) $invoice->id, 4, '0', STR_PAD_LEFT);
-
-        $invoice->update([
-            'proforma_number' => $invoice->proforma_number ?: $invoice->invoice_number,
-            'invoice_number' => $officialNumber,
-            'is_proforma' => false,
-            'converted_at' => now(),
-            'status' => $invoice->status === 'draft' ? 'sent' : $invoice->status,
-        ]);
+        $converted = $this->invoiceService->convertProformaToOfficial($invoice, $request->user()?->id);
 
         return response()->json([
-            'message' => "پیش‌فاکتور با موفقیت به فاکتور رسمی شماره {$officialNumber} تبدیل شد.",
-            'data' => $invoice->fresh(),
+            'message' => "پیش‌فاکتور با موفقیت به فاکتور رسمی شماره {$converted->invoice_number} تبدیل شد.",
+            'data' => $converted,
         ]);
     }
 

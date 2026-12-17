@@ -16,11 +16,13 @@ use App\Models\IvrSession;
 use App\Models\Service;
 use App\Models\Staff;
 use App\Services\AI\Contracts\AIAdapterInterface;
-use App\Services\Appointments\AvailabilityEngine;
+use App\Services\Booking\BookingEngineV4Service;
 use App\Services\Campaign\DNCChecker;
+use App\Services\Medical\ClinicalSafetyGuardService;
 use App\Services\Messaging\SmsManager;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 final class IVRFlowEngine
@@ -28,8 +30,9 @@ final class IVRFlowEngine
     public function __construct(
         private readonly AIAdapterInterface $aiAdapter,
         private readonly IntentDetector $intentDetector,
-        private readonly AvailabilityEngine $availabilityEngine,
+        private readonly BookingEngineV4Service $bookingEngine,
         private readonly SmsManager $smsManager,
+        private readonly ClinicalSafetyGuardService $clinicalSafetyGuard,
         private readonly VoiceGuardrailService $guardrail = new VoiceGuardrailService
     ) {}
 
@@ -86,6 +89,10 @@ final class IVRFlowEngine
             ];
         }
 
+        // 0.5 Mandatory Clinical Safety Guard: no diagnosis/prescription, immediate human handoff.
+        $safetyCheck = $this->clinicalSafetyGuard->evaluate($utterance);
+        $blockedBySafety = ! $safetyCheck['safe_for_ai'];
+
         // Load multi-turn conversational memory from Cache/Redis (15-minute TTL)
         $memoryCacheKey = "ivr_memory:{$sessionKey}";
         /** @var array<string, mixed> $memory */
@@ -112,25 +119,44 @@ final class IVRFlowEngine
         );
 
         // 2. Detect Intent & Entities from Persian Speech / DTMF and merge with multi-turn memory
-        $detected = $this->intentDetector->detect($utterance, $dtmf);
-        $aiResult = $this->aiAdapter->detectIntentAndEntities($utterance, [
-            'dtmf' => $dtmf,
-            'memory' => $memory,
-        ]);
-        $intent = $detected['intent'];
-        $entities = array_merge($memory['entities'] ?? [], array_filter($detected['entities'], fn ($v) => $v !== null && $v !== ''));
-
-        // Multi-turn follow-up resolution: if caller provides a new time/date after an appointment turn, carry forward booking intent
-        if (
-            in_array($intent, ['general_greeting', 'general_inquiry', 'unknown'], true)
-            && ($memory['last_intent'] ?? null) === 'book_appointment'
-            && (! empty($detected['entities']['time_hint']) || ! empty($detected['entities']['date_hint']))
-        ) {
-            $intent = 'book_appointment';
-        }
-
-        $replyText = $aiResult['reply'];
         $actionsTaken = [];
+        $otpRequired = false;
+
+        if ($blockedBySafety) {
+            $intent = match ($safetyCheck['action']) {
+                'handoff_emergency' => 'emergency_handoff',
+                'block_clinical_advice' => 'clinical_advice_blocked',
+                default => 'human_transfer',
+            };
+            $label = match ($intent) {
+                'emergency_handoff' => 'ارجاع فوری اورژانس به اپراتور انسانی',
+                'clinical_advice_blocked' => 'مسدودسازی توصیه پزشکی توسط سپر ایمنی',
+                default => 'ارجاع به اپراتور انسانی',
+            };
+            $detected = ['intent' => $intent, 'label' => $label, 'confidence' => 1.0, 'entities' => []];
+            $entities = [];
+            $replyText = (string) $safetyCheck['safe_persian_reply'];
+            $actionsTaken[] = "سپر ایمنی بالینی ({$safetyCheck['category']}) — تماس به اپراتور انسانی ارجاع شد";
+        } else {
+            $detected = $this->intentDetector->detect($utterance, $dtmf);
+            $aiResult = $this->aiAdapter->detectIntentAndEntities($utterance, [
+                'dtmf' => $dtmf,
+                'memory' => $memory,
+            ]);
+            $intent = $detected['intent'];
+            $entities = array_merge($memory['entities'] ?? [], array_filter($detected['entities'], fn ($v) => $v !== null && $v !== ''));
+
+            // Multi-turn follow-up resolution: if caller provides a new time/date after an appointment turn, carry forward booking intent
+            if (
+                in_array($intent, ['general_greeting', 'general_inquiry', 'unknown'], true)
+                && ($memory['last_intent'] ?? null) === 'book_appointment'
+                && (! empty($detected['entities']['time_hint']) || ! empty($detected['entities']['date_hint']))
+            ) {
+                $intent = 'book_appointment';
+            }
+
+            $replyText = $aiResult['reply'];
+        }
 
         // Update Contact name if caller introduced themselves in Persian
         if (! empty($entities['customer_name'])) {
@@ -150,7 +176,7 @@ final class IVRFlowEngine
             'callee_number' => '02188889999',
             'direction' => CallDirectionEnum::INBOUND,
             'type' => CallTypeEnum::IVR,
-            'status' => $intent === 'human_transfer' ? CallStatusEnum::TRANSFERRED : CallStatusEnum::ENDED,
+            'status' => in_array($intent, ['human_transfer', 'emergency_handoff'], true) ? CallStatusEnum::TRANSFERRED : CallStatusEnum::ENDED,
             'voip_provider' => 'ai_ivr',
             'voip_call_id' => 'ivr_'.uniqid(),
             'started_at' => now(),
@@ -159,12 +185,14 @@ final class IVRFlowEngine
             'duration_seconds' => 22,
             'disposition' => "منشی هوشمند: {$detected['label']}",
             'disposition_note' => $utterance !== '' ? "گفتار مشتری: {$utterance}" : "ورودی کلید: {$dtmf}",
-            'transfer_to' => $intent === 'human_transfer' ? '101' : null,
-            'transferred_at' => $intent === 'human_transfer' ? now() : null,
+            'transfer_to' => in_array($intent, ['human_transfer', 'emergency_handoff'], true) ? '101' : null,
+            'transferred_at' => in_array($intent, ['human_transfer', 'emergency_handoff'], true) ? now() : null,
         ]);
 
         // 4. Execute Autonomous AI Receptionist Actions
-        if ($intent === 'book_appointment') {
+        if ($blockedBySafety) {
+            // Clinical safety guard already prepared the safe reply; no autonomous action is allowed.
+        } elseif ($intent === 'book_appointment') {
             $service = Service::where('is_active', true)->first() ?? Service::create([
                 'name' => 'مشاوره و ویزیت تخصصی',
                 'duration_minutes' => 30,
@@ -188,21 +216,25 @@ final class IVRFlowEngine
                 : '10:00';
 
             $startsAt = Carbon::parse("{$targetDate} {$targetTime}", 'Asia/Tehran');
-            $lockKey = "appointment_slot:{$staff->id}:{$startsAt->format('Y-m-d_H:i')}";
-            $appointment = Cache::lock($lockKey, 10)->block(5, function () use ($staff, $service, $startsAt, $contact, $call, $memory) {
-                $slotCheck = $this->availabilityEngine->checkSlot($staff, $service, $startsAt);
+            $existingAppointmentId = ! empty($memory['last_appointment_id']) ? (int) $memory['last_appointment_id'] : null;
 
+            $appointment = DB::transaction(function () use ($staff, $service, $startsAt, $contact, $call, $memory, $existingAppointmentId) {
+                // Same real DB row lock used by AppointmentController and SlotHold.
+                Staff::whereKey($staff->id)->lockForUpdate()->first();
+
+                $slotCheck = $this->bookingEngine->checkSlot($staff, $service, $startsAt, $existingAppointmentId);
                 if (! $slotCheck['available']) {
-                    $startsAt = $startsAt->copy()->addHours(2);
+                    return null;
                 }
 
                 // Multi-turn reschedule: if caller already booked an appointment in this same session, update its time
-                if (! empty($memory['last_appointment_id'])) {
-                    $existing = Appointment::find($memory['last_appointment_id']);
+                if ($existingAppointmentId) {
+                    $existing = Appointment::find($existingAppointmentId);
                     if ($existing && $existing->contact_id === $contact->id) {
                         $existing->update([
                             'starts_at' => $startsAt,
                             'ends_at' => $startsAt->copy()->addMinutes($service->duration_minutes),
+                            'status' => 'rescheduled',
                             'notes' => 'تغییر ساعت نوبت توسط منشی هوشمند (مکالمه چندنوبتی)',
                         ]);
 
@@ -227,18 +259,23 @@ final class IVRFlowEngine
                 ]);
             });
 
-            $memory['last_appointment_id'] = $appointment->id;
-            $bookedTime = $appointment->starts_at->format('H:i');
+            if (! $appointment) {
+                $replyText = 'متاسفانه زمان انتخابی قابل رزرو نیست. لطفاً ساعت یا تاریخ دیگری اعلام کنید.';
+                $actionsTaken[] = 'عدم رزرو نوبت به دلیل تکمیل ظرفیت یا تداخل زمانی';
+            } else {
+                $memory['last_appointment_id'] = $appointment->id;
+                $bookedTime = $appointment->starts_at->format('H:i');
 
-            $smsBody = "{$contact->full_name} عزیز، نوبت «{$service->name}» شما توسط منشی هوشمند برای ساعت {$bookedTime} ثبت شد. کد نوبت: {$appointment->booking_number}";
-            $this->smsManager->sendSms($callerNumber, $smsBody, $contact->id, null, [
-                'reference_type' => 'appointment',
-                'reference_id' => $appointment->id,
-            ]);
+                $smsBody = "{$contact->full_name} عزیز، نوبت «{$service->name}» شما توسط منشی هوشمند برای ساعت {$bookedTime} ثبت شد. کد نوبت: {$appointment->booking_number}";
+                $this->smsManager->sendSms($callerNumber, $smsBody, $contact->id, null, [
+                    'reference_type' => 'appointment',
+                    'reference_id' => $appointment->id,
+                ]);
 
-            $replyText = "نوبت «{$service->name}» با {$staff->name} برای ساعت {$bookedTime} با کد {$appointment->booking_number} ثبت و پیامک تایید برایتان ارسال شد.";
-            $actionsTaken[] = "رزرو خودکار نوبت شماره {$appointment->booking_number}";
-            $actionsTaken[] = "ارسال پیامک تایید رزرو به {$callerNumber}";
+                $replyText = "نوبت «{$service->name}» با {$staff->name} برای ساعت {$bookedTime} با کد {$appointment->booking_number} ثبت و پیامک تایید برایتان ارسال شد.";
+                $actionsTaken[] = "رزرو خودکار نوبت شماره {$appointment->booking_number}";
+                $actionsTaken[] = "ارسال پیامک تایید رزرو به {$callerNumber}";
+            }
         } elseif ($intent === 'support_ticket') {
             $contact->notesList()->create([
                 'user_id' => 1,
@@ -258,15 +295,50 @@ final class IVRFlowEngine
         } elseif ($intent === 'human_transfer') {
             $actionsTaken[] = 'انتقال زنده تماس به صف منشی انسانی (داخلی ۱۰۱)';
         } elseif ($intent === 'billing_inquiry') {
-            $expectedPin = substr($callerNumber, -4);
-            if ($requireVerification && $verifiedPin !== $expectedPin) {
-                $replyText = 'برای اعلام جزئیات مالی و مانده حساب، لطفاً ۴ رقم آخر شماره موبایل خود را با کیبورد تلفن وارد نمایید.';
-                $actionsTaken[] = 'درخواست احراز هویت دو مرحله‌ای پیش از اعلام اطلاعات مالی (OWASP ASI03)';
+            // Real one-time-code verification before disclosing any financial data (OWASP ASI03).
+            $otpCacheKey = "ivr_finance_otp:{$sessionKey}:{$callerNumber}";
+            $otpRecord = Cache::get($otpCacheKey);
+
+            if ($verifiedPin !== null && $verifiedPin !== '' && is_array($otpRecord)) {
+                $attempts = (int) ($otpRecord['attempts'] ?? 0) + 1;
+                if ($attempts > 5) {
+                    Cache::forget($otpCacheKey);
+                    $replyText = 'تعداد تلاش‌های ناموفق زیاد بود. لطفاً دوباره درخواست کد تایید کنید.';
+                    $actionsTaken[] = 'قفل موقت احراز هویت مالی پس از ۵ تلاش ناموفق';
+                } elseif (hash_equals((string) $otpRecord['hash'], hash('sha256', $verifiedPin))) {
+                    Cache::forget($otpCacheKey);
+                    $debt = number_format((float) $contact->total_debt);
+                    $credit = number_format((float) $contact->credit_balance);
+                    $replyText = "احراز هویت تایید شد. مانده بدهی فعلی شما {$debt} تومان و اعتبار کیف پول شما {$credit} تومان می‌باشد.";
+                    $actionsTaken[] = 'اعلام صوتی وضعیت کیف پول و صورت‌حساب پس از احراز هویت با کد یکبارمصرف';
+                } else {
+                    $otpRecord['attempts'] = $attempts;
+                    Cache::put($otpCacheKey, $otpRecord, now()->addMinutes(5));
+                    $replyText = 'کد تایید واردشده اشتباه است. لطفاً دوباره تلاش کنید.';
+                    $actionsTaken[] = 'رد کد تایید مالی نامعتبر';
+                }
+            } elseif (is_array($otpRecord) && $otpRecord !== []) {
+                $otpRequired = true;
+                $replyText = 'برای اعلام اطلاعات مالی، لطفاً کد ۶ رقمی پیامک‌شده را وارد نمایید.';
+                $actionsTaken[] = 'درخواست کد تایید یکبارمصرف پیش از اعلام اطلاعات مالی';
             } else {
-                $debt = number_format((float) $contact->total_debt);
-                $credit = number_format((float) $contact->credit_balance);
-                $replyText = "مانده بدهی فعلی شما {$debt} تومان و اعتبار کیف پول شما {$credit} تومان می‌باشد.";
-                $actionsTaken[] = 'اعلام صوتی وضعیت کیف پول و صورت‌حساب مشتری';
+                $otp = (string) random_int(100000, 999999);
+                Cache::put($otpCacheKey, [
+                    'hash' => hash('sha256', $otp),
+                    'attempts' => 0,
+                ], now()->addMinutes(5));
+                $otpRequired = true;
+
+                $this->smsManager->sendSms(
+                    $callerNumber,
+                    "کد تایید اطلاعات مالی VoiceReach: {$otp}",
+                    $contact->id,
+                    null,
+                    ['reference_type' => 'ivr_finance_otp', 'reference_id' => $contact->id]
+                );
+
+                $replyText = 'برای اعلام اطلاعات مالی، یک کد تایید ۶ رقمی به شماره موبایل ثبت‌شده شما پیامک شد. لطفاً کد را وارد نمایید.';
+                $actionsTaken[] = 'ارسال کد تایید یکبارمصرف برای احراز هویت مالی (OWASP ASI03)';
             }
         }
 
@@ -300,6 +372,7 @@ final class IVRFlowEngine
                 'entities' => $entities,
                 'actions_taken' => $actionsTaken,
                 'summary' => $summary['summary'],
+                'safety_guard' => $safetyCheck,
             ],
             'dtmf_input' => $dtmf,
             'intent_detected' => $intent,
@@ -325,6 +398,8 @@ final class IVRFlowEngine
             'current_node_id' => $matchedNodeId,
             'actions_taken' => $actionsTaken,
             'guardrail' => $guardrailCheck,
+            'safety_guard' => $safetyCheck,
+            'otp_required' => $otpRequired,
             'summary' => $summary,
             'contact' => $contact->fresh(),
         ];

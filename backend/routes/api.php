@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\V1\MessagingController;
 use App\Http\Controllers\Api\V1\ModuleSettingsController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\NotificationV4Controller;
+use App\Http\Controllers\Api\V1\PaymentGatewayController;
 use App\Http\Controllers\Api\V1\PortalController;
 use App\Http\Controllers\Api\V1\ReceptionQueueController;
 use App\Http\Controllers\Api\V1\ReportController;
@@ -65,6 +66,10 @@ Route::post('calls/webhook', [VoipWebhookController::class, 'handle'])->middlewa
 // Cryptographically Signed Call Recording Stream
 Route::get('calls/{call}/recording/stream', [CallController::class, 'streamRecording'])
     ->name('api.v1.calls.recording.stream');
+
+// Iranian Payment Gateway Callback / Verification Webhook
+Route::match(['GET', 'POST'], 'payments/gateway/{gateway}/callback', [PaymentGatewayController::class, 'callback'])
+    ->middleware('throttle:webhook');
 
 // Public White-Label Branding Config (Landing / Login / Portal)
 Route::get('whitelabel/public', function (ModuleSettingsManager $settings) {

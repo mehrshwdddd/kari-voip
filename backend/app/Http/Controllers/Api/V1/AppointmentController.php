@@ -7,18 +7,18 @@ use App\Models\Appointment;
 use App\Models\Service;
 use App\Models\Staff;
 use App\Models\StaffSchedule;
-use App\Services\Appointments\AvailabilityEngine;
 use App\Services\Appointments\ReminderScheduler;
+use App\Services\Billing\Money;
+use App\Services\Booking\BookingEngineV4Service;
 use Carbon\Carbon;
-use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 final class AppointmentController extends Controller
 {
     public function __construct(
-        private readonly AvailabilityEngine $availabilityEngine,
+        private readonly BookingEngineV4Service $bookingEngine,
         private readonly ReminderScheduler $reminderScheduler
     ) {}
 
@@ -73,13 +73,15 @@ final class AppointmentController extends Controller
 
         $staff = Staff::findOrFail($validated['staff_id']);
         $service = Service::findOrFail($validated['service_id']);
-        $slots = $this->availabilityEngine->getAvailableSlots($staff, $service, $validated['date']);
+        $availability = $this->bookingEngine->getAvailableSlots($service->id, $staff->id, $validated['date']);
 
         return response()->json([
-            'date' => $validated['date'],
+            'date' => $availability['date'],
             'staff_id' => $staff->id,
             'service_id' => $service->id,
-            'slots' => $slots,
+            'is_closed' => $availability['is_closed'],
+            'reason' => $availability['reason'],
+            'slots' => $availability['slots'],
         ]);
     }
 
@@ -101,59 +103,55 @@ final class AppointmentController extends Controller
         $staff = Staff::findOrFail($validated['staff_id']);
         $service = Service::findOrFail($validated['service_id']);
         $startsAt = Carbon::parse($validated['starts_at'], 'Asia/Tehran');
-        $lockKey = "appointment_slot:{$staff->id}:{$startsAt->format('Y-m-d_H:i')}";
 
-        try {
-            $result = Cache::lock($lockKey, 10)->block(5, function () use ($staff, $service, $startsAt, $validated, $request) {
-                $check = $this->availabilityEngine->checkSlot($staff, $service, $startsAt);
-                if (! $check['available']) {
-                    return [
-                        'conflict' => true,
-                        'reason' => $check['reason'],
-                    ];
-                }
+        $result = DB::transaction(function () use ($staff, $service, $startsAt, $validated, $request) {
+            // Real DB row lock serializes concurrent bookings for the same staff member.
+            Staff::whereKey($staff->id)->lockForUpdate()->first();
 
-                $duration = max(5, $service->duration_minutes ?: 30);
-                $endsAt = $startsAt->copy()->addMinutes($duration);
-                $price = (float) $service->price;
-                $discount = (float) ($validated['discount'] ?? 0);
-                $taxable = max(0, $price - $discount);
-                $tax = round($taxable * 0.09, 2);
-                $totalAmount = round($taxable + $tax, 2);
-
-                $appointment = Appointment::create([
-                    'branch_id' => $validated['branch_id'] ?? $request->user()->branch_id,
-                    'contact_id' => $validated['contact_id'],
-                    'service_id' => $service->id,
-                    'staff_id' => $staff->id,
-                    'status' => 'confirmed',
-                    'starts_at' => $startsAt,
-                    'ends_at' => $endsAt,
-                    'duration_minutes' => $duration,
-                    'price' => $price,
-                    'discount' => $discount,
-                    'tax' => $tax,
-                    'total_amount' => $totalAmount,
-                    'paid_amount' => 0,
-                    'payment_status' => 'unpaid',
-                    'source' => $validated['source'] ?? 'manual',
-                    'created_by' => $request->user()->id,
-                    'notes' => $validated['notes'] ?? null,
-                ]);
-
-                $this->reminderScheduler->scheduleForAppointment($appointment);
-
+            $check = $this->bookingEngine->checkSlot($staff, $service, $startsAt);
+            if (! $check['available']) {
                 return [
-                    'conflict' => false,
-                    'appointment' => $appointment,
+                    'conflict' => true,
+                    'reason' => $check['reason'],
                 ];
-            });
-        } catch (LockTimeoutException) {
-            return response()->json([
-                'success' => false,
-                'message' => 'این بازه زمانی هم‌اکنون در حال رزرو توسط کاربر دیگری است. لطفاً لحظه‌ای بعد تلاش کنید.',
-            ], 409);
-        }
+            }
+
+            $duration = max(5, (int) ($service->duration_minutes ?: 30));
+            $endsAt = $startsAt->copy()->addMinutes($duration);
+
+            $priceMinor = Money::toMinor($service->price);
+            $discountMinor = min($priceMinor, Money::toMinor($validated['discount'] ?? 0));
+            $taxableMinor = max(0, $priceMinor - $discountMinor);
+            $taxMinor = intdiv($taxableMinor * 900 + 5000, 10000);
+            $totalMinor = $taxableMinor + $taxMinor;
+
+            $appointment = Appointment::create([
+                'branch_id' => $validated['branch_id'] ?? $request->user()->branch_id,
+                'contact_id' => $validated['contact_id'],
+                'service_id' => $service->id,
+                'staff_id' => $staff->id,
+                'status' => 'confirmed',
+                'starts_at' => $startsAt,
+                'ends_at' => $endsAt,
+                'duration_minutes' => $duration,
+                'price' => Money::format($priceMinor),
+                'discount' => Money::format($discountMinor),
+                'tax' => Money::format($taxMinor),
+                'total_amount' => Money::format($totalMinor),
+                'paid_amount' => '0.00',
+                'payment_status' => 'unpaid',
+                'source' => $validated['source'] ?? 'manual',
+                'created_by' => $request->user()->id,
+                'notes' => $validated['notes'] ?? null,
+            ]);
+
+            $this->reminderScheduler->scheduleForAppointment($appointment);
+
+            return [
+                'conflict' => false,
+                'appointment' => $appointment,
+            ];
+        });
 
         if ($result['conflict']) {
             return response()->json([
@@ -193,7 +191,12 @@ final class AppointmentController extends Controller
             $staff = Staff::findOrFail($appointment->staff_id);
             $service = Service::findOrFail($appointment->service_id);
 
-            $check = $this->availabilityEngine->checkSlot($staff, $service, $newStartsAt, $appointment->id);
+            $check = DB::transaction(function () use ($appointment, $staff, $service, $newStartsAt) {
+                Staff::whereKey($staff->id)->lockForUpdate()->first();
+
+                return $this->bookingEngine->checkSlot($staff, $service, $newStartsAt, $appointment->id);
+            });
+
             if (! $check['available']) {
                 return response()->json([
                     'success' => false,

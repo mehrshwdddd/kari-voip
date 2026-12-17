@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ContactSourceEnum;
 use App\Enums\ContactStatusEnum;
 use App\Traits\HasOwnershipScope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -66,6 +67,17 @@ final class Contact extends Model
         return Attribute::make(
             get: fn () => trim("{$this->first_name} {$this->last_name}"),
         );
+    }
+
+    /**
+     * Match a contact by primary phone or by any entry in the JSON phone_secondary array.
+     */
+    public function scopeWherePhone(Builder $query, string $phone): Builder
+    {
+        return $query->where(function (Builder $q) use ($phone): void {
+            $q->where('phone_primary', $phone)
+                ->orWhereJsonContains('phone_secondary', $phone);
+        });
     }
 
     public function branch(): BelongsTo

@@ -39,4 +39,17 @@ return [
         'webhook_secret' => env('VOIP_WEBHOOK_SECRET'),
     ],
 
+    'payment_gateways' => [
+        'zarinpal' => [
+            'merchant_id' => env('ZARINPAL_MERCHANT_ID', ''),
+            'sandbox' => (bool) env('ZARINPAL_SANDBOX', true),
+            'callback_url' => env('ZARINPAL_CALLBACK_URL', ''),
+        ],
+        'idpay' => [
+            'api_key' => env('IDPAY_API_KEY', ''),
+            'sandbox' => (bool) env('IDPAY_SANDBOX', true),
+            'callback_url' => env('IDPAY_CALLBACK_URL', ''),
+        ],
+    ],
+
 ];

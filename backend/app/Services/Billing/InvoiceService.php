@@ -6,9 +6,11 @@ use App\Models\AccountingLog;
 use App\Models\CompanyProfile;
 use App\Models\Contact;
 use App\Models\Invoice;
+use App\Models\InvoiceInstallment;
 use App\Models\InvoiceItem;
 use App\Services\ModuleSettingsManager;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 final class InvoiceService
 {
@@ -18,6 +20,7 @@ final class InvoiceService
 
     /**
      * Calculate line item totals and overall invoice subtotal, discount, tax, and total amount.
+     * All internal calculations use exact integer minor units.
      *
      * @param  array<int, array<string, mixed>>  $rawItems
      * @return array{
@@ -30,54 +33,59 @@ final class InvoiceService
      */
     public function calculateTotals(array $rawItems, ?float $defaultTaxPercent = null): array
     {
-        $resolvedDefaultTax = $defaultTaxPercent ?? (float) ($this->settingsManager()->value('billing', 'vat_rate', 9.0));
-        $subtotal = 0.0;
-        $totalDiscount = 0.0;
-        $totalTax = 0.0;
-        $grandTotal = 0.0;
+        $resolvedDefaultTaxPercent = $defaultTaxPercent ?? (float) ($this->settingsManager()->value('billing', 'vat_rate', 9.0));
+        $defaultTaxBps = Money::basisPoints($resolvedDefaultTaxPercent);
+
+        $subtotalMinor = 0;
+        $totalDiscountMinor = 0;
+        $totalTaxMinor = 0;
+        $grandTotalMinor = 0;
         $calculatedItems = [];
 
         foreach ($rawItems as $item) {
-            $qty = max(0.01, (float) ($item['quantity'] ?? 1));
-            $unitPrice = max(0.0, (float) ($item['unit_price'] ?? 0));
-            $lineGross = round($qty * $unitPrice, 2);
+            $qtyMinor = max(1, Money::toMinor($item['quantity'] ?? 1));
+            $unitMinor = max(0, Money::toMinor($item['unit_price'] ?? 0));
 
-            $discountPercent = max(0.0, min(100.0, (float) ($item['discount_percent'] ?? 0)));
-            $discountAmount = isset($item['discount_amount']) && (float) $item['discount_amount'] > 0
-                ? round((float) $item['discount_amount'], 2)
-                : round($lineGross * ($discountPercent / 100.0), 2);
+            // quantity and unit price are both in minor units -> /100 gives line gross in minor units
+            $lineGrossMinor = intdiv($qtyMinor * $unitMinor + 50, 100);
 
-            $taxable = max(0.0, $lineGross - $discountAmount);
-            $taxPercent = array_key_exists('tax_percent', $item)
-                ? max(0.0, (float) $item['tax_percent'])
-                : $resolvedDefaultTax;
-            $taxAmount = round($taxable * ($taxPercent / 100.0), 2);
-            $lineTotal = round($taxable + $taxAmount, 2);
+            $discountBps = Money::basisPoints($item['discount_percent'] ?? 0);
+            $providedDiscountMinor = isset($item['discount_amount']) ? Money::toMinor($item['discount_amount']) : 0;
+            $discountMinor = $providedDiscountMinor > 0
+                ? min($lineGrossMinor, $providedDiscountMinor)
+                : intdiv($lineGrossMinor * $discountBps + 5000, 10000);
 
-            $subtotal += $lineGross;
-            $totalDiscount += $discountAmount;
-            $totalTax += $taxAmount;
-            $grandTotal += $lineTotal;
+            $taxableMinor = max(0, $lineGrossMinor - $discountMinor);
+            $taxBps = array_key_exists('tax_percent', $item)
+                ? Money::basisPoints($item['tax_percent'])
+                : $defaultTaxBps;
+            $taxMinor = intdiv($taxableMinor * $taxBps + 5000, 10000);
+            $lineTotalMinor = $taxableMinor + $taxMinor;
+
+            $subtotalMinor += $lineGrossMinor;
+            $totalDiscountMinor += $discountMinor;
+            $totalTaxMinor += $taxMinor;
+            $grandTotalMinor += $lineTotalMinor;
 
             $calculatedItems[] = [
                 'name' => (string) ($item['name'] ?? 'خدمت / کالا'),
                 'description' => $item['description'] ?? null,
-                'quantity' => $qty,
-                'unit_price' => $unitPrice,
-                'discount_percent' => $discountPercent,
-                'discount_amount' => $discountAmount,
-                'tax_percent' => $taxPercent,
-                'tax_amount' => $taxAmount,
-                'total_amount' => $lineTotal,
+                'quantity' => Money::toFloat($qtyMinor),
+                'unit_price' => Money::toFloat($unitMinor),
+                'discount_percent' => round($discountBps / 100, 2),
+                'discount_amount' => Money::toFloat($discountMinor),
+                'tax_percent' => round($taxBps / 100, 2),
+                'tax_amount' => Money::toFloat($taxMinor),
+                'total_amount' => Money::toFloat($lineTotalMinor),
                 'service_id' => $item['service_id'] ?? null,
             ];
         }
 
         return [
-            'subtotal' => round($subtotal, 2),
-            'discount_amount' => round($totalDiscount, 2),
-            'tax_amount' => round($totalTax, 2),
-            'total_amount' => round($grandTotal, 2),
+            'subtotal' => Money::toFloat($subtotalMinor),
+            'discount_amount' => Money::toFloat($totalDiscountMinor),
+            'tax_amount' => Money::toFloat($totalTaxMinor),
+            'total_amount' => Money::toFloat($grandTotalMinor),
             'items' => $calculatedItems,
         ];
     }
@@ -95,12 +103,18 @@ final class InvoiceService
             $defaultPrefix = (string) ($billingSettings['invoice_prefix'] ?? 'VR-');
             $defaultDueDays = max(1, (int) ($billingSettings['default_due_days'] ?? 7));
             $defaultVatRate = (float) ($billingSettings['vat_rate'] ?? 9.0);
+            $currency = strtoupper((string) ($data['currency'] ?? ($billingSettings['currency'] ?? 'IRT')));
+            if (! in_array($currency, ['IRR', 'IRT'], true)) {
+                $currency = 'IRT';
+            }
 
             $company = CompanyProfile::firstOrCreate(['id' => 1], [
                 'name' => 'VoiceReach OS',
                 'invoice_prefix' => $defaultPrefix,
                 'invoice_counter' => 1000,
             ]);
+            // Lock the counter row so concurrent invoices never get duplicate numbers.
+            $company = CompanyProfile::whereKey($company->id)->lockForUpdate()->firstOrFail();
 
             $prefix = $company->invoice_prefix ?: $defaultPrefix;
             $invoiceNumber = ! empty($data['invoice_number'])
@@ -110,6 +124,10 @@ final class InvoiceService
             $company->increment('invoice_counter');
 
             $totals = $this->calculateTotals($data['items'] ?? [], $defaultVatRate);
+            $subtotalMinor = Money::toMinor($totals['subtotal']);
+            $discountMinor = Money::toMinor($totals['discount_amount']);
+            $taxMinor = Money::toMinor($totals['tax_amount']);
+            $totalMinor = Money::toMinor($totals['total_amount']);
 
             $invoice = Invoice::create([
                 'branch_id' => $branchId,
@@ -117,15 +135,16 @@ final class InvoiceService
                 'contact_id' => $data['contact_id'],
                 'status' => $data['status'] ?? 'sent',
                 'type' => $data['type'] ?? 'service',
+                'is_proforma' => (bool) ($data['is_proforma'] ?? false),
                 'issue_date' => $data['issue_date'] ?? now()->toDateString(),
                 'due_date' => $data['due_date'] ?? now()->addDays($defaultDueDays)->toDateString(),
-                'subtotal' => $totals['subtotal'],
-                'discount_amount' => $totals['discount_amount'],
-                'tax_amount' => $totals['tax_amount'],
-                'total_amount' => $totals['total_amount'],
-                'paid_amount' => 0,
-                'remaining_amount' => $totals['total_amount'],
-                'currency' => 'IRR',
+                'subtotal' => Money::format($subtotalMinor),
+                'discount_amount' => Money::format($discountMinor),
+                'tax_amount' => Money::format($taxMinor),
+                'total_amount' => Money::format($totalMinor),
+                'paid_amount' => '0.00',
+                'remaining_amount' => Money::format($totalMinor),
+                'currency' => $currency,
                 'notes' => $data['notes'] ?? null,
                 'appointment_id' => $data['appointment_id'] ?? null,
                 'created_by' => $userId,
@@ -139,25 +158,133 @@ final class InvoiceService
                 ]));
             }
 
-            // Auto-create Accounting Log Debit entry & update Contact total_debt
-            $contact = Contact::findOrFail($invoice->contact_id);
-            $newDebt = round(((float) $contact->total_debt) + $totals['total_amount'], 2);
-            $contact->update(['total_debt' => $newDebt]);
+            // Proforma invoices do not affect the ledger until converted to an official invoice.
+            if ($invoice->is_proforma) {
+                return $invoice->load(['items', 'contact', 'branch', 'payments']);
+            }
+
+            $contact = Contact::whereKey($invoice->contact_id)->lockForUpdate()->firstOrFail();
+            $newDebtMinor = Money::toMinor($contact->total_debt) + $totalMinor;
+            $contact->update(['total_debt' => Money::format($newDebtMinor)]);
 
             AccountingLog::create([
                 'branch_id' => $invoice->branch_id,
                 'reference_type' => 'invoice',
                 'reference_id' => $invoice->id,
                 'contact_id' => $contact->id,
-                'debit' => $totals['total_amount'],
-                'credit' => 0,
-                'balance_after' => $newDebt,
+                'debit' => Money::format($totalMinor),
+                'credit' => '0.00',
+                'balance_after' => Money::format($newDebtMinor),
                 'description' => "صدور فاکتور شماره {$invoice->invoice_number}",
                 'created_by' => $userId,
                 'created_at' => now(),
             ]);
 
             return $invoice->load(['items', 'contact', 'branch', 'payments']);
+        });
+    }
+
+    /**
+     * Convert a Proforma invoice into an official invoice and record its ledger debit.
+     */
+    public function convertProformaToOfficial(Invoice $invoice, ?int $userId = null): Invoice
+    {
+        return DB::transaction(function () use ($invoice, $userId): Invoice {
+            $locked = Invoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
+
+            if (! $locked->is_proforma) {
+                throw ValidationException::withMessages([
+                    'invoice' => ['این سند از قبل فاکتور رسمی است.'],
+                ]);
+            }
+
+            $officialNumber = 'INV-'.now()->format('Ymd').'-'.str_pad((string) $locked->id, 4, '0', STR_PAD_LEFT);
+            $totalMinor = Money::toMinor($locked->total_amount);
+            $currency = $locked->currency ?: (string) config('voicereach.module_defaults.billing.currency', 'IRT');
+
+            $locked->update([
+                'proforma_number' => $locked->proforma_number ?: $locked->invoice_number,
+                'invoice_number' => $officialNumber,
+                'is_proforma' => false,
+                'converted_at' => now(),
+                'status' => $locked->status === 'draft' ? 'sent' : $locked->status,
+                'currency' => $currency,
+            ]);
+
+            $alreadyLogged = AccountingLog::where('reference_type', 'invoice')
+                ->where('reference_id', $locked->id)
+                ->exists();
+
+            if (! $alreadyLogged && $totalMinor > 0) {
+                $contact = Contact::whereKey($locked->contact_id)->lockForUpdate()->firstOrFail();
+                $newDebtMinor = Money::toMinor($contact->total_debt) + $totalMinor;
+                $contact->update(['total_debt' => Money::format($newDebtMinor)]);
+
+                AccountingLog::create([
+                    'branch_id' => $locked->branch_id,
+                    'reference_type' => 'invoice',
+                    'reference_id' => $locked->id,
+                    'contact_id' => $contact->id,
+                    'debit' => Money::format($totalMinor),
+                    'credit' => '0.00',
+                    'balance_after' => Money::format($newDebtMinor),
+                    'description' => "تبدیل پیش‌فاکتور به فاکتور رسمی شماره {$officialNumber}",
+                    'created_by' => $userId,
+                    'created_at' => now(),
+                ]);
+            }
+
+            return $locked->fresh(['items', 'contact', 'branch', 'payments']);
+        });
+    }
+
+    /**
+     * Cancel an invoice and record a reversing ledger entry for the unpaid balance.
+     */
+    public function cancelInvoice(Invoice $invoice, ?int $userId = null, ?string $reason = null): Invoice
+    {
+        return DB::transaction(function () use ($invoice, $userId, $reason): Invoice {
+            $locked = Invoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->status === 'cancelled') {
+                return $locked;
+            }
+
+            $totalMinor = Money::toMinor($locked->total_amount);
+            $paidMinor = Money::toMinor($locked->paid_amount);
+            $remainingMinor = max(0, $totalMinor - $paidMinor);
+
+            if ($remainingMinor > 0) {
+                $contact = Contact::whereKey($locked->contact_id)->lockForUpdate()->firstOrFail();
+                $newDebtMinor = max(0, Money::toMinor($contact->total_debt) - $remainingMinor);
+                $contact->update(['total_debt' => Money::format($newDebtMinor)]);
+
+                AccountingLog::create([
+                    'branch_id' => $locked->branch_id,
+                    'reference_type' => 'invoice_cancel',
+                    'reference_id' => $locked->id,
+                    'contact_id' => $contact->id,
+                    'debit' => '0.00',
+                    'credit' => Money::format($remainingMinor),
+                    'balance_after' => Money::format($newDebtMinor),
+                    'description' => "برگشت سند لغو فاکتور شماره {$locked->invoice_number}".($reason ? " — {$reason}" : ''),
+                    'created_by' => $userId,
+                    'created_at' => now(),
+                ]);
+            }
+
+            InvoiceInstallment::where('invoice_id', $locked->id)
+                ->where('status', 'pending')
+                ->update(['status' => 'cancelled']);
+
+            $locked->update([
+                'status' => 'cancelled',
+                'cancelled_at' => now(),
+                'remaining_amount' => '0.00',
+                'is_locked' => true,
+            ]);
+
+            return $locked->fresh(['items', 'contact', 'branch', 'payments']);
         });
     }
 
@@ -191,6 +318,7 @@ final class InvoiceService
                 'invoice_number' => $invoice->invoice_number,
                 'issue_date' => $invoice->issue_date?->toDateString(),
                 'status' => $invoice->status,
+                'currency' => $invoice->currency ?: 'IRT',
                 'customer_name' => $invoice->contact?->full_name ?? 'مشتری',
                 'customer_phone' => $invoice->contact?->phone_primary ?? '-',
                 'items' => $invoice->items->map(fn ($i) => [
@@ -218,6 +346,7 @@ final class InvoiceService
     public function generatePrintableHtml(Invoice $invoice): string
     {
         $payload = $this->getReceiptPrinterPayload($invoice)['receipt'];
+        $unitLabel = strtoupper((string) ($payload['currency'] ?? 'IRT')) === 'IRR' ? 'ریال' : 'تومان';
         $rowsHtml = '';
 
         foreach ($payload['items'] as $idx => $item) {
@@ -247,11 +376,11 @@ final class InvoiceService
   <p>مشتری: <strong>{$payload['customer_name']}</strong> ({$payload['customer_phone']}) | تاریخ: {$payload['issue_date']}</p>
   <table>
     <thead>
-      <tr><th>#</th><th>شرح کالا / خدمت</th><th>تعداد</th><th>فی (تومان)</th><th>مبلغ کل (تومان)</th></tr>
+      <tr><th>#</th><th>شرح کالا / خدمت</th><th>تعداد</th><th>فی ({$unitLabel})</th><th>مبلغ کل ({$unitLabel})</th></tr>
     </thead>
     <tbody>{$rowsHtml}</tbody>
   </table>
-  <h3>مبلغ قابل پرداخت: {$totalFormatted} تومان</h3>
+  <h3>مبلغ قابل پرداخت: {$totalFormatted} {$unitLabel}</h3>
 </body>
 </html>
 HTML;

@@ -46,7 +46,7 @@ final class Payment extends Model
             if (empty($payment->uuid)) {
                 $payment->uuid = (string) Str::uuid();
             }
-            if (empty($payment->paid_at)) {
+            if (($payment->status ?? 'completed') === 'completed' && empty($payment->paid_at)) {
                 $payment->paid_at = now();
             }
         });

@@ -8,10 +8,12 @@ use App\Models\Contact;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Services\Billing\InvoiceService;
+use App\Services\Billing\Money;
 use App\Services\Billing\PaymentService;
 use App\Services\Messaging\SmsManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 final class InvoiceController extends Controller
@@ -118,6 +120,34 @@ final class InvoiceController extends Controller
             'notes' => ['nullable', 'string'],
         ]);
 
+        if (($validated['status'] ?? null) === 'cancelled') {
+            $invoice = $this->invoiceService->cancelInvoice(
+                $invoice,
+                $request->user()->id,
+                isset($validated['notes']) ? (string) $validated['notes'] : null
+            );
+
+            return response()->json([
+                'success' => true,
+                'message' => 'فاکتور لغو و سند برگشتی در دفتر روزنامه ثبت شد.',
+                'invoice' => $invoice,
+            ]);
+        }
+
+        if ($invoice->status === 'cancelled') {
+            return response()->json([
+                'success' => false,
+                'message' => 'فاکتور لغوشده قابل ویرایش نیست.',
+            ], 422);
+        }
+
+        if ($invoice->is_locked && isset($validated['status']) && $validated['status'] !== $invoice->status) {
+            return response()->json([
+                'success' => false,
+                'message' => 'فاکتور نهایی‌شده قفل است و وضعیت آن قابل تغییر نیست.',
+            ], 422);
+        }
+
         $invoice->update($validated);
 
         return response()->json([
@@ -127,19 +157,16 @@ final class InvoiceController extends Controller
         ]);
     }
 
-    public function destroy(Invoice $invoice): JsonResponse
+    public function destroy(Request $request, Invoice $invoice): JsonResponse
     {
         $this->authorize('delete', $invoice);
 
-        $invoice->update([
-            'status' => 'cancelled',
-            'cancelled_at' => now(),
-        ]);
-        $invoice->delete();
+        $cancelled = $this->invoiceService->cancelInvoice($invoice, $request->user()->id, 'لغو توسط کاربر');
 
         return response()->json([
             'success' => true,
-            'message' => 'فاکتور لغو و بایگانی شد.',
+            'message' => 'فاکتور لغو و سند برگشتی در دفتر روزنامه ثبت شد.',
+            'invoice' => $cancelled,
         ]);
     }
 
@@ -267,22 +294,26 @@ final class InvoiceController extends Controller
             'description' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $amount = round((float) $validated['amount'], 2);
-        $newBalance = round(((float) $contact->credit_balance) + $amount, 2);
-        $contact->update(['credit_balance' => $newBalance]);
+        $amountMinor = Money::toMinor($validated['amount']);
 
-        AccountingLog::create([
-            'branch_id' => $contact->branch_id,
-            'reference_type' => 'payment',
-            'reference_id' => $contact->id,
-            'contact_id' => $contact->id,
-            'debit' => 0,
-            'credit' => $amount,
-            'balance_after' => (float) $contact->total_debt,
-            'description' => $validated['description'] ?? 'افزایش اعتبار کیف پول مشتری',
-            'created_by' => $request->user()->id,
-            'created_at' => now(),
-        ]);
+        DB::transaction(function () use ($contact, $amountMinor, $validated, $request): void {
+            $locked = Contact::whereKey($contact->id)->lockForUpdate()->firstOrFail();
+            $newBalanceMinor = Money::toMinor($locked->credit_balance) + $amountMinor;
+            $locked->update(['credit_balance' => Money::format($newBalanceMinor)]);
+
+            AccountingLog::create([
+                'branch_id' => $locked->branch_id,
+                'reference_type' => 'payment',
+                'reference_id' => $locked->id,
+                'contact_id' => $locked->id,
+                'debit' => '0.00',
+                'credit' => Money::format($amountMinor),
+                'balance_after' => Money::format(Money::toMinor($locked->total_debt)),
+                'description' => $validated['description'] ?? 'افزایش اعتبار کیف پول مشتری',
+                'created_by' => $request->user()->id,
+                'created_at' => now(),
+            ]);
+        });
 
         return response()->json([
             'success' => true,

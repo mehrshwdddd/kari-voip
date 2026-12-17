@@ -176,13 +176,19 @@ class Enterprise2026UpgradesTest extends TestCase
         // Same appointment updated rather than creating a duplicate
         $this->assertEquals($initialCount, Appointment::count());
 
-        // 3. Billing inquiry with require_verification=true demands 4-digit PIN
+        // 3. Billing inquiry requires a real one-time code sent by SMS before disclosing financial data
         $unverified = $engine->processInteraction([
             'caller_number' => '09128889900',
             'utterance' => 'مانده بدهی و فاکتور من چقدر است؟',
             'require_verification' => true,
         ]);
 
-        $this->assertStringContainsString('۴ رقم آخر', $unverified['reply_text']);
+        $this->assertTrue($unverified['otp_required']);
+        $this->assertStringContainsString('کد تایید ۶ رقمی', $unverified['reply_text']);
+        $this->assertStringNotContainsString('مانده بدهی فعلی شما', $unverified['reply_text']);
+        $this->assertDatabaseHas('message_logs', [
+            'to_address' => '09128889900',
+            'reference_type' => 'ivr_finance_otp',
+        ]);
     }
 }

@@ -141,7 +141,7 @@ final class ReceptionQueueController extends Controller
                         'total_amount' => number_format($unitPrice, 2, '.', ''),
                         'paid_amount' => '0.00',
                         'remaining_amount' => number_format($unitPrice, 2, '.', ''),
-                        'currency' => 'IRR',
+                        'currency' => (string) config('voicereach.module_defaults.billing.currency', 'IRT'),
                         'created_by' => $request->user()->id,
                     ]);
 

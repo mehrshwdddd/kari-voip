@@ -73,6 +73,9 @@ final class Invoice extends Model
             if (empty($invoice->issue_date)) {
                 $invoice->issue_date = now()->toDateString();
             }
+            if (empty($invoice->currency)) {
+                $invoice->currency = (string) config('voicereach.module_defaults.billing.currency', 'IRT');
+            }
         });
     }
 
