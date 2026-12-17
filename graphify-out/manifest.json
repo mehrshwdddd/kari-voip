@@ -174,9 +174,9 @@
     "semantic_hash": "c16c70a27743a31f528221e747d99d12"
   },
   "backend/app/Http/Controllers/Api/V1/ContactController.php": {
-    "mtime": 1797548053.2826307,
-    "seen": 1797548077.0540392,
-    "ast_hash": "b02402a64b4a574a4ec2bff1af9e19b4",
+    "mtime": 1797548216.6516755,
+    "seen": 1797548352.153614,
+    "ast_hash": "a4e08a4596fe6211b4000c52072028c4",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/DeveloperController.php": {
@@ -354,9 +354,9 @@
     "semantic_hash": ""
   },
   "backend/app/Models/Contact.php": {
-    "mtime": 1797546295.9221833,
-    "seen": 1797547478.9885259,
-    "ast_hash": "31f9fae0ab908ffd1524843373a22259",
+    "mtime": 1797548215.106184,
+    "seen": 1797548352.1537268,
+    "ast_hash": "8ab2154eac1540598cdeaa94523575a1",
     "semantic_hash": ""
   },
   "backend/app/Models/ContactFile.php": {
@@ -1656,9 +1656,9 @@
     "semantic_hash": ""
   },
   "backend/config/voicereach.php": {
-    "mtime": 1797530545.531918,
-    "seen": 1797541667.7537408,
-    "ast_hash": "2a5d3f600606bf6e47dac501aca78491",
+    "mtime": 1797548214.1708124,
+    "seen": 1797548352.1539235,
+    "ast_hash": "3a9cd68cbdac7a614d4e56b3a873f7c6",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/AutomationWorkflowController.php": {
@@ -2646,9 +2646,9 @@
     "semantic_hash": ""
   },
   "backend/app/Services/Billing/InvoiceDunningService.php": {
-    "mtime": 1797547684.659861,
-    "seen": 1797547720.3051894,
-    "ast_hash": "0224505f471e999fb702c348b8588369",
+    "mtime": 1797548319.4701912,
+    "seen": 1797548352.1538336,
+    "ast_hash": "5033c2b7914837a51f36b41fbe2ec211",
     "semantic_hash": ""
   },
   "backend/app/Services/CRM/ContactMergeService.php": {
@@ -2658,9 +2658,9 @@
     "semantic_hash": ""
   },
   "backend/app/Services/Growth/PatientEngagementService.php": {
-    "mtime": 1797547685.597994,
-    "seen": 1797547720.3052127,
-    "ast_hash": "57bc0725778f6c2e5833e26f2f836443",
+    "mtime": 1797548320.3931406,
+    "seen": 1797548352.1538565,
+    "ast_hash": "d47568de16eb57189a31ee14acf3fd5a",
     "semantic_hash": ""
   },
   "backend/app/Services/Messaging/InboxService.php": {
@@ -2682,9 +2682,9 @@
     "semantic_hash": ""
   },
   "backend/tests/Feature/Phase3GrowthAndInboxTest.php": {
-    "mtime": 1797547973.9665122,
-    "seen": 1797548000.3174064,
-    "ast_hash": "bcba31a24f9e1e830167a243d113d847",
+    "mtime": 1797548250.3389666,
+    "seen": 1797548352.1540084,
+    "ast_hash": "202c24ed65540ace00b87ccd3c8d45f9",
     "semantic_hash": ""
   },
   "backend/tests/Feature/SecurityAuthorizationAuditTest.php": {
@@ -2703,6 +2703,18 @@
     "mtime": 1797547348.822212,
     "seen": 1797547478.9889436,
     "ast_hash": "5720771b53ac951ebbbc835fe37f7e20",
+    "semantic_hash": ""
+  },
+  "backend/app/Services/Messaging/SmsComplianceGuard.php": {
+    "mtime": 1797548210.8625665,
+    "seen": 1797548352.1538718,
+    "ast_hash": "f91e38781c3b7d367a0b38f98da5aa61",
+    "semantic_hash": ""
+  },
+  "backend/database/migrations/2026_12_17_000005_add_sms_consent_to_contacts.php": {
+    "mtime": 1797548213.2634578,
+    "seen": 1797548352.1539557,
+    "ast_hash": "b17dedf2fdcff98e724410ee918e4637",
     "semantic_hash": ""
   },
   "frontend/package-lock.json": {
