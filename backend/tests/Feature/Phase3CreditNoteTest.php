@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Models\Branch;
+use App\Models\Cheque;
 use App\Models\Contact;
 use App\Models\CreditNote;
 use App\Models\Invoice;
 use App\Models\JournalEntry;
+use App\Models\Payment;
 use App\Models\User;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -153,6 +156,159 @@ final class Phase3CreditNoteTest extends TestCase
             ->assertOk()
             ->json();
         $this->assertTrue($trial['balanced']);
+    }
+
+    public function test_only_users_with_manage_or_refund_permission_can_issue_credit_notes(): void
+    {
+        $invoiceId = $this->createPaidInvoice(500000, 300000);
+
+        // View-only invoice access (branch_manager role has invoices.view, not invoices.manage).
+        $branchManager = User::factory()->create(['status' => 'active']);
+        $branchManager->assignRole('branch_manager');
+
+        $this->actingAs($branchManager, 'sanctum')
+            ->postJson("/api/v1/invoices/{$invoiceId}/credit-notes", [
+                'amount' => 10000,
+                'refund_method' => 'wallet',
+            ])
+            ->assertForbidden();
+
+        // Direct invoices.view permission alone must also be rejected.
+        $viewer = User::factory()->create(['status' => 'active']);
+        $viewer->givePermissionTo('invoices.view');
+
+        $this->actingAs($viewer, 'sanctum')
+            ->postJson("/api/v1/invoices/{$invoiceId}/credit-notes", [
+                'amount' => 10000,
+                'refund_method' => 'wallet',
+            ])
+            ->assertForbidden();
+
+        // Accountant has invoices.manage and can issue the refund.
+        $accountant = User::factory()->create(['status' => 'active']);
+        $accountant->assignRole('accountant');
+
+        $this->actingAs($accountant, 'sanctum')
+            ->postJson("/api/v1/invoices/{$invoiceId}/credit-notes", [
+                'amount' => 10000,
+                'refund_method' => 'wallet',
+            ])
+            ->assertCreated();
+
+        $this->assertSame(1, CreditNote::where('invoice_id', $invoiceId)->count());
+        $this->assertEquals(10000, (float) $this->contact->fresh()->credit_balance);
+
+        // Branch boundary is still enforced.
+        $branchOne = Branch::create(['name' => 'شعبه الف', 'code' => 'BR-CN-1', 'is_active' => true]);
+        $branchTwo = Branch::create(['name' => 'شعبه ب', 'code' => 'BR-CN-2', 'is_active' => true]);
+        $invoice = Invoice::findOrFail($invoiceId);
+        $invoice->update(['branch_id' => $branchOne->id]);
+
+        $otherBranchAccountant = User::factory()->create(['status' => 'active', 'branch_id' => $branchTwo->id]);
+        $otherBranchAccountant->assignRole('accountant');
+
+        $this->actingAs($otherBranchAccountant, 'sanctum')
+            ->postJson("/api/v1/invoices/{$invoiceId}/credit-notes", [
+                'amount' => 1000,
+                'refund_method' => 'wallet',
+            ])
+            ->assertForbidden();
+    }
+
+    public function test_credit_note_requires_settled_payments_and_rolls_back_on_rejection(): void
+    {
+        // Paid amount without any real completed payment must be rejected.
+        $invoiceResponse = $this->actingAs($this->owner, 'sanctum')
+            ->postJson('/api/v1/invoices', [
+                'contact_id' => $this->contact->id,
+                'items' => [[
+                    'name' => 'خدمت بدون پرداخت',
+                    'quantity' => 1,
+                    'unit_price' => 500000,
+                    'tax_percent' => 0,
+                    'discount_percent' => 0,
+                ]],
+            ])
+            ->assertCreated();
+        $invoiceId = (int) $invoiceResponse->json('invoice.id');
+        Invoice::whereKey($invoiceId)->update([
+            'paid_amount' => '300000.00',
+            'remaining_amount' => '200000.00',
+            'status' => 'partial',
+        ]);
+
+        $this->actingAs($this->owner, 'sanctum')
+            ->postJson("/api/v1/invoices/{$invoiceId}/credit-notes", [
+                'amount' => 100000,
+                'refund_method' => 'wallet',
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('amount');
+
+        $this->assertSame(0, CreditNote::where('invoice_id', $invoiceId)->count());
+        $this->assertSame(0, JournalEntry::where('reference_type', 'credit_note')->count());
+        $this->assertEquals(0, (float) $this->contact->fresh()->credit_balance);
+
+        // A pending gateway payment is not settled either.
+        Payment::create([
+            'invoice_id' => $invoiceId,
+            'contact_id' => $this->contact->id,
+            'amount' => '300000.00',
+            'method' => 'gateway',
+            'gateway_name' => 'zarinpal',
+            'status' => 'pending',
+            'paid_at' => null,
+        ]);
+
+        $this->actingAs($this->owner, 'sanctum')
+            ->postJson("/api/v1/invoices/{$invoiceId}/credit-notes", [
+                'amount' => 100000,
+                'refund_method' => 'wallet',
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('amount');
+
+        // An uncleared cheque is not settled; marking it cleared makes it refundable.
+        Payment::where('invoice_id', $invoiceId)->update(['status' => 'failed']);
+        $chequePayment = Payment::create([
+            'invoice_id' => $invoiceId,
+            'contact_id' => $this->contact->id,
+            'amount' => '300000.00',
+            'method' => 'cheque',
+            'status' => 'completed',
+        ]);
+        Cheque::create([
+            'payment_id' => $chequePayment->id,
+            'contact_id' => $this->contact->id,
+            'cheque_number' => 'CHK-1001',
+            'bank_name' => 'بانک ملت',
+            'amount' => '300000.00',
+            'due_date' => now()->addDays(10)->toDateString(),
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($this->owner, 'sanctum')
+            ->postJson("/api/v1/invoices/{$invoiceId}/credit-notes", [
+                'amount' => 100000,
+                'refund_method' => 'wallet',
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('amount');
+
+        Cheque::where('payment_id', $chequePayment->id)->update([
+            'status' => 'cleared',
+            'cleared_at' => now(),
+        ]);
+
+        $this->actingAs($this->owner, 'sanctum')
+            ->postJson("/api/v1/invoices/{$invoiceId}/credit-notes", [
+                'amount' => 100000,
+                'refund_method' => 'wallet',
+            ])
+            ->assertCreated();
+
+        $this->assertSame(1, CreditNote::where('invoice_id', $invoiceId)->count());
+        $this->assertEquals(100000, (float) $this->contact->fresh()->credit_balance);
     }
 
     private function createPaidInvoice(float $total, float $payment): int

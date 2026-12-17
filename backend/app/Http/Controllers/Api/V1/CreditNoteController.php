@@ -45,7 +45,7 @@ final class CreditNoteController extends Controller
 
     public function store(Request $request, Invoice $invoice): JsonResponse
     {
-        $this->authorize('update', $invoice);
+        $this->authorize('refund', $invoice);
 
         $validated = $request->validate([
             'amount' => ['required', 'numeric', 'min:1'],

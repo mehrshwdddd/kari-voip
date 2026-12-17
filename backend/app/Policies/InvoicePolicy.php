@@ -47,4 +47,21 @@ final class InvoicePolicy
     {
         return $this->update($user, $invoice);
     }
+
+    /**
+     * Issuing credit notes / refunds is a financial write operation and must
+     * never be allowed with view-only access.
+     */
+    public function refund(User $user, Invoice $invoice): bool
+    {
+        if (! $user->can('invoices.manage') && ! $user->can('invoices.cancel_payment')) {
+            return false;
+        }
+
+        if ($user->branch_id && $invoice->branch_id && $user->branch_id !== $invoice->branch_id) {
+            return false;
+        }
+
+        return true;
+    }
 }
