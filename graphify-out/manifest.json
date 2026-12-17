@@ -588,9 +588,9 @@
     "semantic_hash": "26d71ca8f106619f131b6495979728d4"
   },
   "backend/app/Services/AI/IVRFlowEngine.php": {
-    "mtime": 1797543166.2145374,
-    "seen": 1797543259.7478662,
-    "ast_hash": "302f04c9a05578bb97e4069f47aa82cf",
+    "mtime": 1797544850.5470552,
+    "seen": 1797545303.6885097,
+    "ast_hash": "662f7de75011c90b28d9bd0eb0a53e6e",
     "semantic_hash": ""
   },
   "backend/app/Services/AI/IntentDetector.php": {
@@ -894,9 +894,9 @@
     "semantic_hash": "6e80ae5e190f29bbfbbe2852ce1a7e57"
   },
   "backend/database/seeders/RoleAndPermissionSeeder.php": {
-    "mtime": 1796674638.1724946,
-    "seen": 1797541667.7537782,
-    "ast_hash": "5e9f29ad5e6fec70d3c7e1d14db45fbe",
+    "mtime": 1797544847.7572253,
+    "seen": 1797545303.6886258,
+    "ast_hash": "e90d4899f14473eed926b86c4e22743f",
     "semantic_hash": ""
   },
   "backend/package.json": {
@@ -924,9 +924,9 @@
     "semantic_hash": "1a03818ea91deb4f3989c6c994e5867c"
   },
   "backend/routes/api.php": {
-    "mtime": 1797543968.9469,
-    "seen": 1797544180.0631166,
-    "ast_hash": "5c11ddf887f9100363593ae9087c025f",
+    "mtime": 1797544955.8280537,
+    "seen": 1797545303.6886325,
+    "ast_hash": "d0ab6a9c1e728c1ecb3f9dd1a7913c31",
     "semantic_hash": ""
   },
   "backend/routes/channels.php": {
@@ -1134,9 +1134,9 @@
     "semantic_hash": ""
   },
   "frontend/src/App.tsx": {
-    "mtime": 1797544417.4457667,
-    "seen": 1797544445.7577403,
-    "ast_hash": "102f8a835eaa1fec6e07cf5990fe7e94",
+    "mtime": 1797545187.74561,
+    "seen": 1797545303.688702,
+    "ast_hash": "090175ae50fd8a1862bec037490b9dc0",
     "semantic_hash": ""
   },
   "frontend/src/components/billing/InvoiceReceiptPrinter.tsx": {
@@ -1194,9 +1194,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/layout/Sidebar.tsx": {
-    "mtime": 1797544418.664017,
-    "seen": 1797544445.757768,
-    "ast_hash": "3bb0de7dd26e4d6aed24763ee58e4b86",
+    "mtime": 1797545188.683472,
+    "seen": 1797545303.688729,
+    "ast_hash": "3f77f84d587083b8125f9df23f3260b5",
     "semantic_hash": ""
   },
   "frontend/src/components/ui/Badge.tsx": {
@@ -2010,9 +2010,9 @@
     "semantic_hash": ""
   },
   "backend/app/Services/RBAC/PermissionCatalogService.php": {
-    "mtime": 1796674379.1187692,
-    "seen": 1797541667.7537029,
-    "ast_hash": "279c28e8c06c177bb91fa87cd555f772",
+    "mtime": 1797544845.062224,
+    "seen": 1797545303.6885536,
+    "ast_hash": "af90d9c9a4377e43b3831349d9ff5d10",
     "semantic_hash": ""
   },
   "backend/app/Services/Scheduler/SchedulerSettingsService.php": {
@@ -2511,6 +2511,60 @@
     "mtime": 1797544415.3161666,
     "seen": 1797544445.757813,
     "ast_hash": "33ef53465919fd25aaa1f75f70096615",
+    "semantic_hash": ""
+  },
+  "backend/app/Http/Controllers/Api/V1/LeadController.php": {
+    "mtime": 1797544789.9965508,
+    "seen": 1797545303.6883247,
+    "ast_hash": "7473c3c9c1c10ec8c1f044b0e6ee5ae5",
+    "semantic_hash": ""
+  },
+  "backend/app/Models/Lead.php": {
+    "mtime": 1797544783.6912045,
+    "seen": 1797545303.6884472,
+    "ast_hash": "14bbfca0cb63b68bf978c916d03c1682",
+    "semantic_hash": ""
+  },
+  "backend/app/Models/LeadActivity.php": {
+    "mtime": 1797544784.5944092,
+    "seen": 1797545303.6884487,
+    "ast_hash": "76458e46b2cde583c658bf3eb737d114",
+    "semantic_hash": ""
+  },
+  "backend/app/Models/LeadStage.php": {
+    "mtime": 1797544782.6637554,
+    "seen": 1797545303.6884503,
+    "ast_hash": "5d8186b359a872f03728d2eac31d70fe",
+    "semantic_hash": ""
+  },
+  "backend/app/Policies/LeadPolicy.php": {
+    "mtime": 1797544789.0146496,
+    "seen": 1797545303.6884987,
+    "ast_hash": "ac99206f8d5c6db018319dfcad7d43de",
+    "semantic_hash": ""
+  },
+  "backend/app/Services/CRM/LeadPipelineService.php": {
+    "mtime": 1797544787.1837838,
+    "seen": 1797545303.6885269,
+    "ast_hash": "0067e0994f6943f868beaad3780b3f9f",
+    "semantic_hash": ""
+  },
+  "backend/database/migrations/2026_12_17_000002_create_lead_pipeline_tables.php": {
+    "mtime": 1797544780.8440983,
+    "seen": 1797545303.6886218,
+    "ast_hash": "4fc156cd83b22816786036cc3b5ea41a",
+    "semantic_hash": ""
+  },
+  "backend/tests/Feature/Phase3LeadPipelineTest.php": {
+    "mtime": 1797544938.1581874,
+    "seen": 1797545303.6886702,
+    "ast_hash": "33452f57d8399234270aaac4a0324ffb",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/leads/pages/LeadPipelinePage.tsx": {
+    "mtime": 1797545275.4440691,
+    "seen": 1797545303.6888006,
+    "ast_hash": "1fccdcfc3ac7d647841c8f444cb0748d",
     "semantic_hash": ""
   },
   "frontend/package-lock.json": {
