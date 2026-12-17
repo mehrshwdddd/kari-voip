@@ -8,6 +8,7 @@ use App\Models\Contact;
 use App\Models\Invoice;
 use App\Models\InvoiceInstallment;
 use App\Models\InvoiceItem;
+use App\Services\Accounting\LedgerService;
 use App\Services\ModuleSettingsManager;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -180,6 +181,8 @@ final class InvoiceService
                 'created_at' => now(),
             ]);
 
+            app(LedgerService::class)->postInvoiceIssued($invoice, $userId);
+
             return $invoice->load(['items', 'contact', 'branch', 'payments']);
         });
     }
@@ -234,6 +237,10 @@ final class InvoiceService
                 ]);
             }
 
+            if (! $alreadyLogged) {
+                app(LedgerService::class)->postInvoiceIssued($locked->fresh(), $userId);
+            }
+
             return $locked->fresh(['items', 'contact', 'branch', 'payments']);
         });
     }
@@ -272,6 +279,8 @@ final class InvoiceService
                     'created_at' => now(),
                 ]);
             }
+
+            app(LedgerService::class)->postInvoiceCancelled($locked, $userId, $reason);
 
             InvoiceInstallment::where('invoice_id', $locked->id)
                 ->where('status', 'pending')

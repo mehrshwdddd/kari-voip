@@ -7,6 +7,7 @@ use App\Models\Cheque;
 use App\Models\Contact;
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Services\Accounting\LedgerService;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -663,6 +664,8 @@ final class PaymentService
             'created_by' => $userId,
             'created_at' => now(),
         ]);
+
+        app(LedgerService::class)->postPaymentReceived($payment, $lockedInvoice, $userId);
     }
 
     private function toGatewayRial(int $amountMinor, string $currency): int

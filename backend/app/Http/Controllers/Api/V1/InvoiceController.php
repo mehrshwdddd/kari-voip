@@ -7,6 +7,7 @@ use App\Models\AccountingLog;
 use App\Models\Contact;
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Services\Accounting\LedgerService;
 use App\Services\Billing\InvoiceService;
 use App\Services\Billing\Money;
 use App\Services\Billing\PaymentService;
@@ -301,6 +302,8 @@ final class InvoiceController extends Controller
             $newBalanceMinor = Money::toMinor($locked->credit_balance) + $amountMinor;
             $locked->update(['credit_balance' => Money::format($newBalanceMinor)]);
 
+            $description = $validated['description'] ?? 'افزایش اعتبار کیف پول مشتری';
+
             AccountingLog::create([
                 'branch_id' => $locked->branch_id,
                 'reference_type' => 'payment',
@@ -309,10 +312,12 @@ final class InvoiceController extends Controller
                 'debit' => '0.00',
                 'credit' => Money::format($amountMinor),
                 'balance_after' => Money::format(Money::toMinor($locked->total_debt)),
-                'description' => $validated['description'] ?? 'افزایش اعتبار کیف پول مشتری',
+                'description' => $description,
                 'created_by' => $request->user()->id,
                 'created_at' => now(),
             ]);
+
+            app(LedgerService::class)->postWalletTopup($locked, $amountMinor, $request->user()->id, $description);
         });
 
         return response()->json([

@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\V1\DncController;
 use App\Http\Controllers\Api\V1\FacilityProfileController;
 use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\IvrFlowController;
+use App\Http\Controllers\Api\V1\LedgerController;
 use App\Http\Controllers\Api\V1\MedicalIntelligenceController;
 use App\Http\Controllers\Api\V1\MessagingController;
 use App\Http\Controllers\Api\V1\ModuleSettingsController;
@@ -306,6 +307,15 @@ Route::middleware(['auth:sanctum', 'throttle:api', 'audit'])->group(function () 
 
     Route::get('payments', [InvoiceController::class, 'payments']);
     Route::get('accounting-logs', [InvoiceController::class, 'accountingLogs']);
+
+    // Double-entry general ledger (accounts, journal entries, reversal, trial balance)
+    Route::prefix('accounting')->group(function () {
+        Route::get('accounts', [LedgerController::class, 'accounts']);
+        Route::get('trial-balance', [LedgerController::class, 'trialBalance']);
+        Route::get('journal-entries', [LedgerController::class, 'entries']);
+        Route::post('journal-entries', [LedgerController::class, 'store']);
+        Route::post('journal-entries/{entry}/reverse', [LedgerController::class, 'reverse']);
+    });
 
     // SMS & Messaging Automation (Phase 4 - Gate protected)
     Route::prefix('messages')->middleware('can:manage-messaging')->group(function () {
