@@ -15,6 +15,9 @@ use App\Http\Controllers\Api\V1\CreditNoteController;
 use App\Http\Controllers\Api\V1\DeveloperController;
 use App\Http\Controllers\Api\V1\DncController;
 use App\Http\Controllers\Api\V1\FacilityProfileController;
+use App\Http\Controllers\Api\V1\FeedbackController;
+use App\Http\Controllers\Api\V1\HealthController;
+use App\Http\Controllers\Api\V1\InboxController;
 use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\IvrFlowController;
 use App\Http\Controllers\Api\V1\LeadController;
@@ -76,6 +79,18 @@ Route::get('calls/{call}/recording/stream', [CallController::class, 'streamRecor
 // Iranian Payment Gateway Callback / Verification Webhook
 Route::match(['GET', 'POST'], 'payments/gateway/{gateway}/callback', [PaymentGatewayController::class, 'callback'])
     ->middleware('throttle:webhook');
+
+// Public operational health probe
+Route::get('health', [HealthController::class, 'show']);
+
+// Public NPS feedback page API
+Route::prefix('feedback')->group(function () {
+    Route::get('{token}', [FeedbackController::class, 'show']);
+    Route::post('{token}', [FeedbackController::class, 'submit'])->middleware('throttle:api');
+});
+
+// Multi-channel inbox inbound webhook (SMS/Bale/Eitaa/Web chat)
+Route::post('inbox/webhook/{channel}', [InboxController::class, 'webhook'])->middleware('throttle:webhook');
 
 // Public White-Label Branding Config (Landing / Login / Portal)
 Route::get('whitelabel/public', function (ModuleSettingsManager $settings) {
@@ -239,6 +254,8 @@ Route::middleware(['auth:sanctum', 'throttle:api', 'audit'])->group(function () 
     Route::get('tags', [ContactController::class, 'tags']);
     Route::post('tags', [ContactController::class, 'storeTag']);
     Route::get('contacts/{contact}/timeline', [ContactController::class, 'timeline']);
+    Route::get('contacts/{contact}/duplicates', [ContactController::class, 'duplicates']);
+    Route::post('contacts/{contact}/merge', [ContactController::class, 'merge']);
     Route::post('contacts/{contact}/notes', [ContactController::class, 'addNote']);
     Route::post('contacts/{contact}/wallet/topup', [InvoiceController::class, 'topupWallet']);
     Route::apiResource('contacts', ContactController::class);
@@ -329,6 +346,17 @@ Route::middleware(['auth:sanctum', 'throttle:api', 'audit'])->group(function () 
         Route::post('journal-entries', [LedgerController::class, 'store']);
         Route::post('journal-entries/{entry}/reverse', [LedgerController::class, 'reverse']);
     });
+
+    // Multi-channel unified inbox (SMS / Bale / Eitaa / Web chat)
+    Route::prefix('inbox')->group(function () {
+        Route::get('conversations', [InboxController::class, 'index']);
+        Route::post('conversations', [InboxController::class, 'store']);
+        Route::get('conversations/{conversation}', [InboxController::class, 'show']);
+        Route::post('conversations/{conversation}/messages', [InboxController::class, 'reply']);
+        Route::post('conversations/{conversation}/close', [InboxController::class, 'close']);
+    });
+
+    Route::get('feedback-summary', [FeedbackController::class, 'summary'])->middleware('can:view-reports');
 
     // SMS & Messaging Automation (Phase 4 - Gate protected)
     Route::prefix('messages')->middleware('can:manage-messaging')->group(function () {

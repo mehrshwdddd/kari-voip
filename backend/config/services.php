@@ -39,6 +39,18 @@ return [
         'webhook_secret' => env('VOIP_WEBHOOK_SECRET'),
     ],
 
+    'inbox' => [
+        'webhook_secret' => env('INBOX_WEBHOOK_SECRET'),
+    ],
+
+    'bale' => [
+        'bot_token' => env('BALE_BOT_TOKEN'),
+    ],
+
+    'eitaa' => [
+        'bot_token' => env('EITAA_BOT_TOKEN'),
+    ],
+
     'payment_gateways' => [
         'zarinpal' => [
             'merchant_id' => env('ZARINPAL_MERCHANT_ID', ''),

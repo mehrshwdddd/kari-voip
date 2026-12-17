@@ -1,0 +1,262 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Appointment;
+use App\Models\Contact;
+use App\Models\Conversation;
+use App\Models\Invoice;
+use App\Models\MessageLog;
+use App\Models\NpsResponse;
+use App\Models\Service;
+use App\Models\Staff;
+use App\Models\User;
+use Database\Seeders\RoleAndPermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+final class Phase3GrowthAndInboxTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $owner;
+
+    private Service $service;
+
+    private Staff $staff;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(RoleAndPermissionSeeder::class);
+        Http::fake(['*' => Http::response(['status' => 200, 'entries' => []], 200)]);
+
+        $this->owner = User::factory()->create(['status' => 'active']);
+        $this->owner->assignRole('owner');
+        $this->service = Service::create([
+            'name' => 'مشاوره',
+            'duration_minutes' => 30,
+            'price' => 500000,
+            'is_active' => true,
+        ]);
+        $this->staff = Staff::create(['name' => 'دکتر نادری', 'title' => 'متخصص', 'is_active' => true]);
+    }
+
+    private function makeContact(string $phone = '09121112233', array $extra = []): Contact
+    {
+        return Contact::create(array_merge([
+            'first_name' => 'سارا',
+            'last_name' => 'احمدی',
+            'phone_primary' => $phone,
+        ], $extra));
+    }
+
+    private function makeInvoice(Contact $contact, array $extra = []): Invoice
+    {
+        return Invoice::create(array_merge([
+            'invoice_number' => 'INV-'.strtoupper(uniqid()),
+            'contact_id' => $contact->id,
+            'status' => 'sent',
+            'is_proforma' => false,
+            'issue_date' => now()->subDays(20)->toDateString(),
+            'due_date' => now()->subDays(10)->toDateString(),
+            'total_amount' => '500000.00',
+            'paid_amount' => '100000.00',
+            'remaining_amount' => '400000.00',
+        ], $extra));
+    }
+
+    public function test_overdue_invoices_are_marked_and_dunning_sms_is_staged_idempotently(): void
+    {
+        $contact = $this->makeContact();
+        $invoice = $this->makeInvoice($contact);
+
+        $this->artisan('voicereachos:process-overdue-invoices')->assertSuccessful();
+
+        $invoice->refresh();
+        $this->assertSame('overdue', $invoice->status);
+        $this->assertSame(3, $invoice->dunning_level);
+        $this->assertNotNull($invoice->last_dunning_at);
+        $this->assertSame(1, MessageLog::where('reference_type', 'invoice_dunning')->where('reference_id', $invoice->id)->count());
+
+        // Running again on the same day must not send a duplicate reminder.
+        $this->artisan('voicereachos:process-overdue-invoices')->assertSuccessful();
+        $this->assertSame(1, MessageLog::where('reference_type', 'invoice_dunning')->where('reference_id', $invoice->id)->count());
+        $this->assertSame(3, $invoice->fresh()->dunning_level);
+    }
+
+    public function test_contact_merge_moves_records_combines_balances_and_soft_deletes_duplicate(): void
+    {
+        $primary = $this->makeContact('09123334455', [
+            'credit_balance' => '50000.00',
+            'total_debt' => '10000.00',
+            'email' => null,
+        ]);
+        $duplicate = $this->makeContact('09123334455', [
+            'credit_balance' => '20000.00',
+            'total_debt' => '5000.00',
+            'email' => 'dup@example.com',
+            'notes' => 'یادداشت تکراری',
+        ]);
+        $invoice = $this->makeInvoice($duplicate);
+
+        $response = $this->actingAs($this->owner, 'sanctum')
+            ->postJson("/api/v1/contacts/{$primary->id}/merge", [
+                'duplicate_contact_id' => $duplicate->id,
+            ])
+            ->assertOk();
+
+        $this->assertSame($primary->id, (int) $invoice->fresh()->contact_id);
+        $this->assertEquals(70000, (float) $primary->fresh()->credit_balance);
+        $this->assertEquals(15000, (float) $primary->fresh()->total_debt);
+        $this->assertSame('dup@example.com', $primary->fresh()->email);
+        $this->assertSoftDeleted('contacts', ['id' => $duplicate->id]);
+        $this->assertDatabaseHas('contact_merges', [
+            'primary_contact_id' => $primary->id,
+            'merged_contact_id' => $duplicate->id,
+            'merged_by' => $this->owner->id,
+        ]);
+        $this->assertGreaterThan(0, (int) ($response->json('moved')['invoices.contact_id'] ?? 0));
+
+        $this->actingAs($this->owner, 'sanctum')
+            ->postJson("/api/v1/contacts/{$primary->id}/merge", [
+                'duplicate_contact_id' => $primary->id,
+            ])
+            ->assertStatus(422);
+    }
+
+    public function test_nps_survey_is_sent_once_public_submission_and_summary_work(): void
+    {
+        $contact = $this->makeContact();
+        $appointment = Appointment::create([
+            'contact_id' => $contact->id,
+            'service_id' => $this->service->id,
+            'staff_id' => $this->staff->id,
+            'status' => 'completed',
+            'starts_at' => now()->subHours(3),
+            'ends_at' => now()->subHours(2),
+        ]);
+
+        $this->artisan('voicereachos:send-nps-surveys')->assertSuccessful();
+        $survey = NpsResponse::where('appointment_id', $appointment->id)->firstOrFail();
+        $this->assertSame('sent', $survey->status);
+        $this->assertSame(1, MessageLog::where('reference_type', 'nps_survey')->where('reference_id', $survey->id)->count());
+
+        $this->artisan('voicereachos:send-nps-surveys')->assertSuccessful();
+        $this->assertSame(1, NpsResponse::where('appointment_id', $appointment->id)->count());
+
+        $this->getJson("/api/v1/feedback/{$survey->token}")->assertOk()->assertJsonPath('survey.status', 'sent');
+        $this->postJson("/api/v1/feedback/{$survey->token}", ['score' => 10, 'comment' => 'عالی بود'])
+            ->assertOk()
+            ->assertJsonPath('survey.status', 'responded');
+        $this->postJson("/api/v1/feedback/{$survey->token}", ['score' => 9])->assertStatus(422);
+
+        $summary = $this->actingAs($this->owner, 'sanctum')
+            ->getJson('/api/v1/feedback-summary')
+            ->assertOk()
+            ->json('nps');
+        $this->assertSame(1, $summary['total']);
+        $this->assertEquals(100, $summary['nps']);
+    }
+
+    public function test_retention_recall_sends_once_and_skips_contacts_with_upcoming_appointments(): void
+    {
+        $inactive = $this->makeContact('09125556677');
+        Appointment::create([
+            'contact_id' => $inactive->id,
+            'service_id' => $this->service->id,
+            'staff_id' => $this->staff->id,
+            'status' => 'completed',
+            'starts_at' => now()->subDays(101),
+            'ends_at' => now()->subDays(100),
+        ]);
+
+        $hasUpcoming = $this->makeContact('09125556688');
+        Appointment::create([
+            'contact_id' => $hasUpcoming->id,
+            'service_id' => $this->service->id,
+            'staff_id' => $this->staff->id,
+            'status' => 'completed',
+            'starts_at' => now()->subDays(101),
+            'ends_at' => now()->subDays(100),
+        ]);
+        Appointment::create([
+            'contact_id' => $hasUpcoming->id,
+            'service_id' => $this->service->id,
+            'staff_id' => $this->staff->id,
+            'status' => 'scheduled',
+            'starts_at' => now()->addDays(3),
+            'ends_at' => now()->addDays(3)->addHour(),
+        ]);
+
+        $this->artisan('voicereachos:retention-recall --days=90')->assertSuccessful();
+        $this->assertSame(1, MessageLog::where('reference_type', 'retention_recall')->where('reference_id', $inactive->id)->count());
+        $this->assertNotNull($inactive->fresh()->last_recall_at);
+        $this->assertSame(0, MessageLog::where('reference_type', 'retention_recall')->where('reference_id', $hasUpcoming->id)->count());
+
+        $this->artisan('voicereachos:retention-recall --days=90')->assertSuccessful();
+        $this->assertSame(1, MessageLog::where('reference_type', 'retention_recall')->where('reference_id', $inactive->id)->count());
+    }
+
+    public function test_multi_channel_inbox_creates_conversation_replies_and_accepts_inbound_webhook(): void
+    {
+        $contact = $this->makeContact('09129990011');
+
+        $conversationId = $this->actingAs($this->owner, 'sanctum')
+            ->postJson('/api/v1/inbox/conversations', [
+                'channel' => 'sms',
+                'contact_id' => $contact->id,
+                'external_id' => $contact->phone_primary,
+                'subject' => 'پیگیری نوبت',
+            ])
+            ->assertCreated()
+            ->json('conversation.id');
+
+        $this->actingAs($this->owner, 'sanctum')
+            ->postJson("/api/v1/inbox/conversations/{$conversationId}/messages", ['body' => 'سلام، نوبت شما تأیید شد.'])
+            ->assertCreated()
+            ->assertJsonPath('data.sender_type', 'user');
+
+        $this->assertSame(1, MessageLog::where('reference_type', 'conversation')->where('reference_id', $conversationId)->count());
+
+        // Webhook requires configured secret; missing or wrong secret is rejected.
+        $this->postJson('/api/v1/inbox/webhook/sms', [
+            'external_id' => $contact->phone_primary,
+            'body' => 'بدون کلید',
+        ])->assertStatus(503);
+
+        config()->set('services.inbox.webhook_secret', 'test-inbox-secret');
+        $this->postJson('/api/v1/inbox/webhook/sms', [
+            'external_id' => $contact->phone_primary,
+            'body' => 'کلید اشتباه',
+        ], ['X-Inbox-Secret' => 'wrong'])->assertUnauthorized();
+
+        $this->postJson('/api/v1/inbox/webhook/sms', [
+            'external_id' => $contact->phone_primary,
+            'body' => 'ممنون، حتماً می‌آیم.',
+        ], ['X-Inbox-Secret' => 'test-inbox-secret'])->assertCreated();
+
+        $conversation = Conversation::with('messages')->findOrFail($conversationId);
+        $this->assertSame(2, $conversation->messages->count());
+        $this->assertSame(1, $conversation->unread_count);
+        $this->assertSame('web_chat', $this->actingAs($this->owner, 'sanctum')
+            ->postJson('/api/v1/inbox/conversations', ['channel' => 'web_chat', 'subject' => 'چت سایت'])
+            ->assertCreated()
+            ->json('conversation.channel'));
+
+        $doctor = User::factory()->create(['status' => 'active']);
+        $doctor->assignRole('doctor');
+        $this->actingAs($doctor, 'sanctum')->getJson('/api/v1/inbox/conversations')->assertForbidden();
+    }
+
+    public function test_health_probe_reports_database_cache_and_storage_status(): void
+    {
+        $this->getJson('/api/v1/health')
+            ->assertOk()
+            ->assertJsonPath('status', 'ok')
+            ->assertJsonPath('checks.database', true)
+            ->assertJsonPath('checks.cache', true)
+            ->assertJsonPath('checks.storage', true);
+    }
+}

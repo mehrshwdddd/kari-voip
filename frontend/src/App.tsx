@@ -34,6 +34,8 @@ const WorkflowsPage = lazy(() => import('./features/workflows/pages/WorkflowsPag
 const TasksPage = lazy(() => import('./features/tasks/pages/TasksPage').then((m) => ({ default: m.TasksPage })))
 const NotificationsPage = lazy(() => import('./features/notifications/pages/NotificationsPage').then((m) => ({ default: m.NotificationsPage })))
 const ReceptionQueuePage = lazy(() => import('./features/reception/pages/ReceptionQueuePage').then((m) => ({ default: m.ReceptionQueuePage })))
+const InboxPage = lazy(() => import('./features/inbox/pages/InboxPage').then((m) => ({ default: m.InboxPage })))
+const FeedbackPage = lazy(() => import('./features/feedback/pages/FeedbackPage').then((m) => ({ default: m.FeedbackPage })))
 
 const PageLoader: React.FC = () => (
   <div className="flex min-h-[40vh] items-center justify-center text-sm text-slate-500 dark:text-slate-400" dir="rtl">
@@ -69,6 +71,7 @@ export function App() {
             {/* Portal 2: Isolated Customer Self-Service Portal (OTP) */}
             <Route path="/portal" element={<PortalLoginPage />} />
             <Route path="/portal/dashboard" element={<PortalDashboardPage />} />
+            <Route path="/feedback/:token" element={<FeedbackPage />} />
 
             {/* Portal 3 & 4: Staff Workspace & Role-Guarded Super Admin Console */}
             <Route element={<AppLayout />}>
@@ -87,6 +90,7 @@ export function App() {
               <Route path="/accounting" element={<LedgerPage />} />
               <Route path="/leads" element={<LeadPipelinePage />} />
               <Route path="/messaging" element={<MessagingPage />} />
+              <Route path="/inbox" element={<InboxPage />} />
               <Route path="/ai-receptionist" element={<AIReceptionistPage />} />
               <Route path="/workflows" element={<WorkflowsPage />} />
               <Route path="/tasks" element={<TasksPage />} />

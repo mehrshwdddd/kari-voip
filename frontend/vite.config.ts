@@ -5,22 +5,17 @@ import path from 'path'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  resolve: {
-    alias: { '@': path.resolve(import.meta.dirname, './src') },
-  },
-  server: {
-    port: 5173,
-    proxy: {
-      '/api': {
-        target: 'http://127.0.0.1:8000',
-        changeOrigin: true,
-      },
-    },
-  },
   build: {
-    // vendor-pdf is lazy-loaded only when PDF export is used.
-    chunkSizeWarningLimit: 900,
+    // vendor-pdf chunks are lazy-loaded only when PDF export is used.
+    chunkSizeWarningLimit: 700,
     rollupOptions: {
+      onwarn(warning, warn) {
+        // Ignore the harmless third-party "use no memo" directive warning from react-compiler-runtime.
+        if (warning.message?.includes('use no memo') || warning.message?.includes('MODULE_LEVEL_DIRECTIVE')) {
+          return
+        }
+        warn(warning)
+      },
       output: {
         manualChunks(id) {
           if (id.includes('node_modules')) {
@@ -39,8 +34,11 @@ export default defineConfig({
             if (id.includes('recharts') || id.includes('d3-')) {
               return 'vendor-charts'
             }
-            if (id.includes('jspdf') || id.includes('html2canvas')) {
-              return 'vendor-pdf'
+            if (id.includes('jspdf')) {
+              return 'vendor-jspdf'
+            }
+            if (id.includes('html2canvas')) {
+              return 'vendor-html2canvas'
             }
             if (id.includes('framer-motion')) {
               return 'vendor-motion'
@@ -56,6 +54,18 @@ export default defineConfig({
             }
           }
         },
+      },
+    },
+  },
+  resolve: {
+    alias: { '@': path.resolve(import.meta.dirname, './src') },
+  },
+  server: {
+    port: 5173,
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true,
       },
     },
   },

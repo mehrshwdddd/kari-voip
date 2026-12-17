@@ -30,6 +30,13 @@ return [
 
     'silenced' => [],
 
+    // Alert thresholds (seconds waiting) for Horizon monitoring.
+    'waits' => [
+        'redis:default' => 60,
+        'redis:notifications' => 60,
+        'redis:webhooks' => 60,
+    ],
+
     'metrics' => [
         'trim' => [
             'recent' => 60,

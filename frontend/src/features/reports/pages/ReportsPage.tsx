@@ -9,6 +9,7 @@ import {
   Receipt,
   MessageSquare,
   ShieldAlert,
+  Star,
 } from 'lucide-react'
 import {
   ResponsiveContainer,
@@ -59,6 +60,16 @@ export const ReportsPage: React.FC = () => {
     queryKey: ['reports-users'],
     queryFn: async () => {
       const res = await apiClient.get('/reports/users')
+      return res.data
+    },
+  })
+
+  const { data: npsData } = useQuery<{
+    nps: { total: number; average: number; promoters: number; passives: number; detractors: number; nps: number }
+  }>({
+    queryKey: ['reports-nps'],
+    queryFn: async () => {
+      const res = await apiClient.get('/feedback-summary')
       return res.data
     },
   })
@@ -232,6 +243,30 @@ export const ReportsPage: React.FC = () => {
               </div>
             </Card>
           </div>
+
+          {/* Patient satisfaction (NPS) summary */}
+          {npsData?.nps && (
+            <Card className="p-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 dark:bg-amber-950/30">
+                    <Star className="h-5 w-5 text-amber-500" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-black text-slate-900 dark:text-slate-100">نظرسنجی رضایت بیماران (NPS)</div>
+                    <div className="text-[11px] text-slate-400 mt-0.5">
+                      امتیاز خالص {toPersianDigits(npsData.nps.nps)} · میانگین {toPersianDigits(npsData.nps.average)} از ۱۰ · {toPersianDigits(npsData.nps.total)} پاسخ
+                    </div>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-3 text-[11px]">
+                  <span className="text-emerald-600 font-bold">مروجین: {toPersianDigits(npsData.nps.promoters)}</span>
+                  <span className="text-amber-600 font-bold">منتقدین: {toPersianDigits(npsData.nps.detractors)}</span>
+                  <span className="text-slate-500">بی‌طرف: {toPersianDigits(npsData.nps.passives)}</span>
+                </div>
+              </div>
+            </Card>
+          )}
 
           {/* Recharts Analytics Grid */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

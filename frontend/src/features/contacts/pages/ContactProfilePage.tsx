@@ -13,6 +13,7 @@ import {
   Pin,
   Send,
   Plus,
+  GitMerge,
 } from 'lucide-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiClient } from '../../../lib/api/client'
@@ -36,6 +37,7 @@ export const ContactProfilePage: React.FC = () => {
   const [newNoteContent, setNewNoteContent] = useState('')
   const [newNoteType, setNewNoteType] = useState<'note' | 'task' | 'follow_up'>('note')
   const [isPinned, setIsPinned] = useState(false)
+  const [showMerge, setShowMerge] = useState(false)
 
   // Fetch Contact Customer 360
   const { data: contactData, isLoading } = useQuery<{ contact: Contact }>({
@@ -54,6 +56,41 @@ export const ContactProfilePage: React.FC = () => {
       return res.data
     },
     enabled: activeTab === 'timeline',
+  })
+
+  // Duplicate contacts for merge
+  const { data: duplicatesData, isLoading: duplicatesLoading } = useQuery<{
+    duplicates: Array<{
+      id: number
+      first_name: string
+      last_name?: string | null
+      phone_primary: string
+      email?: string | null
+      national_id?: string | null
+    }>
+  }>({
+    queryKey: ['contact-duplicates', id],
+    queryFn: async () => {
+      const res = await apiClient.get(`/contacts/${id}/duplicates`)
+      return res.data
+    },
+    enabled: showMerge && !!id,
+  })
+
+  const mergeMutation = useMutation({
+    mutationFn: async (duplicateId: number) => {
+      const res = await apiClient.post(`/contacts/${id}/merge`, {
+        duplicate_contact_id: duplicateId,
+      })
+      return res.data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['contact', id] })
+      queryClient.invalidateQueries({ queryKey: ['contact-timeline', id] })
+      queryClient.invalidateQueries({ queryKey: ['contacts'] })
+      queryClient.invalidateQueries({ queryKey: ['contact-duplicates', id] })
+      setShowMerge(false)
+    },
   })
 
   // Add Note Mutation
@@ -164,7 +201,15 @@ export const ContactProfilePage: React.FC = () => {
           </div>
 
           {/* Quick Call Action Button */}
-          <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <Button
+              size="md"
+              variant="outline"
+              icon={<GitMerge className="h-4 w-4" />}
+              onClick={() => setShowMerge((v) => !v)}
+            >
+              ادغام مخاطب تکراری
+            </Button>
             <Button
               size="md"
               icon={<Phone className="h-4 w-4" />}
@@ -229,6 +274,65 @@ export const ContactProfilePage: React.FC = () => {
           </div>
         </div>
       </Card>
+
+      {/* Duplicate contact merge panel */}
+      {showMerge && (
+        <Card className="p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-xs font-black text-slate-900 dark:text-slate-100">ادغام مخاطب تکراری</h3>
+              <p className="text-[11px] text-slate-400 mt-1">
+                پرونده، نوبت‌ها، فاکتورها و مانده مالی مخاطب تکراری به این مخاطب منتقل و مخاطب تکراری غیرفعال می‌شود.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowMerge(false)}
+              className="text-xs text-slate-400 hover:text-slate-700 cursor-pointer"
+            >
+              بستن
+            </button>
+          </div>
+
+          {duplicatesLoading ? (
+            <div className="text-xs text-slate-400">در حال بررسی مخاطبان تکراری...</div>
+          ) : (duplicatesData?.duplicates?.length ?? 0) === 0 ? (
+            <div className="text-xs text-slate-500">مخاطب تکراری با شماره، ایمیل یا کد ملی یکسان پیدا نشد.</div>
+          ) : (
+            <div className="space-y-2">
+              {duplicatesData?.duplicates.map((dup) => (
+                <div
+                  key={dup.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-700 p-3"
+                >
+                  <div>
+                    <div className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                      {dup.first_name} {dup.last_name || ''}
+                    </div>
+                    <div className="text-[11px] text-slate-400 mt-0.5" dir="ltr">
+                      {dup.phone_primary} {dup.national_id ? `· ${dup.national_id}` : ''} {dup.email ? `· ${dup.email}` : ''}
+                    </div>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    isLoading={mergeMutation.isPending}
+                    onClick={() => mergeMutation.mutate(dup.id)}
+                  >
+                    ادغام در این مخاطب
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {mergeMutation.isError && (
+            <div className="text-xs text-rose-600">
+              {(mergeMutation.error as any)?.response?.data?.message || 'ادغام مخاطب ناموفق بود.'}
+            </div>
+          )}
+        </Card>
+      )}
 
       {/* Tabs Row */}
       <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800">

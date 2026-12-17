@@ -86,6 +86,24 @@ Schedule::call(function (): void {
     ->when(fn (): bool => app(SchedulerSettingsService::class)->shouldRun('campaign_dispatch'))
     ->withoutOverlapping();
 
+// Phase 3: mark overdue invoices and send staged dunning SMS reminders
+Schedule::command('voicereachos:process-overdue-invoices')
+    ->dailyAt('09:00')
+    ->name('overdue-invoice-dunning')
+    ->withoutOverlapping();
+
+// Phase 3: send NPS survey SMS for recently completed visits
+Schedule::command('voicereachos:send-nps-surveys')
+    ->hourly()
+    ->name('nps-surveys')
+    ->withoutOverlapping();
+
+// Phase 3: weekly patient retention recall campaign
+Schedule::command('voicereachos:retention-recall --days=90')
+    ->weeklyOn(6, '10:00')
+    ->name('patient-retention-recall')
+    ->withoutOverlapping();
+
 // Phase 2: nightly full backup (database + recordings) with retention
 Schedule::command('voicereachos:backup --retention-days=30')
     ->dailyAt('02:00')

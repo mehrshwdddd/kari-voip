@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Contact;
 use App\Models\ContactTag;
+use App\Services\CRM\ContactMergeService;
 use App\Services\RBAC\PermissionCatalogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -177,6 +178,49 @@ final class ContactController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'مخاطب با موفقیت حذف گردید.',
+        ]);
+    }
+
+    public function duplicates(Contact $contact): JsonResponse
+    {
+        $this->authorize('view', $contact);
+
+        $duplicates = Contact::query()
+            ->where('id', '!=', $contact->id)
+            ->where(function ($query) use ($contact): void {
+                $query->where('phone_primary', $contact->phone_primary);
+                if ($contact->email) {
+                    $query->orWhere('email', $contact->email);
+                }
+                if ($contact->national_id) {
+                    $query->orWhere('national_id', $contact->national_id);
+                }
+            })
+            ->orderBy('id')
+            ->limit(20)
+            ->get(['id', 'first_name', 'last_name', 'phone_primary', 'email', 'national_id', 'status', 'branch_id']);
+
+        return response()->json(['duplicates' => $duplicates]);
+    }
+
+    public function merge(Request $request, Contact $contact, ContactMergeService $mergeService): JsonResponse
+    {
+        $this->authorize('update', $contact);
+
+        $validated = $request->validate([
+            'duplicate_contact_id' => ['required', 'integer', 'exists:contacts,id', 'different:'.$contact->id],
+        ]);
+
+        $duplicate = Contact::findOrFail((int) $validated['duplicate_contact_id']);
+        $this->authorize('update', $duplicate);
+
+        $result = $mergeService->merge($contact, $duplicate, $request->user());
+
+        return response()->json([
+            'success' => true,
+            'message' => 'مخاطب تکراری با موفقیت ادغام شد.',
+            'contact' => $result['primary_contact'],
+            'moved' => $result['moved'],
         ]);
     }
 

@@ -35,6 +35,9 @@ jobs:
       - name: Check code style (Pint)
         run: vendor/bin/pint --test
 
+      - name: Static analysis (Larastan/PHPStan)
+        run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
+
   frontend:
     runs-on: ubuntu-latest
     defaults:
@@ -52,6 +55,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Lint
+        run: npm run lint
 
       - name: Build
         run: npm run build
