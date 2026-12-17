@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'voip' => [
+        'webhook_secret' => env('VOIP_WEBHOOK_SECRET'),
+    ],
+
 ];

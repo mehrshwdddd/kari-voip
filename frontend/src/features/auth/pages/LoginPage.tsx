@@ -24,6 +24,7 @@ export const LoginPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [otpMessage, setOtpMessage] = useState<string | null>(null)
+  const [devOtp, setDevOtp] = useState<string | null>(null)
 
   const { setAuth } = useAuthStore()
   const navigate = useNavigate()
@@ -66,7 +67,9 @@ export const LoginPage: React.FC = () => {
       const response = await apiClient.post('/auth/login/otp/request', { phone })
       setOtpSent(true)
       setOtpMessage(response.data.message)
+      setDevOtp(response.data.debug_otp ? String(response.data.debug_otp) : null)
     } catch (err: any) {
+      setDevOtp(null)
       setError(
         err.response?.data?.errors?.phone?.[0] ||
           err.response?.data?.message ||
@@ -213,6 +216,28 @@ export const LoginPage: React.FC = () => {
               </form>
             ) : (
               <form onSubmit={handleVerifyOtp} className="space-y-4">
+                {devOtp && (
+                  <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 text-right">
+                    <div className="text-[11px] font-bold text-amber-700 dark:text-amber-400">
+                      کد ورود آزمایشی (حالت توسعه)
+                    </div>
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      <span
+                        dir="ltr"
+                        className="font-mono text-lg font-black tracking-[0.3em] text-amber-800 dark:text-amber-300"
+                      >
+                        {devOtp}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setOtpCode(devOtp)}
+                        className="rounded-lg bg-amber-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-amber-700 cursor-pointer"
+                      >
+                        درج کد
+                      </button>
+                    </div>
+                  </div>
+                )}
                 <div className="space-y-2">
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 text-center">
                     {fa.auth.otpCode}
@@ -224,7 +249,11 @@ export const LoginPage: React.FC = () => {
                 </Button>
                 <button
                   type="button"
-                  onClick={() => setOtpSent(false)}
+                  onClick={() => {
+                    setOtpSent(false)
+                    setDevOtp(null)
+                    setOtpCode('')
+                  }}
                   className="w-full text-center text-xs text-slate-400 hover:text-slate-600 pt-2 flex items-center justify-center gap-1 cursor-pointer"
                 >
                   <ArrowLeftIcon className="h-3.5 w-3.5" />

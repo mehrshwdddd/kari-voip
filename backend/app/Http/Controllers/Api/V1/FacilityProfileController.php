@@ -7,6 +7,7 @@ use App\Models\CompanyProfile;
 use App\Services\Medical\FacilityProfileService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 final class FacilityProfileController extends Controller
 {
@@ -21,6 +22,8 @@ final class FacilityProfileController extends Controller
 
     public function update(Request $request): JsonResponse
     {
+        Gate::authorize('manage-module-settings');
+
         $validated = $request->validate([
             'facility_profile' => ['required', 'string', 'in:solo_doctor,clinic,polyclinic,hospital'],
             'enabled_medical_modules' => ['nullable', 'array'],

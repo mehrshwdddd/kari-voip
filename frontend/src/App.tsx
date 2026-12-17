@@ -6,6 +6,7 @@ import { RoleGuard } from './components/layout/RoleGuard'
 
 const LandingPage = lazy(() => import('./features/landing/pages/LandingPage').then((m) => ({ default: m.LandingPage })))
 const LoginPage = lazy(() => import('./features/auth/pages/LoginPage').then((m) => ({ default: m.LoginPage })))
+const TwoFactorPage = lazy(() => import('./features/auth/pages/TwoFactorPage').then((m) => ({ default: m.TwoFactorPage })))
 const SetupWizardPage = lazy(() => import('./features/setup/pages/SetupWizardPage').then((m) => ({ default: m.SetupWizardPage })))
 const PortalLoginPage = lazy(() => import('./features/portal/pages/PortalLoginPage').then((m) => ({ default: m.PortalLoginPage })))
 const PortalDashboardPage = lazy(() => import('./features/portal/pages/PortalDashboardPage').then((m) => ({ default: m.PortalDashboardPage })))
@@ -60,6 +61,7 @@ export function App() {
             {/* Portal 1: Public Commercial Landing, Login & Setup */}
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/2fa" element={<TwoFactorPage />} />
             <Route path="/setup" element={<SetupWizardPage />} />
 
             {/* Portal 2: Isolated Customer Self-Service Portal (OTP) */}

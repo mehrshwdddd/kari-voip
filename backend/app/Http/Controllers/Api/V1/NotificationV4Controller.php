@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\Notifications\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 final class NotificationV4Controller extends Controller
 {
@@ -82,8 +83,10 @@ final class NotificationV4Controller extends Controller
         return response()->json(['message' => 'تنظیمات کانال‌های اعلان و ساعات سکوت ذخیره شد.']);
     }
 
-    public function broadcasts(): JsonResponse
+    public function broadcasts(Request $request): JsonResponse
     {
+        Gate::authorize('manage-broadcasts');
+
         return response()->json([
             'data' => NotificationBroadcast::with('creator:id,name')->latest()->limit(50)->get(),
         ]);
@@ -91,6 +94,8 @@ final class NotificationV4Controller extends Controller
 
     public function sendBroadcast(Request $request): JsonResponse
     {
+        Gate::authorize('manage-broadcasts');
+
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:180'],
             'body' => ['required', 'string', 'max:2000'],

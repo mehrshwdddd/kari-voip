@@ -18,8 +18,15 @@ final class StatefulWorkflowController extends Controller
         private readonly StatefulWorkflowEngineService $engine
     ) {}
 
-    public function getGraph(AutomationWorkflow $workflow): JsonResponse
+    private function authorizeAbility(Request $request, string $ability): void
     {
+        abort_unless($request->user()?->can($ability), 403, 'شما مجوز دسترسی به گردش کار را ندارید.');
+    }
+
+    public function getGraph(Request $request, AutomationWorkflow $workflow): JsonResponse
+    {
+        $this->authorizeAbility($request, 'workflows.view');
+
         return response()->json([
             'workflow' => $workflow,
             'nodes' => WorkflowNode::where('workflow_id', $workflow->id)->get(),
@@ -29,6 +36,8 @@ final class StatefulWorkflowController extends Controller
 
     public function saveGraph(Request $request, AutomationWorkflow $workflow): JsonResponse
     {
+        $this->authorizeAbility($request, 'workflows.manage');
+
         $validated = $request->validate([
             'nodes' => ['required', 'array', 'min:1'],
             'nodes.*.node_key' => ['required', 'string', 'max:64'],
@@ -76,6 +85,8 @@ final class StatefulWorkflowController extends Controller
 
     public function instances(Request $request): JsonResponse
     {
+        $this->authorizeAbility($request, 'workflows.view');
+
         $query = WorkflowInstance::with('workflow:id,name,trigger_event')->latest();
         if ($request->filled('status')) {
             $query->where('status', $request->string('status'));
@@ -86,6 +97,12 @@ final class StatefulWorkflowController extends Controller
 
     public function startInstance(Request $request, AutomationWorkflow $workflow): JsonResponse
     {
+        abort_unless(
+            $request->user()?->can('workflows.manage') || $request->user()?->can('workflows.instances.control'),
+            403,
+            'شما مجوز آغاز گردش کار را ندارید.'
+        );
+
         $validated = $request->validate([
             'subject_type' => ['required', 'string', 'in:appointment,invoice,contact,call,task'],
             'subject_id' => ['required', 'integer', 'min:1'],
@@ -111,6 +128,8 @@ final class StatefulWorkflowController extends Controller
 
     public function advanceInstance(Request $request, WorkflowInstance $instance): JsonResponse
     {
+        $this->authorizeAbility($request, 'workflows.instances.control');
+
         $updated = $this->engine->advance($instance, $request->input('context', []));
 
         return response()->json([
@@ -119,8 +138,10 @@ final class StatefulWorkflowController extends Controller
         ]);
     }
 
-    public function goBackInstance(WorkflowInstance $instance): JsonResponse
+    public function goBackInstance(Request $request, WorkflowInstance $instance): JsonResponse
     {
+        $this->authorizeAbility($request, 'workflows.instances.control');
+
         $updated = $this->engine->goBack($instance);
 
         return response()->json([

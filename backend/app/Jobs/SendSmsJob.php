@@ -2,14 +2,14 @@
 
 namespace App\Jobs;
 
-use App\Models\Message;
-use App\Services\Messaging\SmsService;
+use App\Services\Messaging\SmsManager;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
+use RuntimeException;
 use Throwable;
 
 final class SendSmsJob implements ShouldQueue
@@ -32,24 +32,19 @@ final class SendSmsJob implements ShouldQueue
         $this->onQueue('notifications');
     }
 
-    public function handle(SmsService $smsService): void
+    public function handle(SmsManager $smsManager): void
     {
         try {
-            $result = $smsService->send($this->recipientPhone, $this->body);
+            $log = $smsManager->sendSms(
+                $this->recipientPhone,
+                $this->body,
+                $this->contactId,
+                null,
+                ['reference_type' => $this->context]
+            );
 
-            if (class_exists(Message::class)) {
-                Message::create([
-                    'branch_id' => $this->branchId,
-                    'contact_id' => $this->contactId,
-                    'channel' => 'sms',
-                    'direction' => 'outbound',
-                    'recipient' => $this->recipientPhone,
-                    'body' => $this->body,
-                    'status' => ($result['success'] ?? false) ? 'sent' : 'failed',
-                    'provider_message_id' => $result['message_id'] ?? null,
-                    'sent_by' => $this->userId,
-                    'sent_at' => now(),
-                ]);
+            if ($log->status !== 'sent') {
+                throw new RuntimeException('SMS provider rejected the message (status: '.$log->status.').');
             }
         } catch (Throwable $e) {
             Log::warning('SendSmsJob failed', [

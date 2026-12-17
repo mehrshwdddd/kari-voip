@@ -7,6 +7,7 @@ use App\Models\BankAccount;
 use App\Models\PosTerminal;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 final class TreasurySettingsController extends Controller
 {
@@ -20,6 +21,8 @@ final class TreasurySettingsController extends Controller
 
     public function storeBankAccount(Request $request): JsonResponse
     {
+        Gate::authorize('manage-treasury');
+
         $validated = $request->validate([
             'branch_id' => ['nullable', 'exists:branches,id'],
             'bank_name' => ['required', 'string', 'max:100'],
@@ -38,8 +41,10 @@ final class TreasurySettingsController extends Controller
         ], 201);
     }
 
-    public function destroyBankAccount(BankAccount $bankAccount): JsonResponse
+    public function destroyBankAccount(Request $request, BankAccount $bankAccount): JsonResponse
     {
+        Gate::authorize('manage-treasury');
+
         $bankAccount->delete();
 
         return response()->json(['message' => 'حساب بانکی حذف شد.']);
@@ -47,6 +52,8 @@ final class TreasurySettingsController extends Controller
 
     public function storePosTerminal(Request $request): JsonResponse
     {
+        Gate::authorize('manage-treasury');
+
         $validated = $request->validate([
             'branch_id' => ['nullable', 'exists:branches,id'],
             'title' => ['required', 'string', 'max:120'],
@@ -64,8 +71,10 @@ final class TreasurySettingsController extends Controller
         ], 201);
     }
 
-    public function destroyPosTerminal(PosTerminal $posTerminal): JsonResponse
+    public function destroyPosTerminal(Request $request, PosTerminal $posTerminal): JsonResponse
     {
+        Gate::authorize('manage-treasury');
+
         $posTerminal->delete();
 
         return response()->json(['message' => 'دستگاه کارتخوان حذف شد.']);

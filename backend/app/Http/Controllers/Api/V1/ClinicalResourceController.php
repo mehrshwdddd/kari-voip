@@ -41,6 +41,8 @@ final class ClinicalResourceController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        abort_unless($request->user()?->can('resources.manage'), 403, 'شما مجوز مدیریت منابع درمانی را ندارید.');
+
         $validated = $request->validate([
             'branch_id' => ['nullable', 'exists:branches,id'],
             'name' => ['required', 'string', 'max:120'],
@@ -66,6 +68,12 @@ final class ClinicalResourceController extends Controller
 
     public function updateStatus(Request $request, ClinicalResource $clinicalResource): JsonResponse
     {
+        abort_unless(
+            $request->user()?->can('resources.manage') || $request->user()?->can('reception.queue.manage'),
+            403,
+            'شما مجوز تغییر وضعیت منابع درمانی را ندارید.'
+        );
+
         $validated = $request->validate([
             'status' => ['required', 'string', 'in:available,occupied,cleaning,maintenance'],
             'notes' => ['nullable', 'string', 'max:255'],
@@ -83,8 +91,10 @@ final class ClinicalResourceController extends Controller
         ]);
     }
 
-    public function destroy(ClinicalResource $clinicalResource): JsonResponse
+    public function destroy(Request $request, ClinicalResource $clinicalResource): JsonResponse
     {
+        abort_unless($request->user()?->can('resources.manage'), 403, 'شما مجوز حذف منابع درمانی را ندارید.');
+
         $clinicalResource->delete();
 
         return response()->json(['message' => 'منبع درمانی حذف شد.']);

@@ -24,7 +24,7 @@ final class ModuleSettingsController extends Controller
         $all = [];
 
         foreach ($this->settings->supportedModules() as $module) {
-            $all[$module] = $this->settings->get($module, $branchId);
+            $all[$module] = $this->present($request, $module, $this->settings->get($module, $branchId));
         }
 
         return response()->json([
@@ -40,7 +40,7 @@ final class ModuleSettingsController extends Controller
         $branchId = $request->integer('branch_id') ?: null;
 
         try {
-            $data = $this->settings->get($module, $branchId);
+            $data = $this->present($request, $module, $this->settings->get($module, $branchId));
         } catch (InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 404);
         }
@@ -76,5 +76,20 @@ final class ModuleSettingsController extends Controller
             'branch_id' => $branchId,
             'data' => $updated,
         ]);
+    }
+
+    /**
+     * Hide provider secrets (e.g. AI api_key) from users who cannot manage settings.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function present(Request $request, string $module, array $data): array
+    {
+        if ($module === 'ai' && array_key_exists('api_key', $data) && ! $request->user()?->can('manage-module-settings')) {
+            $data['api_key'] = ((string) $data['api_key'] !== '') ? '********' : '';
+        }
+
+        return $data;
     }
 }

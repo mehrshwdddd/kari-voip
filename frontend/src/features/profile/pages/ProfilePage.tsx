@@ -26,6 +26,7 @@ import {
 import { IranianIdentityInput } from '../../../components/vibefarsi/IranianIdentityInput'
 import { PersianPasswordInput } from '../../../components/vibefarsi/PersianPasswordInput'
 import { CustomColorStudio } from '../../../components/settings/CustomColorStudio'
+import { TwoFactorSettings } from '../../../components/settings/TwoFactorSettings'
 import { cn } from '../../../lib/utils'
 
 interface ProfileData {
@@ -86,6 +87,16 @@ export const ProfilePage: React.FC = () => {
       return res.data.data
     },
   })
+
+  const { data: is2faEnabledData } = useQuery<boolean>({
+    queryKey: ['auth-me-2fa'],
+    queryFn: async () => {
+      const res = await api.get('/auth/me')
+      return Boolean(res.data?.user?.is_2fa_enabled)
+    },
+  })
+
+  const is2faEnabled = Boolean(is2faEnabledData)
 
   const { data: sessions = [], isLoading: sessionsLoading } = useQuery<ActiveSession[]>({
     queryKey: ['user-sessions'],
@@ -224,9 +235,9 @@ export const ProfilePage: React.FC = () => {
               <Chip
                 size="sm"
                 variant="soft"
-                color={profile?.two_factor_enabled ? 'success' : 'warning'}
+                color={is2faEnabled ? 'success' : 'warning'}
               >
-                {profile?.two_factor_enabled ? 'احراز دو مرحله‌ای فعال' : 'احراز دو مرحله‌ای غیرفعال'}
+                {is2faEnabled ? 'احراز دو مرحله‌ای فعال' : 'احراز دو مرحله‌ای غیرفعال'}
               </Chip>
             </div>
           </div>
@@ -361,46 +372,50 @@ export const ProfilePage: React.FC = () => {
           )}
 
           {activeTab === 'security' && (
-            <Card className="border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-3xl">
-              <Card.Content className="p-6 space-y-5">
-                <div className="flex items-center gap-2 text-sm font-black text-slate-900 dark:text-white">
-                  <ShieldCheckIcon className="h-5 w-5 text-blue-600" />
-                  <span>تغییر رمز عبور حساب کاربری</span>
-                </div>
+            <div className="space-y-6">
+              <Card className="border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-3xl">
+                <Card.Content className="p-6 space-y-5">
+                  <div className="flex items-center gap-2 text-sm font-black text-slate-900 dark:text-white">
+                    <ShieldCheckIcon className="h-5 w-5 text-blue-600" />
+                    <span>تغییر رمز عبور حساب کاربری</span>
+                  </div>
 
-                <div className="space-y-4 max-w-lg">
-                  <PersianPasswordInput
-                    label="رمز عبور فعلی"
-                    value={currentPassword}
-                    onChange={setCurrentPassword}
-                    required
-                  />
+                  <div className="space-y-4 max-w-lg">
+                    <PersianPasswordInput
+                      label="رمز عبور فعلی"
+                      value={currentPassword}
+                      onChange={setCurrentPassword}
+                      required
+                    />
 
-                  <PersianPasswordInput
-                    label="رمز عبور جدید (حداقل ۸ کاراکتر)"
-                    value={newPassword}
-                    onChange={setNewPassword}
-                    showStrength
-                    required
-                  />
+                    <PersianPasswordInput
+                      label="رمز عبور جدید (حداقل ۸ کاراکتر)"
+                      value={newPassword}
+                      onChange={setNewPassword}
+                      showStrength
+                      required
+                    />
 
-                  <PersianPasswordInput
-                    label="تکرار رمز عبور جدید"
-                    value={confirmPassword}
-                    onChange={setConfirmPassword}
-                    required
-                  />
-                </div>
+                    <PersianPasswordInput
+                      label="تکرار رمز عبور جدید"
+                      value={confirmPassword}
+                      onChange={setConfirmPassword}
+                      required
+                    />
+                  </div>
 
-                <Button
-                  variant="primary"
-                  isDisabled={updatePasswordMutation.isPending || !currentPassword || !newPassword}
-                  onPress={() => updatePasswordMutation.mutate()}
-                >
-                  {updatePasswordMutation.isPending ? 'در حال ثبت...' : 'به‌روزرسانی رمز عبور'}
-                </Button>
-              </Card.Content>
-            </Card>
+                  <Button
+                    variant="primary"
+                    isDisabled={updatePasswordMutation.isPending || !currentPassword || !newPassword}
+                    onPress={() => updatePasswordMutation.mutate()}
+                  >
+                    {updatePasswordMutation.isPending ? 'در حال ثبت...' : 'به‌روزرسانی رمز عبور'}
+                  </Button>
+                </Card.Content>
+              </Card>
+
+              <TwoFactorSettings />
+            </div>
           )}
 
           {activeTab === 'sessions' && (

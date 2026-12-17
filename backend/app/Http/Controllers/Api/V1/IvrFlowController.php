@@ -17,8 +17,15 @@ final class IvrFlowController extends Controller
         private readonly IVRFlowEngine $flowEngine
     ) {}
 
-    public function index(): JsonResponse
+    private function authorizeManage(Request $request): void
     {
+        abort_unless($request->user()?->can('manage-ivr'), 403, 'شما مجوز مدیریت منشی هوشمند را ندارید.');
+    }
+
+    public function index(Request $request): JsonResponse
+    {
+        $this->authorizeManage($request);
+
         $flows = IvrFlow::orderByDesc('is_active')->latest()->get();
         $recentSessions = IvrSession::with('call.contact:id,first_name,last_name,phone_primary')
             ->latest('started_at')
@@ -37,6 +44,8 @@ final class IvrFlowController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        $this->authorizeManage($request);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
@@ -65,8 +74,10 @@ final class IvrFlowController extends Controller
         ], 201);
     }
 
-    public function show(IvrFlow $flow): JsonResponse
+    public function show(Request $request, IvrFlow $flow): JsonResponse
     {
+        $this->authorizeManage($request);
+
         return response()->json([
             'flow' => $flow,
         ]);
@@ -74,6 +85,8 @@ final class IvrFlowController extends Controller
 
     public function update(Request $request, IvrFlow $flow): JsonResponse
     {
+        $this->authorizeManage($request);
+
         $validated = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
@@ -96,8 +109,10 @@ final class IvrFlowController extends Controller
         ]);
     }
 
-    public function destroy(IvrFlow $flow): JsonResponse
+    public function destroy(Request $request, IvrFlow $flow): JsonResponse
     {
+        $this->authorizeManage($request);
+
         $flow->delete();
 
         return response()->json([
@@ -106,8 +121,10 @@ final class IvrFlowController extends Controller
         ]);
     }
 
-    public function publish(IvrFlow $flow): JsonResponse
+    public function publish(Request $request, IvrFlow $flow): JsonResponse
     {
+        $this->authorizeManage($request);
+
         IvrFlow::where('id', '!=', $flow->id)->update(['is_active' => false]);
 
         $flow->update([
@@ -124,6 +141,8 @@ final class IvrFlowController extends Controller
 
     public function updateReceptionMode(Request $request): JsonResponse
     {
+        $this->authorizeManage($request);
+
         $validated = $request->validate([
             'reception_mode' => ['required', 'string', 'in:human_only,ai_only,hybrid'],
         ]);
@@ -152,6 +171,8 @@ final class IvrFlowController extends Controller
      */
     public function simulate(Request $request): JsonResponse
     {
+        $this->authorizeManage($request);
+
         $validated = $request->validate([
             'caller_number' => ['nullable', 'string', 'max:30'],
             'utterance' => ['nullable', 'string', 'max:2000'],
@@ -174,8 +195,10 @@ final class IvrFlowController extends Controller
     // Campaign Workflow Visual Builder Endpoints
     // =========================================================================
 
-    public function campaignWorkflows(): JsonResponse
+    public function campaignWorkflows(Request $request): JsonResponse
     {
+        $this->authorizeManage($request);
+
         return response()->json([
             'workflows' => CampaignWorkflow::latest()->get(),
         ]);
@@ -183,6 +206,8 @@ final class IvrFlowController extends Controller
 
     public function storeCampaignWorkflow(Request $request): JsonResponse
     {
+        $this->authorizeManage($request);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'campaign_id' => ['nullable', 'exists:campaigns,id'],
@@ -203,6 +228,8 @@ final class IvrFlowController extends Controller
 
     public function updateCampaignWorkflow(Request $request, CampaignWorkflow $workflow): JsonResponse
     {
+        $this->authorizeManage($request);
+
         $validated = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
             'nodes' => ['sometimes', 'array'],

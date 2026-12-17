@@ -39,9 +39,15 @@ final class VoipWebhookController extends Controller
             ], 401);
         }
 
-        $secret = (string) config('services.voip.webhook_secret', env('VOIP_WEBHOOK_SECRET', 'voicereach_voip_secret'));
+        $secret = (string) config('services.voip.webhook_secret', '');
+        if ($secret === '') {
+            return response()->json([
+                'message' => 'Webhook secret is not configured.',
+            ], 503);
+        }
         $rawPayload = $request->getContent();
         $expectedSignature = hash_hmac('sha256', "{$timestamp}.{$rawPayload}", $secret);
+
 
         if (! hash_equals($expectedSignature, $signature)) {
             return response()->json([

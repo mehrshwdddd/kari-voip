@@ -13,6 +13,7 @@ use App\Services\Messaging\DomesticMessengerService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 final class MedicalIntelligenceController extends Controller
 {
@@ -26,6 +27,8 @@ final class MedicalIntelligenceController extends Controller
      */
     public function kpis(Request $request): JsonResponse
     {
+        Gate::authorize('view-reports');
+
         $from = $request->filled('from') ? Carbon::parse($request->string('from'))->startOfDay() : now()->subDays(30)->startOfDay();
         $to = $request->filled('to') ? Carbon::parse($request->string('to'))->endOfDay() : now()->endOfDay();
 
@@ -116,6 +119,8 @@ final class MedicalIntelligenceController extends Controller
 
     public function sendDomesticMessenger(Request $request): JsonResponse
     {
+        Gate::authorize('manage-messaging');
+
         $validated = $request->validate([
             'channel' => ['required', 'string', 'in:bale,eitaa'],
             'chat_id' => ['required', 'string', 'max:120'],

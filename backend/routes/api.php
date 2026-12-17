@@ -56,7 +56,7 @@ Route::prefix('auth')->group(function () {
 // System Setup & Installation Wizard (Unauthenticated)
 Route::prefix('setup')->group(function () {
     Route::get('status', [SetupController::class, 'status']);
-    Route::post('install', [SetupController::class, 'install']);
+    Route::post('install', [SetupController::class, 'install'])->middleware('throttle:auth');
 });
 
 // VoIP Webhook (HMAC-SHA256 + Timestamp + Idempotency protected)
@@ -86,6 +86,7 @@ Route::middleware(['auth:sanctum', 'throttle:api', 'audit'])->group(function () 
         Route::get('me', [AuthController::class, 'me']);
         Route::put('profile', [AuthController::class, 'updateProfile']);
         Route::post('2fa/enable', [AuthController::class, 'enable2fa']);
+        Route::post('2fa/confirm', [AuthController::class, 'confirm2fa']);
         Route::post('logout', [AuthController::class, 'logout']);
     });
 

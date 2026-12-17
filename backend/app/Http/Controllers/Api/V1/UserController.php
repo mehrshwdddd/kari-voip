@@ -44,6 +44,8 @@ final class UserController extends Controller
     {
         $this->authorize('create', User::class);
 
+        $actor = $request->user();
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
@@ -53,6 +55,13 @@ final class UserController extends Controller
             'role' => ['required', 'string', 'exists:roles,name'],
             'status' => ['nullable', 'string', 'in:active,inactive,suspended'],
         ]);
+
+        if ($validated['role'] === 'owner' && ! $actor->hasRole('owner')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'فقط مالک سیستم می‌تواند نقش owner را تخصیص دهد.',
+            ], 403);
+        }
 
         $user = User::create([
             'name' => $validated['name'],
@@ -85,6 +94,10 @@ final class UserController extends Controller
     {
         $this->authorize('update', $user);
 
+        $actor = $request->user();
+        $isSelf = (int) $actor->id === (int) $user->id;
+        $canManageUsers = $actor->can('users.update');
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
@@ -99,11 +112,15 @@ final class UserController extends Controller
             'name' => $validated['name'],
             'email' => strtolower($validated['email']),
             'phone' => $validated['phone'] ?? null,
-            'branch_id' => $validated['branch_id'] ?? null,
         ];
 
-        if (! empty($validated['status'])) {
-            $data['status'] = $validated['status'];
+        // Self-service profile edits cannot change branch, status or role
+        if ($canManageUsers) {
+            $data['branch_id'] = $validated['branch_id'] ?? null;
+
+            if (! empty($validated['status'])) {
+                $data['status'] = $validated['status'];
+            }
         }
 
         if (! empty($validated['password'])) {
@@ -112,8 +129,17 @@ final class UserController extends Controller
 
         $user->update($data);
 
-        if (! empty($validated['role'])) {
-            $user->syncRoles([$validated['role']]);
+        if ($canManageUsers && ! empty($validated['role'])) {
+            if ($validated['role'] === 'owner' && ! $actor->hasRole('owner')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'فقط مالک سیستم می‌تواند نقش owner را تخصیص دهد.',
+                ], 403);
+            }
+
+            if (! $isSelf || $actor->hasRole('owner')) {
+                $user->syncRoles([$validated['role']]);
+            }
         }
 
         return response()->json([
@@ -138,6 +164,13 @@ final class UserController extends Controller
     public function resetPassword(Request $request, User $user): JsonResponse
     {
         $this->authorize('update', $user);
+
+        if ((int) $request->user()->id !== (int) $user->id && ! $request->user()->can('users.update')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'شما مجوز تغییر رمز عبور سایر کاربران را ندارید.',
+            ], 403);
+        }
 
         $validated = $request->validate([
             'password' => ['required', 'string', 'min:8'],

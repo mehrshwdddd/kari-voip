@@ -30,6 +30,10 @@ return Application::configure(basePath: dirname(__DIR__))
             NormalizePersianInput::class,
         ]);
 
+        $middleware->api(append: [
+            EnsureValidLicenseMiddleware::class,
+        ]);
+
         $middleware->alias([
             'audit' => AuditActivity::class,
             'license' => EnsureValidLicenseMiddleware::class,

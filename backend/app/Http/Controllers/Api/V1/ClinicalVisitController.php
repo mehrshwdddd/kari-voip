@@ -104,6 +104,13 @@ final class ClinicalVisitController extends Controller
 
     public function accessLogs(Request $request, Contact $contact): JsonResponse
     {
+        $user = $request->user();
+        if (! $user->hasRole('owner') && ! $user->hasRole('branch_manager') && ! $user->can('emr.view')) {
+            return response()->json([
+                'message' => 'دسترسی به گزارش‌های نظارتی پرونده بالینی صرفاً برای مدیران و کادر درمان مجاز است.',
+            ], 403);
+        }
+
         $logs = PatientAccessLog::with('user:id,name,email')
             ->where('contact_id', $contact->id)
             ->latest('created_at')

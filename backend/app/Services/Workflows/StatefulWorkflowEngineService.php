@@ -110,6 +110,7 @@ final class StatefulWorkflowEngineService
         $instance->update([
             'current_node_key' => $targetNode->node_key,
             'status' => WorkflowInstance::STATUS_ACTIVE,
+            'resume_at' => null,
         ]);
 
         // Execute target node behavior
@@ -178,6 +179,32 @@ final class StatefulWorkflowEngineService
         });
 
         return $instance->fresh();
+    }
+
+    /**
+     * Resume workflow instances paused on a DELAY node whose resume time has arrived.
+     */
+    public function resumeDueDelays(): int
+    {
+        $due = WorkflowInstance::where('status', WorkflowInstance::STATUS_WAITING_DELAY)
+            ->whereNotNull('resume_at')
+            ->where('resume_at', '<=', now())
+            ->orderBy('resume_at')
+            ->limit(50)
+            ->get();
+
+        $resumed = 0;
+
+        foreach ($due as $instance) {
+            try {
+                $this->advance($instance);
+                $resumed++;
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        return $resumed;
     }
 
     /**

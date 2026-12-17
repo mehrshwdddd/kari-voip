@@ -11,6 +11,8 @@ import { LiquidTabBar } from '../../../components/uiarc/LiquidTabBar'
 import { StatusBuilderStudio } from '../../../components/settings/StatusBuilderStudio'
 import { TreasuryAndCommercialStudio } from '../../../components/settings/TreasuryAndCommercialStudio'
 import { FacilityProfileStudio } from '../../../components/settings/FacilityProfileStudio'
+import { SchedulerSettingsPanel } from '../../../components/settings/SchedulerSettingsPanel'
+import { OtpSettingsPanel } from '../../../components/settings/OtpSettingsPanel'
 import { fa } from '../../../i18n/fa'
 import type { Company, VoipIntegration } from '../../../types'
 
@@ -24,7 +26,7 @@ export const SettingsPage: React.FC = () => {
   const [invoicePrefix, setInvoicePrefix] = useState('VR-')
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const [voipWizardOpen, setVoipWizardOpen] = useState(false)
-  const [activeTab, setActiveTab] = useState<'general' | 'facility' | 'statuses' | 'treasury'>('general')
+  const [activeTab, setActiveTab] = useState<'general' | 'facility' | 'statuses' | 'treasury' | 'scheduler' | 'otp'>('general')
 
   const { data, isLoading } = useQuery<{ company: Company }>({
     queryKey: ['company-profile'],
@@ -100,18 +102,24 @@ export const SettingsPage: React.FC = () => {
       <LiquidTabBar
         layoutId="enterprise-settings-tabs"
         activeId={activeTab}
-        onChange={(id) => setActiveTab(id as 'general' | 'facility' | 'statuses' | 'treasury')}
+        onChange={(id) =>
+          setActiveTab(id as 'general' | 'facility' | 'statuses' | 'treasury' | 'scheduler' | 'otp')
+        }
         items={[
           { id: 'general', label: 'تنظیمات شرکت و VoIP' },
           { id: 'facility', label: 'پروفایل مرکز درمانی' },
           { id: 'statuses', label: 'وضعیت‌ساز پویا (StatusBuilder)' },
           { id: 'treasury', label: 'خزانه، کارتخوان و شماره‌گذاری' },
+          { id: 'scheduler', label: 'زمان‌بندی خودکار (Scheduler)' },
+          { id: 'otp', label: 'ورود با OTP' },
         ]}
       />
 
       {activeTab === 'facility' && <FacilityProfileStudio />}
       {activeTab === 'statuses' && <StatusBuilderStudio />}
       {activeTab === 'treasury' && <TreasuryAndCommercialStudio />}
+      {activeTab === 'scheduler' && <SchedulerSettingsPanel />}
+      {activeTab === 'otp' && <OtpSettingsPanel />}
 
       {activeTab === 'general' && (
         <>

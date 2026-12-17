@@ -19,6 +19,13 @@ return [
 
     'presence_statuses' => ['available', 'busy', 'break', 'dnd', 'offline'],
 
+    'license' => [
+        'enforce' => (bool) env('VOICEREACH_LICENSE_ENFORCE', false),
+        'public_key' => env('VOICEREACH_LICENSE_PUBLIC_KEY', ''),
+        'key' => env('VOICEREACH_LICENSE_KEY', ''),
+        'domain' => env('VOICEREACH_LICENSE_DOMAIN'),
+    ],
+
     'license_features' => [
         'starter' => ['crm', 'appointments', 'billing', 'telephony', 'portal'],
         'pro' => ['crm', 'appointments', 'billing', 'telephony', 'portal', 'ai_receptionist', 'campaigns', 'missed_call_recovery', 'wallboard'],
@@ -88,6 +95,22 @@ return [
             'allow_invoice_download' => true,
             'allow_callback_request' => true,
             'welcome_message' => 'به پورتال هوشمند مشتریان خوش آمدید.',
+        ],
+        'scheduler' => [
+            'appointment_reminders_enabled' => true,
+            'appointment_reminders_interval' => 1,
+            'scheduled_sms_enabled' => true,
+            'scheduled_sms_interval' => 1,
+            'campaign_dispatch_enabled' => true,
+            'campaign_dispatch_interval' => 1,
+            'workflow_delays_enabled' => true,
+            'workflow_delays_interval' => 1,
+        ],
+        'otp' => [
+            'login_enabled' => true,
+            'otp_ttl_seconds' => 120,
+            'dev_debug_enabled' => true,
+            'dev_skip_sms' => true,
         ],
         'whitelabel' => [
             'brand_name' => 'VoiceReach OS',

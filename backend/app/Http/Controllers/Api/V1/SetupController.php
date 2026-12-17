@@ -16,8 +16,10 @@ use App\Services\Telephony\Adapters\IssabelAdapter;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 final class SetupController extends Controller
 {
@@ -70,7 +72,16 @@ final class SetupController extends Controller
             'voip_port' => ['nullable', 'integer'],
         ]);
 
-        return DB::transaction(function () use ($validated, $request) {
+        $lock = Cache::lock('voicereach:setup:install', 30);
+        if (! $lock->get()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'نصب سیستم هم‌اکنون در حال انجام است. لطفاً چند لحظه بعد تلاش کنید.',
+            ], 409);
+        }
+
+        try {
+            return DB::transaction(function () use ($validated, $request) {
             // 1. Ensure Roles & Permissions are seeded
             (new RoleAndPermissionSeeder)->run();
 
@@ -127,7 +138,7 @@ final class SetupController extends Controller
                             'host' => $validated['voip_host'] ?? '127.0.0.1',
                             'port' => $validated['voip_port'] ?? 5038,
                             'username' => 'admin',
-                            'secret' => 'secret',
+                            'secret' => Str::random(32),
                         ],
                         'config' => [
                             'active_adapter' => $validated['voip_adapter'],
@@ -163,6 +174,9 @@ final class SetupController extends Controller
                     'token' => $token,
                 ],
             ], 201);
-        });
+            });
+        } finally {
+            $lock->release();
+        }
     }
 }

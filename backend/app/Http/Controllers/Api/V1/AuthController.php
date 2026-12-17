@@ -3,19 +3,32 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\SendSmsJob;
 use App\Models\AuditLog;
 use App\Models\LoginAttempt;
 use App\Models\User;
 use App\Models\UserSession;
+use App\Services\Auth\TotpService;
+use App\Services\ModuleSettingsManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 final class AuthController extends Controller
 {
+    private const OTP_MAX_ATTEMPTS = 5;
+
+    private const TWO_FACTOR_MAX_ATTEMPTS = 5;
+
+    public function __construct(
+        private readonly TotpService $totp,
+        private readonly ModuleSettingsManager $settings
+    ) {}
+
     /**
      * Password login.
      */
@@ -49,19 +62,7 @@ final class AuthController extends Controller
             ]);
         }
 
-        // 2FA check if enabled
-        if ($user->two_factor_confirmed_at) {
-            $tempToken = Str::random(40);
-            Cache::put("2fa_login_{$tempToken}", $user->id, now()->addMinutes(5));
-
-            return response()->json([
-                'requires_2fa' => true,
-                'two_factor_token' => $tempToken,
-                'message' => 'لطفاً کد تایید دو مرحله‌ای را وارد نمایید.',
-            ]);
-        }
-
-        return $this->issueTokenResponse($user, $request);
+        return $this->respondAfterPrimaryAuth($user, $request);
     }
 
     /**
@@ -72,6 +73,14 @@ final class AuthController extends Controller
         $validated = $request->validate([
             'phone' => ['required', 'string', 'regex:/^09[0-9]{9}$/'],
         ]);
+
+        $otpConfig = $this->settings->get('otp');
+        if (empty($otpConfig['login_enabled'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'ورود با کد یکبار مصرف در حال حاضر غیرفعال است.',
+            ], 403);
+        }
 
         $phone = $validated['phone'];
         $user = User::where('phone', $phone)->first();
@@ -90,14 +99,44 @@ final class AuthController extends Controller
 
         // Generate 5-digit OTP
         $otp = (string) random_int(10000, 99999);
-        Cache::put("otp_login_{$phone}", $otp, now()->addMinutes(2));
+        $ttl = max(30, min(600, (int) ($otpConfig['otp_ttl_seconds'] ?? 120)));
+        Cache::put("otp_login_{$phone}", $otp, now()->addSeconds($ttl));
+        Cache::forget("otp_login_attempts_{$phone}");
 
-        // In development / local environment, return OTP or log it
-        return response()->json([
+        $isDevEnvironment = app()->environment(['local', 'testing']);
+        $devDebug = $isDevEnvironment && ! empty($otpConfig['dev_debug_enabled']);
+        $devSkipSms = $devDebug && ! empty($otpConfig['dev_skip_sms']);
+
+        if ($devSkipSms) {
+            Log::info('OTP login code (development mode, SMS skipped)', [
+                'phone' => $phone,
+                'code' => $otp,
+            ]);
+        } else {
+            SendSmsJob::dispatch(
+                recipientPhone: $phone,
+                body: "کد ورود شما به VoiceReach OS: {$otp}",
+                contactId: null,
+                branchId: $user->branch_id,
+                userId: $user->id,
+                context: 'login_otp'
+            );
+        }
+
+        $response = [
             'success' => true,
-            'message' => 'کد تایید پیامک شد (در محیط محلی کد: '.$otp.')',
-            'expires_in' => 120,
-        ]);
+            'message' => $devSkipSms
+                ? 'کد تایید در حالت توسعه ساخته شد و در پاسخ/لاگ نمایش داده می‌شود.'
+                : 'کد تایید به شماره موبایل شما پیامک شد.',
+            'expires_in' => $ttl,
+        ];
+
+        // Expose OTP only in local/testing environments when enabled in settings (never in production/staging)
+        if ($devDebug) {
+            $response['debug_otp'] = $otp;
+        }
+
+        return response()->json($response);
     }
 
     /**
@@ -110,32 +149,54 @@ final class AuthController extends Controller
             'code' => ['required', 'string', 'size:5'],
         ]);
 
-        $cachedOtp = Cache::get("otp_login_{$validated['phone']}");
+        if (empty($this->settings->get('otp')['login_enabled'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'ورود با کد یکبار مصرف در حال حاضر غیرفعال است.',
+            ], 403);
+        }
 
-        if (! $cachedOtp || $cachedOtp !== $validated['code']) {
+        $phone = $validated['phone'];
+        $cachedOtp = Cache::get("otp_login_{$phone}");
+
+        if (! $cachedOtp || ! hash_equals((string) $cachedOtp, $validated['code'])) {
+            $attempts = (int) Cache::increment("otp_login_attempts_{$phone}");
+            if ($attempts >= self::OTP_MAX_ATTEMPTS) {
+                Cache::forget("otp_login_{$phone}");
+                Cache::forget("otp_login_attempts_{$phone}");
+            }
+
             throw ValidationException::withMessages([
                 'code' => ['کد تایید اشتباه است یا منقضی شده است.'],
             ]);
         }
 
-        Cache::forget("otp_login_{$validated['phone']}");
+        Cache::forget("otp_login_{$phone}");
+        Cache::forget("otp_login_attempts_{$phone}");
 
-        $user = User::where('phone', $validated['phone'])->firstOrFail();
+        $user = User::where('phone', $phone)->firstOrFail();
 
-        return $this->issueTokenResponse($user, $request);
+        if ($user->status->value !== 'active') {
+            throw ValidationException::withMessages([
+                'phone' => ['حساب کاربری شما فعال نمی‌باشد.'],
+            ]);
+        }
+
+        return $this->respondAfterPrimaryAuth($user, $request);
     }
 
     /**
-     * Verify 2FA during login.
+     * Verify 2FA during login (TOTP code or single-use recovery code).
      */
     public function verify2fa(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'two_factor_token' => ['required', 'string'],
-            'code' => ['required', 'string'],
+            'code' => ['required', 'string', 'max:32'],
         ]);
 
-        $userId = Cache::get("2fa_login_{$validated['two_factor_token']}");
+        $token = $validated['two_factor_token'];
+        $userId = Cache::get("2fa_login_{$token}");
         if (! $userId) {
             throw ValidationException::withMessages([
                 'code' => ['درخواست ورود دو مرحله‌ای منقضی شده است. لطفاً دوباره وارد شوید.'],
@@ -144,15 +205,44 @@ final class AuthController extends Controller
 
         $user = User::findOrFail($userId);
 
-        // Verification logic: simplified for simulation or standard TOTP
-        // In local/staging, code '123456' or matching secret is accepted
-        if ($validated['code'] !== '123456' && $validated['code'] !== $user->two_factor_secret) {
+        if ($user->status->value !== 'active') {
+            Cache::forget("2fa_login_{$token}");
+
+            throw ValidationException::withMessages([
+                'code' => ['حساب کاربری شما فعال نمی‌باشد.'],
+            ]);
+        }
+
+        $code = preg_replace('/\s+/', '', $validated['code']) ?? '';
+        $secret = (string) ($user->two_factor_secret ?? '');
+        $valid = $secret !== '' && $this->totp->verify($secret, $code);
+
+        if (! $valid) {
+            $recoveryCodes = is_array($user->two_factor_recovery_codes) ? $user->two_factor_recovery_codes : [];
+            foreach ($recoveryCodes as $index => $recoveryCode) {
+                if (hash_equals((string) $recoveryCode, $code)) {
+                    unset($recoveryCodes[$index]);
+                    $user->forceFill(['two_factor_recovery_codes' => array_values($recoveryCodes)])->save();
+                    $valid = true;
+                    break;
+                }
+            }
+        }
+
+        if (! $valid) {
+            $attempts = (int) Cache::increment("2fa_attempts_{$token}");
+            if ($attempts >= self::TWO_FACTOR_MAX_ATTEMPTS) {
+                Cache::forget("2fa_login_{$token}");
+                Cache::forget("2fa_attempts_{$token}");
+            }
+
             throw ValidationException::withMessages([
                 'code' => ['کد دو مرحله‌ای نامعتبر است.'],
             ]);
         }
 
-        Cache::forget("2fa_login_{$validated['two_factor_token']}");
+        Cache::forget("2fa_login_{$token}");
+        Cache::forget("2fa_attempts_{$token}");
 
         return $this->issueTokenResponse($user, $request);
     }
@@ -219,29 +309,72 @@ final class AuthController extends Controller
     }
 
     /**
-     * Enable 2FA setup.
+     * Start 2FA enrollment: generate secret and recovery codes, but do NOT confirm yet.
      */
     public function enable2fa(Request $request): JsonResponse
     {
         $user = $request->user();
-        $secret = strtoupper(Str::random(16));
-        $recoveryCodes = [
-            Str::random(10),
-            Str::random(10),
-            Str::random(10),
-            Str::random(10),
-        ];
+
+        if ($user->two_factor_confirmed_at) {
+            return response()->json([
+                'success' => false,
+                'message' => 'احراز هویت دو مرحله‌ای از قبل فعال است.',
+            ], 422);
+        }
+
+        $secret = $this->totp->generateSecret();
+        $recoveryCodes = [];
+        for ($i = 0; $i < 8; $i++) {
+            $recoveryCodes[] = Str::random(10);
+        }
 
         $user->forceFill([
             'two_factor_secret' => $secret,
             'two_factor_recovery_codes' => $recoveryCodes,
-            'two_factor_confirmed_at' => now(),
+            'two_factor_confirmed_at' => null,
         ])->save();
 
         return response()->json([
             'success' => true,
             'secret' => $secret,
+            'otpauth_uri' => $this->totp->provisioningUri($secret, (string) $user->email),
             'recovery_codes' => $recoveryCodes,
+            'confirmed' => false,
+            'message' => 'کلید دو مرحله‌ای ساخته شد. کد ۶ رقمی برنامه احراز هویت را برای تایید وارد کنید.',
+        ]);
+    }
+
+    /**
+     * Confirm 2FA enrollment by verifying a real TOTP code from the authenticator app.
+     */
+    public function confirm2fa(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'code' => ['required', 'string', 'max:10'],
+        ]);
+
+        $user = $request->user();
+        $secret = (string) ($user->two_factor_secret ?? '');
+
+        if ($secret === '' || $user->two_factor_confirmed_at) {
+            return response()->json([
+                'success' => false,
+                'message' => 'درخواست فعال‌سازی دو مرحله‌ای معتبر نیست.',
+            ], 422);
+        }
+
+        $code = preg_replace('/\s+/', '', $validated['code']) ?? '';
+
+        if (! $this->totp->verify($secret, $code)) {
+            throw ValidationException::withMessages([
+                'code' => ['کد دو مرحله‌ای نامعتبر است.'],
+            ]);
+        }
+
+        $user->forceFill(['two_factor_confirmed_at' => now()])->save();
+
+        return response()->json([
+            'success' => true,
             'message' => 'احراز هویت دو مرحله‌ای با موفقیت فعال شد.',
         ]);
     }
@@ -268,6 +401,26 @@ final class AuthController extends Controller
             'success' => true,
             'message' => 'خروج با موفقیت انجام شد.',
         ]);
+    }
+
+    /**
+     * If 2FA is confirmed, return a temporary token; otherwise issue the access token.
+     */
+    private function respondAfterPrimaryAuth(User $user, Request $request): JsonResponse
+    {
+        if ($user->two_factor_confirmed_at) {
+            $tempToken = Str::random(64);
+            Cache::put("2fa_login_{$tempToken}", $user->id, now()->addMinutes(5));
+            Cache::forget("2fa_attempts_{$tempToken}");
+
+            return response()->json([
+                'requires_2fa' => true,
+                'two_factor_token' => $tempToken,
+                'message' => 'لطفاً کد تایید دو مرحله‌ای را وارد نمایید.',
+            ]);
+        }
+
+        return $this->issueTokenResponse($user, $request);
     }
 
     /**

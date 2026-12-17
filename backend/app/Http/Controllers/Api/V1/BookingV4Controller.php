@@ -24,6 +24,8 @@ final class BookingV4Controller extends Controller
 
     public function slots(Request $request): JsonResponse
     {
+        abort_unless($request->user()?->can('appointments.view'), 403, 'شما مجوز مشاهده نوبت‌ها را ندارید.');
+
         $validated = $request->validate([
             'service_id' => ['required', 'integer', 'exists:services,id'],
             'staff_id' => ['required', 'integer', 'exists:staff,id'],
@@ -41,6 +43,8 @@ final class BookingV4Controller extends Controller
 
     public function createHold(Request $request): JsonResponse
     {
+        abort_unless($request->user()?->can('appointments.manage'), 403, 'شما مجوز مدیریت نوبت‌ها را ندارید.');
+
         $validated = $request->validate([
             'service_id' => ['required', 'integer', 'exists:services,id'],
             'staff_id' => ['required', 'integer', 'exists:staff,id'],
@@ -68,8 +72,14 @@ final class BookingV4Controller extends Controller
         }
     }
 
-    public function checkIn(Appointment $appointment): JsonResponse
+    public function checkIn(Request $request, Appointment $appointment): JsonResponse
     {
+        abort_unless(
+            $request->user()?->can('appointments.manage') || $request->user()?->can('reception.queue.manage'),
+            403,
+            'شما مجوز ثبت ورود مراجع را ندارید.'
+        );
+
         $appointment->update([
             'checked_in_at' => now(),
             'status' => $appointment->status === 'pending' ? 'confirmed' : $appointment->status,
@@ -81,8 +91,14 @@ final class BookingV4Controller extends Controller
         ]);
     }
 
-    public function checkOut(Appointment $appointment): JsonResponse
+    public function checkOut(Request $request, Appointment $appointment): JsonResponse
     {
+        abort_unless(
+            $request->user()?->can('appointments.manage') || $request->user()?->can('reception.queue.manage'),
+            403,
+            'شما مجوز ثبت خروج مراجع را ندارید.'
+        );
+
         $appointment->update([
             'checked_out_at' => now(),
             'status' => 'completed',
@@ -96,6 +112,8 @@ final class BookingV4Controller extends Controller
 
     public function waitlists(Request $request): JsonResponse
     {
+        abort_unless($request->user()?->can('appointments.view'), 403, 'شما مجوز مشاهده لیست انتظار را ندارید.');
+
         $query = BookingWaitlist::with([
             'contact:id,first_name,last_name,phone_primary',
             'service:id,name',
@@ -111,6 +129,12 @@ final class BookingV4Controller extends Controller
 
     public function storeWaitlist(Request $request): JsonResponse
     {
+        abort_unless(
+            $request->user()?->can('appointments.waitlist.manage') || $request->user()?->can('appointments.manage'),
+            403,
+            'شما مجوز مدیریت لیست انتظار را ندارید.'
+        );
+
         $validated = $request->validate([
             'contact_id' => ['required', 'exists:contacts,id'],
             'service_id' => ['required', 'exists:services,id'],
@@ -134,6 +158,12 @@ final class BookingV4Controller extends Controller
 
     public function updateWaitlist(Request $request, BookingWaitlist $waitlist): JsonResponse
     {
+        abort_unless(
+            $request->user()?->can('appointments.waitlist.manage') || $request->user()?->can('appointments.manage'),
+            403,
+            'شما مجوز مدیریت لیست انتظار را ندارید.'
+        );
+
         $validated = $request->validate([
             'status' => ['required', 'in:waiting,notified,booked,cancelled'],
         ]);
@@ -155,6 +185,12 @@ final class BookingV4Controller extends Controller
 
     public function storeCategory(Request $request): JsonResponse
     {
+        abort_unless(
+            $request->user()?->can('services.manage') || $request->user()?->can('settings.manage'),
+            403,
+            'شما مجوز مدیریت دسته‌بندی خدمات را ندارید.'
+        );
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'color' => ['nullable', 'string', 'max:24'],
@@ -181,6 +217,12 @@ final class BookingV4Controller extends Controller
 
     public function storePackage(Request $request): JsonResponse
     {
+        abort_unless(
+            $request->user()?->can('services.manage') || $request->user()?->can('settings.manage'),
+            403,
+            'شما مجوز مدیریت پکیج‌های خدمات را ندارید.'
+        );
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:160'],
             'description' => ['nullable', 'string'],
@@ -228,8 +270,14 @@ final class BookingV4Controller extends Controller
     /**
      * Convert a Proforma Invoice into an Official Finalized Invoice.
      */
-    public function convertProforma(Invoice $invoice): JsonResponse
+    public function convertProforma(Request $request, Invoice $invoice): JsonResponse
     {
+        abort_unless(
+            $request->user()?->can('invoices.manage') || $request->user()?->can('invoices.convert_proforma'),
+            403,
+            'شما مجوز تبدیل پیش‌فاکتور را ندارید.'
+        );
+
         if (! $invoice->is_proforma) {
             return response()->json(['message' => 'این سند از قبل فاکتور رسمی است.'], 422);
         }
@@ -255,6 +303,8 @@ final class BookingV4Controller extends Controller
      */
     public function generateInstallments(Request $request, Invoice $invoice): JsonResponse
     {
+        abort_unless($request->user()?->can('invoices.manage'), 403, 'شما مجوز ایجاد اقساط را ندارید.');
+
         $validated = $request->validate([
             'count' => ['required', 'integer', 'min:2', 'max:36'],
             'first_due_date' => ['required', 'date'],
@@ -299,8 +349,10 @@ final class BookingV4Controller extends Controller
         ], 201);
     }
 
-    public function listInstallments(Invoice $invoice): JsonResponse
+    public function listInstallments(Request $request, Invoice $invoice): JsonResponse
     {
+        abort_unless($request->user()?->can('invoices.view'), 403, 'شما مجوز مشاهده اقساط را ندارید.');
+
         return response()->json([
             'data' => InvoiceInstallment::where('invoice_id', $invoice->id)
                 ->orderBy('installment_number')

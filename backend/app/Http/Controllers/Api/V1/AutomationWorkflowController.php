@@ -15,8 +15,15 @@ final class AutomationWorkflowController extends Controller
         private readonly WorkflowEngineService $engine
     ) {}
 
-    public function index(): JsonResponse
+    private function authorizeAbility(Request $request, string $ability): void
     {
+        abort_unless($request->user()?->can($ability), 403, 'شما مجوز دسترسی به گردش کار خودکار را ندارید.');
+    }
+
+    public function index(Request $request): JsonResponse
+    {
+        $this->authorizeAbility($request, 'workflows.view');
+
         $workflows = AutomationWorkflow::with('creator:id,name')
             ->orderByDesc('is_active')
             ->latest()
@@ -35,6 +42,8 @@ final class AutomationWorkflowController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        $this->authorizeAbility($request, 'workflows.manage');
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:160'],
             'description' => ['nullable', 'string', 'max:300'],
@@ -61,6 +70,8 @@ final class AutomationWorkflowController extends Controller
 
     public function update(Request $request, AutomationWorkflow $workflow): JsonResponse
     {
+        $this->authorizeAbility($request, 'workflows.manage');
+
         $validated = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:160'],
             'description' => ['nullable', 'string', 'max:300'],
@@ -78,8 +89,10 @@ final class AutomationWorkflowController extends Controller
         ]);
     }
 
-    public function toggle(AutomationWorkflow $workflow): JsonResponse
+    public function toggle(Request $request, AutomationWorkflow $workflow): JsonResponse
     {
+        $this->authorizeAbility($request, 'workflows.manage');
+
         $workflow->update(['is_active' => ! $workflow->is_active]);
 
         return response()->json([
@@ -90,6 +103,8 @@ final class AutomationWorkflowController extends Controller
 
     public function test(Request $request, AutomationWorkflow $workflow): JsonResponse
     {
+        $this->authorizeAbility($request, 'workflows.manage');
+
         $payload = $request->input('payload', [
             'customer_name' => 'مشتری تست گردش کار',
             'phone' => '09121112233',
@@ -108,8 +123,10 @@ final class AutomationWorkflowController extends Controller
         ]);
     }
 
-    public function destroy(AutomationWorkflow $workflow): JsonResponse
+    public function destroy(Request $request, AutomationWorkflow $workflow): JsonResponse
     {
+        $this->authorizeAbility($request, 'workflows.manage');
+
         $workflow->delete();
 
         return response()->json(['message' => 'گردش کار حذف شد.']);

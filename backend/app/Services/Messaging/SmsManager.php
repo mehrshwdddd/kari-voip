@@ -24,17 +24,12 @@ final class SmsManager
     }
 
     /**
-     * Send an SMS with automatic failover across active providers and audit logging in message_logs.
+     * Deliver an SMS through active providers with automatic failover.
      *
-     * @param  array<string, mixed>  $meta
+     * @return array{result: array{success: bool, provider_ref: string, status: string, response: array<string, mixed>}, provider: string, sender: string}
      */
-    public function sendSms(
-        string $to,
-        string $body,
-        ?int $contactId = null,
-        ?int $templateId = null,
-        array $meta = []
-    ): MessageLog {
+    private function deliver(string $to, string $body): array
+    {
         $providers = [];
 
         try {
@@ -81,21 +76,67 @@ final class SmsManager
             }
         }
 
+        return [
+            'result' => $result,
+            'provider' => $usedProviderName,
+            'sender' => $usedSender,
+        ];
+    }
+
+    /**
+     * Send an SMS with automatic failover across active providers and audit logging in message_logs.
+     *
+     * @param  array<string, mixed>  $meta
+     */
+    public function sendSms(
+        string $to,
+        string $body,
+        ?int $contactId = null,
+        ?int $templateId = null,
+        array $meta = []
+    ): MessageLog {
+        $delivery = $this->deliver($to, $body);
+        $result = $delivery['result'];
+
         return MessageLog::create([
             'contact_id' => $contactId,
             'channel' => 'sms',
             'to_address' => $to,
-            'from_address' => $usedSender,
+            'from_address' => $delivery['sender'],
             'template_id' => $templateId,
             'body' => $body,
             'status' => $result['status'],
-            'provider' => $usedProviderName,
+            'provider' => $delivery['provider'],
             'provider_ref' => $result['provider_ref'],
             'provider_response' => $result['response'],
             'sent_at' => $result['success'] ? now() : null,
             'reference_type' => $meta['reference_type'] ?? null,
             'reference_id' => $meta['reference_id'] ?? null,
         ]);
+    }
+
+    /**
+     * Send a previously scheduled MessageLog row and update that same row (no duplicate log).
+     */
+    public function sendScheduledLog(MessageLog $log): MessageLog
+    {
+        if ($log->status !== 'scheduled') {
+            return $log;
+        }
+
+        $delivery = $this->deliver((string) $log->to_address, (string) $log->body);
+        $result = $delivery['result'];
+
+        $log->update([
+            'from_address' => $delivery['sender'],
+            'status' => $result['status'],
+            'provider' => $delivery['provider'],
+            'provider_ref' => $result['provider_ref'],
+            'provider_response' => $result['response'],
+            'sent_at' => $result['success'] ? now() : null,
+        ]);
+
+        return $log->fresh() ?? $log;
     }
 
     /**

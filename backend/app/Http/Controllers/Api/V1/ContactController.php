@@ -97,7 +97,7 @@ final class ContactController extends Controller
         ], 201);
     }
 
-    public function show(Contact $contact): JsonResponse
+    public function show(Request $request, Contact $contact): JsonResponse
     {
         $this->authorize('view', $contact);
 
@@ -113,6 +113,16 @@ final class ContactController extends Controller
             'invoices' => fn ($q) => $q->with('items')->limit(15),
             'accountingLogs' => fn ($q) => $q->limit(25),
         ]);
+
+        // Apply the same phone masking on detail view as on the list view
+        $user = $request->user();
+        $contact->phone_primary = PermissionCatalogService::maskPhoneIfNeeded($contact->phone_primary, $user);
+        if (is_array($contact->phone_secondary)) {
+            $contact->phone_secondary = array_map(
+                fn ($phone) => is_string($phone) ? PermissionCatalogService::maskPhoneIfNeeded($phone, $user) : $phone,
+                $contact->phone_secondary
+            );
+        }
 
         return response()->json([
             'contact' => $contact,

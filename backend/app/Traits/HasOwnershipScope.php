@@ -34,7 +34,8 @@ trait HasOwnershipScope
                 return $query->where($branchColumn, $user->branch_id);
             }
 
-            return $query;
+            // Fail closed: a branch-scoped user without an assigned branch sees nothing
+            return $query->whereRaw('1 = 0');
         }
 
         if ($scope === PermissionCatalogService::SCOPE_ASSIGNED) {

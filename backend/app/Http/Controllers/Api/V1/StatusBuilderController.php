@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CustomStatus;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -28,6 +29,8 @@ final class StatusBuilderController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        Gate::authorize('manage-module-settings');
+
         $validated = $request->validate([
             'entity_type' => ['required', 'string', 'in:appointment,invoice,task,lead'],
             'name' => ['required', 'string', 'max:100'],
@@ -70,6 +73,8 @@ final class StatusBuilderController extends Controller
 
     public function update(Request $request, CustomStatus $customStatus): JsonResponse
     {
+        Gate::authorize('manage-module-settings');
+
         $validated = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:100'],
             'color' => ['nullable', 'string', 'max:24'],
@@ -100,6 +105,8 @@ final class StatusBuilderController extends Controller
 
     public function reorder(Request $request): JsonResponse
     {
+        Gate::authorize('manage-module-settings');
+
         $validated = $request->validate([
             'ids' => ['required', 'array', 'min:1'],
             'ids.*' => ['integer', 'exists:custom_statuses,id'],
@@ -112,8 +119,10 @@ final class StatusBuilderController extends Controller
         return response()->json(['message' => 'ترتیب وضعیت‌ها ذخیره شد.']);
     }
 
-    public function destroy(CustomStatus $customStatus): JsonResponse
+    public function destroy(Request $request, CustomStatus $customStatus): JsonResponse
     {
+        Gate::authorize('manage-module-settings');
+
         $customStatus->delete();
 
         return response()->json(['message' => 'وضعیت حذف شد.']);

@@ -15,6 +15,7 @@ class WebhookSignatureTest extends TestCase
     {
         parent::setUp();
         $this->seed(RoleAndPermissionSeeder::class);
+        config(['services.voip.webhook_secret' => 'test-webhook-secret-value']);
     }
 
     public function test_webhook_rejects_missing_or_invalid_hmac_signature(): void
@@ -39,7 +40,7 @@ class WebhookSignatureTest extends TestCase
         // Expired timestamp (> 5 min ago) -> 401
         $oldTimestamp = (string) (time() - 600);
         $rawJson = json_encode($payload);
-        $secret = config('services.voip.webhook_secret', env('VOIP_WEBHOOK_SECRET', 'voicereach_voip_secret'));
+        $secret = (string) config('services.voip.webhook_secret');
         $expiredSig = hash_hmac('sha256', "{$oldTimestamp}.{$rawJson}", $secret);
 
         $res3 = $this->call(
@@ -77,7 +78,7 @@ class WebhookSignatureTest extends TestCase
 
         $timestamp = (string) time();
         $rawJson = json_encode($payload);
-        $secret = (string) config('services.voip.webhook_secret', env('VOIP_WEBHOOK_SECRET', 'voicereach_voip_secret'));
+        $secret = (string) config('services.voip.webhook_secret');
         $validSig = hash_hmac('sha256', "{$timestamp}.{$rawJson}", $secret);
 
         $headers = [

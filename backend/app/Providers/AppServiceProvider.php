@@ -91,6 +91,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('view-module-settings', fn ($user): bool => $user->hasAnyRole($staffRoles));
         Gate::define('manage-messaging', fn ($user): bool => $user->hasAnyRole($staffRoles));
         Gate::define('view-reports', fn ($user): bool => $user->hasAnyRole($reportRoles));
+        Gate::define('manage-treasury', fn ($user): bool => $user->hasAnyRole([RoleEnum::OWNER->value, RoleEnum::ACCOUNTANT->value]));
+        Gate::define('manage-broadcasts', fn ($user): bool => $user->hasAnyRole($managerRoles));
 
         // Centralized Queue routing (Laravel 13)
         if (method_exists(Queue::getFacadeRoot(), 'route')) {

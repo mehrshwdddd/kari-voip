@@ -27,6 +27,11 @@ final class UserPolicy
 
     public function update(User $user, User $model): bool
     {
+        // Non-owners must never modify or take over an owner account
+        if ($model->hasRole('owner') && ! $user->hasRole('owner')) {
+            return false;
+        }
+
         if ($user->id === $model->id) {
             return true;
         }
@@ -38,6 +43,10 @@ final class UserPolicy
     {
         if ($user->id === $model->id) {
             return false; // cannot delete own account
+        }
+
+        if ($model->hasRole('owner') && ! $user->hasRole('owner')) {
+            return false;
         }
 
         return $user->can('users.delete');

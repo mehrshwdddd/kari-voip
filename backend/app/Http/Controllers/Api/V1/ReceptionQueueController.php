@@ -9,6 +9,7 @@ use App\Models\ClinicalResource;
 use App\Models\Contact;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
+use App\Services\Appointments\ReminderScheduler;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,8 +17,18 @@ use Illuminate\Support\Facades\DB;
 
 final class ReceptionQueueController extends Controller
 {
+    public function __construct(
+        private readonly ReminderScheduler $reminderScheduler
+    ) {}
+
     public function index(Request $request): JsonResponse
     {
+        abort_unless(
+            $request->user()?->can('appointments.view') || $request->user()?->can('reception.queue.manage'),
+            403,
+            'شما مجوز مشاهده صف پذیرش را ندارید.'
+        );
+
         $date = $request->input('date', now()->toDateString());
 
         $appointments = Appointment::with([
@@ -63,6 +74,12 @@ final class ReceptionQueueController extends Controller
      */
     public function transition(Request $request, Appointment $appointment): JsonResponse
     {
+        abort_unless(
+            $request->user()?->can('reception.queue.manage') || $request->user()?->can('appointments.manage'),
+            403,
+            'شما مجوز تغییر وضعیت صف پذیرش را ندارید.'
+        );
+
         $validated = $request->validate([
             'queue_status' => ['required', 'string', 'in:waiting,in_visit,ready_for_payment,completed'],
             'clinical_resource_id' => ['nullable', 'exists:clinical_resources,id'],
@@ -167,6 +184,12 @@ final class ReceptionQueueController extends Controller
      */
     public function confirmFromHold(Request $request): JsonResponse
     {
+        abort_unless(
+            $request->user()?->can('appointments.manage') || $request->user()?->can('appointments.waitlist.manage'),
+            403,
+            'شما مجوز تایید نوبت از قفل موقت را ندارید.'
+        );
+
         $validated = $request->validate([
             'hold_token' => ['required', 'string', 'max:64'],
             'contact_id' => ['required', 'exists:contacts,id'],
@@ -233,6 +256,8 @@ final class ReceptionQueueController extends Controller
                 'message' => 'قفل موقت اسلات (SlotHold) منقضی شده یا قبلاً مصرف شده است.',
             ], 409);
         }
+
+        $this->reminderScheduler->scheduleForAppointment($appointment);
 
         return response()->json([
             'message' => 'نوبت با موفقیت از قفل موقت اسلات تایید و ثبت شد.',

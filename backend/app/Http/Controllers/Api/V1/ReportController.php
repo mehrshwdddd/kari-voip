@@ -23,7 +23,7 @@ final class ReportController extends Controller
 {
     public function dashboard(Request $request): JsonResponse
     {
-        $branchId = $request->filled('branch_id') ? $request->integer('branch_id') : null;
+        $branchId = $this->resolveBranchId($request);
         $cacheKey = 'reports:dashboard:branch:'.($branchId ?? 'all');
 
         $compute = function () use ($branchId): array {
@@ -58,7 +58,7 @@ final class ReportController extends Controller
                     'outbound_calls' => $outboundCalls,
                     'missed_calls' => $missedCalls,
                     'avg_call_duration_seconds' => $avgCallDuration,
-                    'total_campaigns' => Campaign::count(),
+                    'total_campaigns' => Campaign::query()->when($branchId, fn ($q) => $q->where('branch_id', $branchId))->count(),
                     'dnc_count' => DoNotCall::count(),
                     'total_appointments' => $appointmentQuery->count(),
                     'confirmed_appointments' => (clone $appointmentQuery)->where('status', 'confirmed')->count(),
@@ -92,9 +92,10 @@ final class ReportController extends Controller
     public function calls(Request $request): JsonResponse
     {
         $query = Call::query();
+        $branchId = $this->resolveBranchId($request);
 
-        if ($request->filled('branch_id')) {
-            $query->where('branch_id', $request->integer('branch_id'));
+        if ($branchId) {
+            $query->where('branch_id', $branchId);
         }
 
         if ($request->filled('from_date')) {
@@ -125,10 +126,11 @@ final class ReportController extends Controller
         ]);
     }
 
-    public function campaigns(): JsonResponse
+    public function campaigns(Request $request): JsonResponse
     {
-        $campaigns = Campaign::all();
-        $logs = CampaignCallLog::all();
+        $branchId = $this->resolveBranchId($request);
+        $campaigns = Campaign::query()->when($branchId, fn ($q) => $q->where('branch_id', $branchId))->get();
+        $logs = CampaignCallLog::query()->when($branchId, fn ($q) => $q->whereIn('campaign_id', $campaigns->pluck('id')))->get();
 
         return response()->json([
             'total_campaigns' => $campaigns->count(),
@@ -147,9 +149,12 @@ final class ReportController extends Controller
         ]);
     }
 
-    public function appointments(): JsonResponse
+    public function appointments(Request $request): JsonResponse
     {
-        $appointments = Appointment::with(['service:id,name', 'staff:id,name'])->get();
+        $branchId = $this->resolveBranchId($request);
+        $appointments = Appointment::with(['service:id,name', 'staff:id,name'])
+            ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
+            ->get();
 
         $byStatus = [
             ['label' => 'تایید شده', 'count' => $appointments->where('status', 'confirmed')->count()],
@@ -165,10 +170,13 @@ final class ReportController extends Controller
         ]);
     }
 
-    public function revenue(): JsonResponse
+    public function revenue(Request $request): JsonResponse
     {
-        $invoices = Invoice::all();
-        $payments = Payment::where('status', 'completed')->get();
+        $branchId = $this->resolveBranchId($request);
+        $invoices = Invoice::query()->when($branchId, fn ($q) => $q->where('branch_id', $branchId))->get();
+        $payments = Payment::where('status', 'completed')
+            ->when($branchId, fn ($q) => $q->whereHas('invoice', fn ($iq) => $iq->where('branch_id', $branchId)))
+            ->get();
 
         $byMethod = [
             ['method' => 'card', 'label' => 'کارتخوان / کارت', 'amount' => (float) $payments->where('method', 'card')->sum('amount')],
@@ -188,9 +196,12 @@ final class ReportController extends Controller
         ]);
     }
 
-    public function users(): JsonResponse
+    public function users(Request $request): JsonResponse
     {
-        $users = User::with(['branch:id,name', 'roles'])->get();
+        $branchId = $this->resolveBranchId($request);
+        $users = User::with(['branch:id,name', 'roles'])
+            ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
+            ->get();
 
         $performance = $users->map(function (User $u) {
             $userCalls = Call::where('user_id', $u->id)->get();
@@ -217,11 +228,12 @@ final class ReportController extends Controller
     public function export(Request $request): Response
     {
         $module = (string) $request->input('module', 'calls');
+        $branchId = $this->resolveBranchId($request);
 
         $lines = [];
         if ($module === 'revenue') {
             $lines[] = 'Invoice Number,Customer ID,Total Amount,Paid Amount,Remaining,Status,Issue Date';
-            foreach (Invoice::orderBy('id')->get() as $inv) {
+            foreach (Invoice::query()->when($branchId, fn ($q) => $q->where('branch_id', $branchId))->orderBy('id')->get() as $inv) {
                 $lines[] = implode(',', [
                     $inv->invoice_number,
                     $inv->contact_id,
@@ -234,7 +246,7 @@ final class ReportController extends Controller
             }
         } elseif ($module === 'appointments') {
             $lines[] = 'Booking Number,Contact ID,Service ID,Staff ID,Status,Starts At,Total Amount';
-            foreach (Appointment::orderBy('id')->get() as $apt) {
+            foreach (Appointment::query()->when($branchId, fn ($q) => $q->where('branch_id', $branchId))->orderBy('id')->get() as $apt) {
                 $lines[] = implode(',', [
                     $apt->booking_number,
                     $apt->contact_id,
@@ -247,7 +259,7 @@ final class ReportController extends Controller
             }
         } else {
             $lines[] = 'Call ID,Caller,Callee,Direction,Type,Status,Duration (s),Disposition,Started At';
-            foreach (Call::orderBy('id')->get() as $c) {
+            foreach (Call::query()->when($branchId, fn ($q) => $q->where('branch_id', $branchId))->orderBy('id')->get() as $c) {
                 $lines[] = implode(',', [
                     $c->id,
                     $c->caller_number,
@@ -268,5 +280,19 @@ final class ReportController extends Controller
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="voicereach-'.$module.'-report.csv"',
         ]);
+    }
+
+    /**
+     * Non-owner users are always locked to their own branch; owners may filter freely.
+     */
+    private function resolveBranchId(Request $request): ?int
+    {
+        $user = $request->user();
+
+        if ($user && ! $user->hasRole('owner') && $user->branch_id) {
+            return (int) $user->branch_id;
+        }
+
+        return $request->filled('branch_id') ? $request->integer('branch_id') : null;
     }
 }

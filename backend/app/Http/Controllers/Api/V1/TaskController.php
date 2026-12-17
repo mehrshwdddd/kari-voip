@@ -18,6 +18,8 @@ final class TaskController extends Controller
 
     public function index(Request $request): JsonResponse
     {
+        abort_unless($request->user()?->can('tasks.view'), 403, 'شما مجوز مشاهده وظایف را ندارید.');
+
         $query = Task::with([
             'assignee:id,name,email',
             'creator:id,name',
@@ -51,6 +53,8 @@ final class TaskController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        abort_unless($request->user()?->can('tasks.manage'), 403, 'شما مجوز ایجاد وظیفه را ندارید.');
+
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:200'],
             'description' => ['nullable', 'string', 'max:2000'],
@@ -93,6 +97,8 @@ final class TaskController extends Controller
 
     public function update(Request $request, Task $task): JsonResponse
     {
+        abort_unless($request->user()?->can('tasks.manage'), 403, 'شما مجوز ویرایش وظیفه را ندارید.');
+
         $validated = $request->validate([
             'title' => ['sometimes', 'required', 'string', 'max:200'],
             'task_type' => ['sometimes', 'string', 'in:general,follow_up,system_workflow'],
@@ -122,8 +128,10 @@ final class TaskController extends Controller
         ]);
     }
 
-    public function destroy(Task $task): JsonResponse
+    public function destroy(Request $request, Task $task): JsonResponse
     {
+        abort_unless($request->user()?->can('tasks.manage'), 403, 'شما مجوز حذف وظیفه را ندارید.');
+
         $task->delete();
 
         return response()->json(['message' => 'وظیفه حذف شد.']);
