@@ -169,30 +169,6 @@ parameters:
 			path: app/Http/Controllers/Api/V1/ContactController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$first_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/V1/FeedbackController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$last_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/V1/FeedbackController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>first_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Controllers/Api/V1/FeedbackController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>last_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Controllers/Api/V1/FeedbackController.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$full_name\.$#'
 			identifier: property.notFound
 			count: 1
@@ -529,24 +505,6 @@ parameters:
 			path: app/Services/Appointments/ReminderScheduler.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$phone_primary\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Billing/InvoiceDunningService.php
-
-		-
-			message: '#^Cannot call method isToday\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Services/Billing/InvoiceDunningService.php
-
-		-
-			message: '#^Cannot call method startOfDay\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Services/Billing/InvoiceDunningService.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$discount_amount\.$#'
 			identifier: property.notFound
 			count: 1
@@ -739,22 +697,10 @@ parameters:
 			path: app/Services/Campaign/CampaignEngine.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$phone_primary\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Growth/PatientEngagementService.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>enabled_medical_modules" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Services/Medical/FacilityProfileService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$phone_primary\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Messaging/InboxService.php
 
 		-
 			message: '#^Match arm comparison between string and ''App\\\\Services\\\\Messaging\\\\Adapters\\\\GhasedakAdapter'' is always false\.$#'

@@ -2,9 +2,11 @@
 
 namespace App\Services\Billing;
 
+use App\Models\Contact;
 use App\Models\Invoice;
 use App\Services\Messaging\SmsManager;
 use App\Services\WebhookDispatcherService;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
 
 final class InvoiceDunningService
@@ -36,7 +38,8 @@ final class InvoiceDunningService
             ->limit(500)
             ->get()
             ->each(function (Invoice $invoice) use (&$markedOverdue, &$remindersSent, $thresholds): void {
-                $daysOverdue = (int) max(1, $invoice->due_date->startOfDay()->diffInDays(now()->startOfDay(), false));
+                $dueDate = Carbon::parse($invoice->due_date)->startOfDay();
+                $daysOverdue = (int) max(1, $dueDate->diffInDays(now()->startOfDay(), false));
 
                 if ($invoice->status !== 'overdue') {
                     $invoice->update(['status' => 'overdue']);
@@ -61,11 +64,12 @@ final class InvoiceDunningService
                     return;
                 }
 
-                if ($invoice->last_dunning_at && $invoice->last_dunning_at->isToday()) {
+                if ($invoice->last_dunning_at && Carbon::parse($invoice->last_dunning_at)->isToday()) {
                     return;
                 }
 
-                $phone = $invoice->contact?->phone_primary;
+                $contact = $invoice->contact;
+                $phone = $contact instanceof Contact ? $contact->phone_primary : null;
                 if (! $phone) {
                     return;
                 }

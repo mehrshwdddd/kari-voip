@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\Contact;
 use App\Models\NpsResponse;
 use App\Services\Growth\PatientEngagementService;
 use Illuminate\Http\JsonResponse;
@@ -21,13 +22,18 @@ final class FeedbackController extends Controller
             return response()->json(['message' => 'لینک نظرسنجی معتبر نیست.'], 404);
         }
 
+        $contact = $survey->contact;
+        $contactName = $contact instanceof Contact
+            ? trim($contact->first_name.' '.($contact->last_name ?? ''))
+            : '';
+
         return response()->json([
             'survey' => [
                 'token' => $survey->token,
                 'status' => $survey->status,
                 'score' => $survey->score,
                 'comment' => $survey->comment,
-                'contact_name' => trim(($survey->contact?->first_name ?? '').' '.($survey->contact?->last_name ?? '')),
+                'contact_name' => $contactName,
             ],
         ]);
     }

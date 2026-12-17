@@ -40,7 +40,8 @@ final class PatientEngagementService
             ->limit(200)
             ->get()
             ->each(function (Appointment $appointment) use (&$sent, $baseUrl): void {
-                $phone = $appointment->contact?->phone_primary;
+                $contact = $appointment->contact;
+                $phone = $contact instanceof Contact ? $contact->phone_primary : null;
                 if (! $phone) {
                     return;
                 }

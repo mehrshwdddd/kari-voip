@@ -93,7 +93,9 @@ final class InboxService
         $status = 'sent';
 
         if ($conversation->channel === 'sms') {
-            $recipient = $externalId ?: $conversation->contact?->phone_primary;
+            $contact = $conversation->contact;
+            $contactPhone = $contact instanceof Contact ? $contact->phone_primary : null;
+            $recipient = $externalId ?: $contactPhone;
             if (! $recipient) {
                 throw ValidationException::withMessages(['body' => ['گیرنده پیامک مشخص نیست.']]);
             }
