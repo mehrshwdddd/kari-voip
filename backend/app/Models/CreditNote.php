@@ -13,11 +13,14 @@ final class CreditNote extends Model
     public $timestamps = false;
 
     protected $fillable = [
+        'credit_note_number',
         'invoice_id',
         'contact_id',
         'amount',
         'reason',
         'status',
+        'refund_method',
+        'refunded_at',
         'applied_to_invoice_id',
         'created_by',
         'created_at',
@@ -27,6 +30,7 @@ final class CreditNote extends Model
     {
         return [
             'amount' => 'decimal:2',
+            'refunded_at' => 'datetime',
             'created_at' => 'datetime',
         ];
     }
@@ -39,5 +43,10 @@ final class CreditNote extends Model
     public function contact(): BelongsTo
     {
         return $this->belongsTo(Contact::class);
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 }

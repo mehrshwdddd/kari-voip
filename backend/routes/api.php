@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\ClinicalResourceController;
 use App\Http\Controllers\Api\V1\ClinicalVisitController;
 use App\Http\Controllers\Api\V1\CompanyController;
 use App\Http\Controllers\Api\V1\ContactController;
+use App\Http\Controllers\Api\V1\CreditNoteController;
 use App\Http\Controllers\Api\V1\DeveloperController;
 use App\Http\Controllers\Api\V1\DncController;
 use App\Http\Controllers\Api\V1\FacilityProfileController;
@@ -312,6 +313,9 @@ Route::middleware(['auth:sanctum', 'throttle:api', 'audit'])->group(function () 
     Route::get('invoices/{invoice}/pdf', [InvoiceController::class, 'pdf']);
     Route::get('invoices/{invoice}/receipt', [InvoiceController::class, 'receipt']);
     Route::post('invoices/{invoice}/payment-link', [InvoiceController::class, 'paymentLink']);
+    Route::get('invoices/{invoice}/credit-notes', [CreditNoteController::class, 'index']);
+    Route::post('invoices/{invoice}/credit-notes', [CreditNoteController::class, 'store']);
+    Route::get('credit-notes', [CreditNoteController::class, 'index']);
     Route::apiResource('invoices', InvoiceController::class)->middleware('idempotent');
 
     Route::get('payments', [InvoiceController::class, 'payments']);

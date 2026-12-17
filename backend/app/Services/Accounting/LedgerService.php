@@ -3,6 +3,7 @@
 namespace App\Services\Accounting;
 
 use App\Models\Contact;
+use App\Models\CreditNote;
 use App\Models\Invoice;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
@@ -27,6 +28,7 @@ final class LedgerService
         '2200' => ['name' => 'مالیات بر ارزش افزوده قابل پرداخت', 'type' => 'liability', 'normal_balance' => 'credit'],
         '4000' => ['name' => 'درآمد خدمات', 'type' => 'revenue', 'normal_balance' => 'credit'],
         '4900' => ['name' => 'تخفیفات فروش', 'type' => 'expense', 'normal_balance' => 'debit'],
+        '4910' => ['name' => 'برگشت فروش و اعتبارنامه‌ها', 'type' => 'expense', 'normal_balance' => 'debit'],
     ];
 
     /**
@@ -376,6 +378,48 @@ final class LedgerService
                 'created_by' => $userId,
             ]
         );
+    }
+
+    public function postCreditNote(CreditNote $creditNote, Invoice $invoice, ?int $userId = null): ?JournalEntry
+    {
+        $amountMinor = Money::toMinor($creditNote->amount);
+        if ($amountMinor <= 0) {
+            return null;
+        }
+
+        $existing = JournalEntry::where('reference_type', 'credit_note')
+            ->where('reference_id', $creditNote->id)
+            ->first();
+        if ($existing) {
+            return $existing;
+        }
+
+        $creditAccount = $creditNote->refund_method === 'cash' ? '1010' : '2100';
+        $creditDescription = $creditNote->refund_method === 'cash'
+            ? "بازپرداخت نقدی فاکتور {$invoice->invoice_number}"
+            : "افزایش اعتبار کیف پول مشتری برای فاکتور {$invoice->invoice_number}";
+
+        return $this->post("صدور اعتبارنامه {$creditNote->credit_note_number} برای فاکتور {$invoice->invoice_number}", [
+            [
+                'code' => '4910',
+                'debit' => $amountMinor,
+                'credit' => 0,
+                'contact_id' => $creditNote->contact_id,
+                'description' => $creditNote->reason ?: 'برگشت فروش و اعتبارنامه',
+            ],
+            [
+                'code' => $creditAccount,
+                'debit' => 0,
+                'credit' => $amountMinor,
+                'contact_id' => $creditNote->contact_id,
+                'description' => $creditDescription,
+            ],
+        ], [
+            'branch_id' => $invoice->branch_id,
+            'reference_type' => 'credit_note',
+            'reference_id' => $creditNote->id,
+            'created_by' => $userId,
+        ]);
     }
 
     public function postWalletTopup(Contact $contact, int $amountMinor, ?int $userId = null, string $description = 'افزایش اعتبار کیف پول مشتری'): ?JournalEntry

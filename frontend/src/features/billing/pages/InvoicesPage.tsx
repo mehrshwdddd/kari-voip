@@ -8,6 +8,7 @@ import {
   BookOpen,
   Wallet,
   Trash2,
+  RotateCcw,
 } from 'lucide-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiClient } from '../../../lib/api/client'
@@ -34,11 +35,31 @@ import type {
   PaginatedResponse,
 } from '../../../types'
 
+interface CreditNoteItem {
+  id: number
+  credit_note_number: string | null
+  invoice_id: number
+  contact_id: number
+  amount: number | string
+  reason: string | null
+  status: string
+  refund_method: 'wallet' | 'cash'
+  refunded_at: string | null
+  created_at: string
+  invoice?: { id: number; invoice_number: string } | null
+  contact?: { id: number; first_name: string; last_name?: string | null; phone_primary?: string } | null
+}
+
 export const InvoicesPage: React.FC = () => {
   const queryClient = useQueryClient()
 
-  const [activeTab, setActiveTab] = useState<'invoices' | 'accounting' | 'pdf_studio'>('invoices')
+  const [activeTab, setActiveTab] = useState<'invoices' | 'accounting' | 'credit_notes' | 'pdf_studio'>('invoices')
   const [page, setPage] = useState(1)
+  const [creditPage, setCreditPage] = useState(1)
+  const [refundInvoice, setRefundInvoice] = useState<Invoice | null>(null)
+  const [refundAmount, setRefundAmount] = useState('')
+  const [refundReason, setRefundReason] = useState('')
+  const [refundMethod, setRefundMethod] = useState<'wallet' | 'cash'>('wallet')
   const [createOpen, setCreateOpen] = useState(false)
   const [walletOpen, setWalletOpen] = useState(false)
   const [paymentInvoice, setPaymentInvoice] = useState<Invoice | null>(null)
@@ -81,6 +102,15 @@ export const InvoicesPage: React.FC = () => {
     enabled: activeTab === 'accounting',
   })
 
+  const { data: creditNotesData } = useQuery<PaginatedResponse<CreditNoteItem>>({
+    queryKey: ['credit-notes', creditPage],
+    queryFn: async () => {
+      const res = await apiClient.get(`/credit-notes?page=${creditPage}`)
+      return res.data
+    },
+    enabled: activeTab === 'credit_notes',
+  })
+
   const { data: contactsData } = useQuery<PaginatedResponse<Contact>>({
     queryKey: ['contacts-select'],
     queryFn: async () => {
@@ -92,6 +122,8 @@ export const InvoicesPage: React.FC = () => {
   const refreshBilling = () => {
     queryClient.invalidateQueries({ queryKey: ['invoices-list'] })
     queryClient.invalidateQueries({ queryKey: ['accounting-logs'] })
+    queryClient.invalidateQueries({ queryKey: ['credit-notes'] })
+    queryClient.invalidateQueries({ queryKey: ['ledger-trial-balance'] })
     queryClient.invalidateQueries({ queryKey: ['contacts-select'] })
     queryClient.invalidateQueries({ queryKey: ['contacts'] })
   }
@@ -148,6 +180,33 @@ export const InvoicesPage: React.FC = () => {
     },
   })
 
+  const refundMutation = useMutation({
+    mutationFn: async () => {
+      if (!refundInvoice) return
+      const res = await apiClient.post(`/invoices/${refundInvoice.id}/credit-notes`, {
+        amount: parseFloat(refundAmount),
+        reason: refundReason || null,
+        refund_method: refundMethod,
+      })
+      return res.data
+    },
+    onSuccess: (res) => {
+      refreshBilling()
+      setRefundInvoice(null)
+      setRefundAmount('')
+      setRefundReason('')
+      setErrorMsg(null)
+      setFeedback(res.message)
+    },
+    onError: (err: any) => {
+      setErrorMsg(
+        err.response?.data?.errors?.amount?.[0] ||
+          err.response?.data?.message ||
+          fa.common.error
+      )
+    },
+  })
+
   const topupMutation = useMutation({
     mutationFn: async () => {
       const targetId = walletContactId || String(contactsData?.data?.[0]?.id || '')
@@ -191,6 +250,7 @@ export const InvoicesPage: React.FC = () => {
 
   const invoices = invoicesData?.data || []
   const logs = accountingData?.data || []
+  const creditNotes = creditNotesData?.data || []
 
   return (
     <div className="space-y-6">
@@ -266,6 +326,19 @@ export const InvoicesPage: React.FC = () => {
         >
           <BookOpen className="h-4 w-4" />
           <span>{fa.billing.tabAccounting}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('credit_notes')}
+          className={`flex items-center gap-2 pb-3 px-4 text-xs font-bold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
+            activeTab === 'credit_notes'
+              ? 'border-blue-600 text-blue-600'
+              : 'border-transparent text-slate-400 hover:text-slate-600'
+          }`}
+        >
+          <RotateCcw className="h-4 w-4" />
+          <span>اعتبارنامه‌ها و بازپرداخت‌ها</span>
         </button>
 
         <button
@@ -398,6 +471,24 @@ export const InvoicesPage: React.FC = () => {
                             </Button>
                           )}
 
+                          {Number(inv.paid_amount) > 0 && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              title="صدور اعتبارنامه / بازپرداخت مبلغ پرداخت‌شده"
+                              icon={<RotateCcw className="h-3.5 w-3.5 text-amber-600" />}
+                              onClick={() => {
+                                setRefundInvoice(inv)
+                                setRefundAmount('')
+                                setRefundReason('')
+                                setRefundMethod('wallet')
+                                setErrorMsg(null)
+                              }}
+                            >
+                              بازپرداخت
+                            </Button>
+                          )}
+
                           <Button
                             size="sm"
                             variant="ghost"
@@ -476,6 +567,69 @@ export const InvoicesPage: React.FC = () => {
                 lastPage={invoicesData?.last_page ?? 1}
                 total={invoicesData?.total}
                 onPageChange={setPage}
+              />
+            </div>
+          )}
+        </Card>
+      )}
+
+      {/* Tab 3: Credit Notes & Refunds */}
+      {activeTab === 'credit_notes' && (
+        <Card className="p-0 overflow-hidden">
+          {creditNotes.length === 0 ? (
+            <div className="p-8 text-center text-xs text-slate-400">
+              هنوز اعتبارنامه یا بازپرداختی ثبت نشده است.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-right text-xs">
+                <thead className="bg-slate-50/80 dark:bg-slate-800/40 border-b border-slate-200/80 dark:border-slate-800 text-slate-500 font-bold">
+                  <tr>
+                    <th className="px-4 py-3.5">شماره اعتبارنامه</th>
+                    <th className="px-4 py-3.5">فاکتور</th>
+                    <th className="px-4 py-3.5">مشتری</th>
+                    <th className="px-4 py-3.5">مبلغ</th>
+                    <th className="px-4 py-3.5">روش بازپرداخت</th>
+                    <th className="px-4 py-3.5">دلیل</th>
+                    <th className="px-4 py-3.5">تاریخ</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {creditNotes.map((note) => (
+                    <tr
+                      key={note.id}
+                      className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors"
+                    >
+                      <td className="px-4 py-3.5 font-mono font-bold text-blue-600">
+                        {note.credit_note_number || `#${toPersianDigits(note.id)}`}
+                      </td>
+                      <td className="px-4 py-3.5 font-bold">
+                        {note.invoice?.invoice_number || '-'}
+                      </td>
+                      <td className="px-4 py-3.5">
+                        {note.contact?.first_name} {note.contact?.last_name}
+                      </td>
+                      <td className="px-4 py-3.5 font-bold text-amber-600">
+                        {formatToman(note.amount)}
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <Badge variant={note.refund_method === 'cash' ? 'warning' : 'primary'}>
+                          {note.refund_method === 'cash' ? 'بازپرداخت نقدی' : 'افزایش کیف پول'}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-3.5 text-slate-500">{note.reason || '-'}</td>
+                      <td className="px-4 py-3.5 text-[11px] text-slate-400">
+                        {formatJalali(note.created_at, true)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <PaginationBar
+                currentPage={creditNotesData?.current_page ?? creditPage}
+                lastPage={creditNotesData?.last_page ?? 1}
+                total={creditNotesData?.total}
+                onPageChange={setCreditPage}
               />
             </div>
           )}
@@ -664,6 +818,69 @@ export const InvoicesPage: React.FC = () => {
             </Button>
             <Button type="submit" isLoading={paymentMutation.isPending}>
               ثبت نهایی پرداخت
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Create Credit Note / Refund Modal */}
+      <Modal
+        isOpen={!!refundInvoice}
+        onClose={() => setRefundInvoice(null)}
+        title={`اعتبارنامه / بازپرداخت — فاکتور ${refundInvoice?.invoice_number || ''}`}
+        description="بازپرداخت از محل مبلغ پرداخت‌شده فاکتور انجام می‌شود و سند حسابداری آن خودکار ثبت می‌گردد."
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            refundMutation.mutate()
+          }}
+          className="space-y-4"
+        >
+          <div className="rounded-xl bg-slate-50 dark:bg-slate-800/40 p-3 text-xs text-slate-600 dark:text-slate-300">
+            مبلغ پرداخت‌شده قابل بازپرداخت:{' '}
+            <span className="font-bold text-emerald-600">
+              {formatToman(refundInvoice?.paid_amount || 0)}
+            </span>
+          </div>
+
+          <TomanAmountInput
+            label="مبلغ اعتبارنامه / بازپرداخت (تومان)"
+            value={refundAmount}
+            onChange={(val) => setRefundAmount(String(val))}
+          />
+
+          <div>
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+              روش بازپرداخت
+            </label>
+            <select
+              value={refundMethod}
+              onChange={(e) => setRefundMethod(e.target.value as 'wallet' | 'cash')}
+              className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            >
+              <option value="wallet">افزایش اعتبار کیف پول مشتری</option>
+              <option value="cash">بازپرداخت نقدی</option>
+            </select>
+          </div>
+
+          <Input
+            label="دلیل (اختیاری)"
+            value={refundReason}
+            onChange={(e) => setRefundReason(e.target.value)}
+            placeholder="مثلاً رضایت مشتری یا لغو بخشی از خدمات"
+          />
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setRefundInvoice(null)}
+            >
+              {fa.common.cancel}
+            </Button>
+            <Button type="submit" isLoading={refundMutation.isPending}>
+              صدور اعتبارنامه و ثبت سند
             </Button>
           </div>
         </form>
