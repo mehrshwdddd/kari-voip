@@ -558,10 +558,10 @@
     "semantic_hash": "e5d8eca42032d3e1e5dce32a3098e542"
   },
   "backend/app/Policies/InvoicePolicy.php": {
-    "mtime": 1795070153.883754,
-    "seen": 1795238783.9768367,
-    "ast_hash": "1f706f2ffa4d5e81563e0458bc548304",
-    "semantic_hash": "1f706f2ffa4d5e81563e0458bc548304"
+    "mtime": 1797545882.1590824,
+    "seen": 1797545994.1773448,
+    "ast_hash": "a17578dd4bb98983bb22369289cde043",
+    "semantic_hash": ""
   },
   "backend/app/Policies/UserPolicy.php": {
     "mtime": 1797529372.0401397,
@@ -2568,15 +2568,15 @@
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/CreditNoteController.php": {
-    "mtime": 1797545517.59582,
-    "seen": 1797545693.649202,
-    "ast_hash": "62b6aa922584418fea9a32fe1f730844",
+    "mtime": 1797545885.6790254,
+    "seen": 1797545994.17715,
+    "ast_hash": "73937cfac061e60a7ecff3486b25e2df",
     "semantic_hash": ""
   },
   "backend/app/Services/Billing/CreditNoteService.php": {
-    "mtime": 1797545516.5962448,
-    "seen": 1797545693.6494193,
-    "ast_hash": "b60c5c9441b5c19994ae99d8279217ae",
+    "mtime": 1797545886.6981173,
+    "seen": 1797545994.177367,
+    "ast_hash": "4808225dce821ae5cc36271dba62d3f4",
     "semantic_hash": ""
   },
   "backend/database/migrations/2026_12_17_000003_add_refund_fields_to_credit_notes.php": {
@@ -2586,9 +2586,9 @@
     "semantic_hash": ""
   },
   "backend/tests/Feature/Phase3CreditNoteTest.php": {
-    "mtime": 1797545550.4251332,
-    "seen": 1797545693.649579,
-    "ast_hash": "60c3cc51d51ae65ed94d52ca712c141a",
+    "mtime": 1797545888.3470786,
+    "seen": 1797545994.177535,
+    "ast_hash": "f3e8e34fb1b3090cb0d882adbd346602",
     "semantic_hash": ""
   },
   "frontend/package-lock.json": {
