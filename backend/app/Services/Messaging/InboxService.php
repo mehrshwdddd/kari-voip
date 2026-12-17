@@ -30,8 +30,13 @@ final class InboxService
         }
 
         if ($externalId) {
+            $lookup = ['channel' => $channel, 'external_id' => $externalId];
+            if ($branchId) {
+                $lookup['branch_id'] = $branchId;
+            }
+
             $conversation = Conversation::firstOrCreate(
-                ['channel' => $channel, 'external_id' => $externalId],
+                $lookup,
                 [
                     'contact_id' => $contactId,
                     'branch_id' => $branchId,

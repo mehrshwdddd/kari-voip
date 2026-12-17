@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Appointment;
+use App\Models\Branch;
 use App\Models\Contact;
 use App\Models\Conversation;
 use App\Models\Invoice;
@@ -248,6 +249,99 @@ final class Phase3GrowthAndInboxTest extends TestCase
         $doctor = User::factory()->create(['status' => 'active']);
         $doctor->assignRole('doctor');
         $this->actingAs($doctor, 'sanctum')->getJson('/api/v1/inbox/conversations')->assertForbidden();
+    }
+
+    public function test_inbox_enforces_branch_boundary_for_list_show_create_reply_and_close(): void
+    {
+        $branchA = Branch::create(['name' => 'شعبه الف', 'code' => 'INB-A']);
+        $branchB = Branch::create(['name' => 'شعبه ب', 'code' => 'INB-B']);
+
+        $userA = User::factory()->create(['status' => 'active', 'branch_id' => $branchA->id]);
+        $userA->assignRole('branch_manager');
+
+        $contactA = $this->makeContact('09121110001', ['branch_id' => $branchA->id]);
+        $contactB = $this->makeContact('09121110002', ['branch_id' => $branchB->id]);
+
+        $conversationA = Conversation::create([
+            'branch_id' => $branchA->id,
+            'contact_id' => $contactA->id,
+            'channel' => 'sms',
+            'external_id' => $contactA->phone_primary,
+            'status' => 'open',
+        ]);
+        $conversationB = Conversation::create([
+            'branch_id' => $branchB->id,
+            'contact_id' => $contactB->id,
+            'channel' => 'sms',
+            'external_id' => $contactB->phone_primary,
+            'status' => 'open',
+            'unread_count' => 2,
+        ]);
+
+        $list = $this->actingAs($userA, 'sanctum')
+            ->getJson('/api/v1/inbox/conversations')
+            ->assertOk()
+            ->assertJsonCount(1, 'data');
+        $this->assertSame($conversationA->id, (int) $list->json('data.0.id'));
+
+        $this->actingAs($userA, 'sanctum')
+            ->getJson("/api/v1/inbox/conversations/{$conversationB->id}")
+            ->assertForbidden();
+
+        $this->actingAs($userA, 'sanctum')
+            ->postJson("/api/v1/inbox/conversations/{$conversationB->id}/messages", ['body' => 'پاسخ غیرمجاز'])
+            ->assertForbidden();
+        $this->assertSame(0, MessageLog::where('reference_type', 'conversation')->where('reference_id', $conversationB->id)->count());
+
+        $this->actingAs($userA, 'sanctum')
+            ->postJson("/api/v1/inbox/conversations/{$conversationB->id}/close")
+            ->assertForbidden();
+        $this->assertSame('open', $conversationB->fresh()->status);
+        $this->assertSame(2, $conversationB->fresh()->unread_count);
+
+        $this->actingAs($userA, 'sanctum')
+            ->postJson('/api/v1/inbox/conversations', [
+                'channel' => 'sms',
+                'branch_id' => $branchB->id,
+                'external_id' => '09121110009',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($userA, 'sanctum')
+            ->postJson('/api/v1/inbox/conversations', [
+                'channel' => 'sms',
+                'contact_id' => $contactB->id,
+                'external_id' => $contactB->phone_primary,
+            ])
+            ->assertForbidden();
+
+        // Same external id as another branch must create/return a conversation in the user's branch.
+        $created = $this->actingAs($userA, 'sanctum')
+            ->postJson('/api/v1/inbox/conversations', [
+                'channel' => 'sms',
+                'external_id' => $contactB->phone_primary,
+                'subject' => 'گفت‌وگوی شعبه الف',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('conversation.branch_id', $branchA->id);
+        $this->assertNotSame($conversationB->id, (int) $created->json('conversation.id'));
+        $this->assertSame($branchA->id, (int) $created->json('conversation.branch_id'));
+
+        $this->actingAs($userA, 'sanctum')
+            ->getJson("/api/v1/inbox/conversations/{$conversationA->id}")
+            ->assertOk();
+        $this->actingAs($userA, 'sanctum')
+            ->postJson("/api/v1/inbox/conversations/{$conversationA->id}/messages", ['body' => 'پاسخ مجاز'])
+            ->assertCreated();
+        $this->actingAs($userA, 'sanctum')
+            ->postJson("/api/v1/inbox/conversations/{$conversationA->id}/close")
+            ->assertOk();
+
+        // Owner without a branch can still see all conversations.
+        $this->actingAs($this->owner, 'sanctum')
+            ->getJson('/api/v1/inbox/conversations')
+            ->assertOk()
+            ->assertJsonCount(3, 'data');
     }
 
     public function test_health_probe_reports_database_cache_and_storage_status(): void

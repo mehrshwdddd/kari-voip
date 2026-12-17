@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\Contact;
 use App\Models\Conversation;
 use App\Services\Messaging\InboxService;
 use Illuminate\Http\JsonResponse;
@@ -21,6 +22,11 @@ final class InboxController extends Controller
 
         $query = Conversation::with(['contact:id,first_name,last_name,phone_primary', 'branch:id,name'])
             ->withCount('messages');
+
+        $user = $request->user();
+        if ($user?->branch_id) {
+            $query->where('branch_id', $user->branch_id);
+        }
 
         if ($request->filled('channel')) {
             $query->where('channel', $request->string('channel'));
@@ -59,6 +65,22 @@ final class InboxController extends Controller
             'subject' => ['nullable', 'string', 'max:200'],
         ]);
 
+        $user = $request->user();
+        if ($user?->branch_id) {
+            if (! empty($validated['branch_id']) && (int) $validated['branch_id'] !== (int) $user->branch_id) {
+                abort(403, 'ایجاد گفت‌وگو برای شعبه دیگری مجاز نیست.');
+            }
+
+            if (! empty($validated['contact_id'])) {
+                $contact = Contact::find($validated['contact_id']);
+                if ($contact?->branch_id && (int) $contact->branch_id !== (int) $user->branch_id) {
+                    abort(403, 'این مخاطب به شعبه دیگری تعلق دارد.');
+                }
+            }
+
+            $validated['branch_id'] = $user->branch_id;
+        }
+
         $conversation = $this->inbox->findOrCreateConversation($validated);
 
         return response()->json([
@@ -68,9 +90,9 @@ final class InboxController extends Controller
         ], 201);
     }
 
-    public function show(Conversation $conversation): JsonResponse
+    public function show(Request $request, Conversation $conversation): JsonResponse
     {
-        Gate::authorize('manage-messaging');
+        $this->authorizeConversation($request, $conversation);
 
         if ($conversation->unread_count > 0) {
             $conversation->update(['unread_count' => 0]);
@@ -88,7 +110,7 @@ final class InboxController extends Controller
 
     public function reply(Request $request, Conversation $conversation): JsonResponse
     {
-        Gate::authorize('manage-messaging');
+        $this->authorizeConversation($request, $conversation);
 
         $validated = $request->validate([
             'body' => ['required', 'string', 'max:4000'],
@@ -104,9 +126,9 @@ final class InboxController extends Controller
         ], 201);
     }
 
-    public function close(Conversation $conversation): JsonResponse
+    public function close(Request $request, Conversation $conversation): JsonResponse
     {
-        Gate::authorize('manage-messaging');
+        $this->authorizeConversation($request, $conversation);
 
         $conversation->update(['status' => 'closed', 'unread_count' => 0]);
 
@@ -115,6 +137,16 @@ final class InboxController extends Controller
             'message' => 'گفت‌وگو بسته شد.',
             'conversation' => $conversation,
         ]);
+    }
+
+    private function authorizeConversation(Request $request, Conversation $conversation): void
+    {
+        Gate::authorize('manage-messaging');
+
+        $branchId = $request->user()?->branch_id;
+        if ($branchId && (int) $conversation->branch_id !== (int) $branchId) {
+            abort(403, 'دسترسی به گفت‌وگوی شعبه دیگر مجاز نیست.');
+        }
     }
 
     public function webhook(Request $request, string $channel): JsonResponse
