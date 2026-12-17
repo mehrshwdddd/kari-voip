@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Process;
 use ZipArchive;
 
 class VoiceReachBackupCommand extends Command
@@ -55,12 +56,32 @@ class VoiceReachBackupCommand extends Command
             return self::FAILURE;
         }
 
-        // 1. Backup SQLite database if using sqlite
+        // 1. Backup database
         $dbConnection = config('database.default');
         if ($dbConnection === 'sqlite') {
-            $sqlitePath = config('database.connections.sqlite.database');
-            if (File::exists($sqlitePath)) {
+            $sqlitePath = (string) config('database.connections.sqlite.database');
+            if ($sqlitePath !== '' && $sqlitePath !== ':memory:' && File::exists($sqlitePath)) {
                 $zip->addFile($sqlitePath, 'database/database.sqlite');
+            }
+        } elseif ($dbConnection === 'mysql') {
+            try {
+                $mysql = config('database.connections.mysql');
+                $result = Process::timeout(300)->run([
+                    'mysqldump',
+                    '-h', (string) ($mysql['host'] ?? '127.0.0.1'),
+                    '-P', (string) ($mysql['port'] ?? '3306'),
+                    '-u', (string) ($mysql['username'] ?? 'root'),
+                    '-p'.(string) ($mysql['password'] ?? ''),
+                    (string) ($mysql['database'] ?? ''),
+                ]);
+
+                if ($result->successful() && $result->output() !== '') {
+                    $zip->addFromString('database/mysql.sql', $result->output());
+                } else {
+                    $this->warn('mysqldump در دسترس نبود یا خروجی معتبری برنگرداند؛ فقط فایل‌ها پشتیبان‌گیری شدند.');
+                }
+            } catch (\Throwable $e) {
+                $this->warn('پشتیبان‌گیری MySQL انجام نشد: '.$e->getMessage());
             }
         }
 
@@ -77,6 +98,7 @@ class VoiceReachBackupCommand extends Command
         $metadata = [
             'app' => 'VoiceReach OS',
             'version' => '1.0.0',
+            'archive_version' => 2,
             'created_at' => now()->toIso8601String(),
             'database_driver' => $dbConnection,
         ];

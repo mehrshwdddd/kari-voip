@@ -12,6 +12,13 @@ x-backend-env: &backend-env
   CACHE_STORE: redis
   QUEUE_CONNECTION: redis
   SESSION_DRIVER: redis
+  BROADCAST_CONNECTION: reverb
+  REVERB_APP_ID: "${REVERB_APP_ID:-voicereach}"
+  REVERB_APP_KEY: "${REVERB_APP_KEY:-voicereach-key}"
+  REVERB_APP_SECRET: "${REVERB_APP_SECRET:-change-me-reverb-secret}"
+  REVERB_HOST: reverb
+  REVERB_PORT: "8080"
+  REVERB_SCHEME: http
 
 services:
   nginx:
@@ -71,9 +78,9 @@ services:
 
   queue:
     image: voicereach-php:8.3
-    container_name: voicereach-queue
+    container_name: voicereach-horizon
     restart: unless-stopped
-    command: php artisan queue:work redis --queue=notifications,ai,default,campaigns,webhooks,events --tries=3
+    command: php artisan horizon
     volumes:
       - ./backend:/var/www/html
     environment:

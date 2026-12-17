@@ -39,7 +39,7 @@ Schedule::call(function (): void {
         ->each(function (MessageLog $log) use ($smsManager): void {
             try {
                 $smsManager->sendScheduledLog($log);
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 Log::warning('Scheduled SMS dispatch failed', [
                     'message_log_id' => $log->id,
                     'error' => $e->getMessage(),
@@ -74,7 +74,7 @@ Schedule::call(function (): void {
         ->each(function (Campaign $campaign) use ($engine): void {
             try {
                 $engine->dispatchBatch($campaign);
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 Log::warning('Campaign dispatch failed', [
                     'campaign_id' => $campaign->id,
                     'error' => $e->getMessage(),
@@ -84,6 +84,12 @@ Schedule::call(function (): void {
 })->everyMinute()
     ->name('campaign-dispatch')
     ->when(fn (): bool => app(SchedulerSettingsService::class)->shouldRun('campaign_dispatch'))
+    ->withoutOverlapping();
+
+// Phase 2: nightly full backup (database + recordings) with retention
+Schedule::command('voicereachos:backup --retention-days=30')
+    ->dailyAt('02:00')
+    ->name('daily-backup')
     ->withoutOverlapping();
 
 // Phase 0: resume stateful workflows paused on DELAY nodes

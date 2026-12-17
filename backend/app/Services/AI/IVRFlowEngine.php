@@ -218,7 +218,7 @@ final class IVRFlowEngine
             $startsAt = Carbon::parse("{$targetDate} {$targetTime}", 'Asia/Tehran');
             $existingAppointmentId = ! empty($memory['last_appointment_id']) ? (int) $memory['last_appointment_id'] : null;
 
-            $appointment = DB::transaction(function () use ($staff, $service, $startsAt, $contact, $call, $memory, $existingAppointmentId) {
+            $appointment = DB::transaction(function () use ($staff, $service, $startsAt, $contact, $call, $existingAppointmentId) {
                 // Same real DB row lock used by AppointmentController and SlotHold.
                 Staff::whereKey($staff->id)->lockForUpdate()->first();
 

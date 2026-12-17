@@ -18,7 +18,8 @@ export default defineConfig({
     },
   },
   build: {
-    chunkSizeWarningLimit: 450,
+    // vendor-pdf is lazy-loaded only when PDF export is used.
+    chunkSizeWarningLimit: 900,
     rollupOptions: {
       output: {
         manualChunks(id) {
@@ -37,6 +38,9 @@ export default defineConfig({
             }
             if (id.includes('recharts') || id.includes('d3-')) {
               return 'vendor-charts'
+            }
+            if (id.includes('jspdf') || id.includes('html2canvas')) {
+              return 'vendor-pdf'
             }
             if (id.includes('framer-motion')) {
               return 'vendor-motion'

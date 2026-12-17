@@ -5,6 +5,7 @@ use App\Http\Middleware\EnsureValidLicenseMiddleware;
 use App\Http\Middleware\IdempotencyKeyMiddleware;
 use App\Http\Middleware\NormalizePersianInput;
 use App\Http\Middleware\RequestContextMiddleware;
+use App\Http\Middleware\RequestTelemetryMiddleware;
 use App\Http\Middleware\SecurityHeadersMiddleware;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -16,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__.'/../routes/web.php',
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
+        channels: __DIR__.'/../routes/channels.php',
         health: '/up',
         apiPrefix: 'api/v1',
     )
@@ -32,6 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->api(append: [
             EnsureValidLicenseMiddleware::class,
+            RequestTelemetryMiddleware::class,
         ]);
 
         $middleware->alias([

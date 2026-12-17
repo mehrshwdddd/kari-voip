@@ -6,6 +6,7 @@ use App\Models\AccountingLog;
 use App\Models\Appointment;
 use App\Models\Contact;
 use App\Models\Invoice;
+use App\Models\MessageLog;
 use App\Models\Payment;
 use App\Models\Service;
 use App\Models\Staff;
@@ -474,7 +475,7 @@ final class Phase1IntegrityTest extends TestCase
             ->assertJsonPath('simulation.otp_required', true);
         $this->assertStringNotContainsString('450,000', (string) $first->json('simulation.reply_text'));
 
-        $log = \App\Models\MessageLog::where('to_address', '09125556677')
+        $log = MessageLog::where('to_address', '09125556677')
             ->where('reference_type', 'ivr_finance_otp')
             ->latest('id')
             ->firstOrFail();

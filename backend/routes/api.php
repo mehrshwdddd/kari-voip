@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\V1\MessagingController;
 use App\Http\Controllers\Api\V1\ModuleSettingsController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\NotificationV4Controller;
+use App\Http\Controllers\Api\V1\ObservabilityController;
 use App\Http\Controllers\Api\V1\PaymentGatewayController;
 use App\Http\Controllers\Api\V1\PortalController;
 use App\Http\Controllers\Api\V1\ReceptionQueueController;
@@ -37,6 +38,8 @@ use App\Http\Controllers\Api\V1\UserProfileController;
 use App\Http\Controllers\Api\V1\VoipConfigController;
 use App\Http\Controllers\Api\V1\VoipWebhookController;
 use App\Services\ModuleSettingsManager;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -93,6 +96,11 @@ Route::middleware(['auth:sanctum', 'throttle:api', 'audit'])->group(function () 
         Route::post('2fa/enable', [AuthController::class, 'enable2fa']);
         Route::post('2fa/confirm', [AuthController::class, 'confirm2fa']);
         Route::post('logout', [AuthController::class, 'logout']);
+    });
+
+    // Private channel authorization for Reverb/Pusher WebSocket clients
+    Route::post('broadcasting/auth', function (Request $request) {
+        return Broadcast::auth($request);
     });
 
     // Company Profile
@@ -374,5 +382,6 @@ Route::middleware(['auth:sanctum', 'throttle:api', 'audit'])->group(function () 
 
         Route::get('audit-logs', [DeveloperController::class, 'auditLogs']);
         Route::get('system-status', [DeveloperController::class, 'systemStatus']);
+        Route::get('metrics', [ObservabilityController::class, 'metrics']);
     });
 });

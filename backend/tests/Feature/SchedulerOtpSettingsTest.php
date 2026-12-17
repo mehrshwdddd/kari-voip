@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendSmsJob;
 use App\Models\User;
 use App\Services\Scheduler\SchedulerSettingsService;
 use Database\Seeders\RoleAndPermissionSeeder;
@@ -100,7 +101,7 @@ final class SchedulerOtpSettingsTest extends TestCase
             'phone' => '09120001122',
         ])->assertOk()->assertJsonMissingPath('debug_otp');
 
-        Queue::assertPushed(\App\Jobs\SendSmsJob::class);
+        Queue::assertPushed(SendSmsJob::class);
 
         // Disable OTP login entirely -> request is rejected
         $this->actingAs($this->owner, 'sanctum')
@@ -129,6 +130,6 @@ final class SchedulerOtpSettingsTest extends TestCase
             'phone' => '09120003344',
         ])->assertOk()->assertJsonMissingPath('debug_otp');
 
-        Queue::assertPushed(\App\Jobs\SendSmsJob::class);
+        Queue::assertPushed(SendSmsJob::class);
     }
 }

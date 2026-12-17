@@ -48,7 +48,6 @@ final class VoipWebhookController extends Controller
         $rawPayload = $request->getContent();
         $expectedSignature = hash_hmac('sha256', "{$timestamp}.{$rawPayload}", $secret);
 
-
         if (! hash_equals($expectedSignature, $signature)) {
             return response()->json([
                 'message' => 'Invalid webhook HMAC signature.',
