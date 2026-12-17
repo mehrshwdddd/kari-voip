@@ -138,9 +138,9 @@
     "semantic_hash": "fb87d7cd38698303d4e327c3a09e67fc"
   },
   "backend/app/Http/Controllers/Api/V1/AppointmentController.php": {
-    "mtime": 1797542467.411052,
-    "seen": 1797542753.5162163,
-    "ast_hash": "ece23347720f1bcff9521837e3826db0",
+    "mtime": 1797543344.6921158,
+    "seen": 1797543383.4179623,
+    "ast_hash": "9c8e81c8c58b56316049e2e13ac061f2",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/AuthController.php": {
@@ -2451,6 +2451,18 @@
     "mtime": 1797543148.1871808,
     "seen": 1797543259.748025,
     "ast_hash": "c98ab54c68275ef9cebf14c1a18612d1",
+    "semantic_hash": ""
+  },
+  "backend/app/Services/Booking/AppointmentCancellationService.php": {
+    "mtime": 1797543342.1229606,
+    "seen": 1797543383.4181788,
+    "ast_hash": "b84a9dfb6fff4c2a53d5bf062180b795",
+    "semantic_hash": ""
+  },
+  "backend/tests/Feature/Phase3ProductTest.php": {
+    "mtime": 1797543354.035935,
+    "seen": 1797543383.4183388,
+    "ast_hash": "c87804445f149512b1b20b1d36463d8b",
     "semantic_hash": ""
   },
   "frontend/package-lock.json": {

@@ -192,9 +192,9 @@
     "semantic_hash": "8942bf28897188c01d991bf303dc34e0"
   },
   "backend/app/Http/Controllers/Api/V1/InvoiceController.php": {
-    "mtime": 1797542368.1843057,
-    "seen": 1797542753.5162416,
-    "ast_hash": "110806980ad922e44ed9d58c1aa80add",
+    "mtime": 1797543895.2044213,
+    "seen": 1797544180.0628014,
+    "ast_hash": "a1e1740365acd6da8e4f5edafc403169",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/IvrFlowController.php": {
@@ -606,15 +606,15 @@
     "semantic_hash": "74de8b7385fb2e703de62fcf5a3fd350"
   },
   "backend/app/Services/Billing/InvoiceService.php": {
-    "mtime": 1797542196.1032,
-    "seen": 1797542753.5164247,
-    "ast_hash": "686f1fc85e90b30cbd2f157b9dbd7d0a",
+    "mtime": 1797543892.7560875,
+    "seen": 1797544180.0629997,
+    "ast_hash": "206fe97de191d44dfafc5224604b6c28",
     "semantic_hash": ""
   },
   "backend/app/Services/Billing/PaymentService.php": {
-    "mtime": 1797542311.0474143,
-    "seen": 1797542753.5164275,
-    "ast_hash": "0bb7f9baf3e4183f6185dab15b8e78a9",
+    "mtime": 1797543893.6690793,
+    "seen": 1797544180.0630028,
+    "ast_hash": "8d599cdddfcfcfea42f1c6118d2a3cb5",
     "semantic_hash": ""
   },
   "backend/app/Services/Campaign/CallHoursValidator.php": {
@@ -924,9 +924,9 @@
     "semantic_hash": "1a03818ea91deb4f3989c6c994e5867c"
   },
   "backend/routes/api.php": {
-    "mtime": 1797543010.1499076,
-    "seen": 1797543259.7479854,
-    "ast_hash": "f2a0b0c104f4d4a784eb6cfa3ba41337",
+    "mtime": 1797543968.9469,
+    "seen": 1797544180.0631166,
+    "ast_hash": "5c11ddf887f9100363593ae9087c025f",
     "semantic_hash": ""
   },
   "backend/routes/channels.php": {
@@ -2463,6 +2463,48 @@
     "mtime": 1797543354.035935,
     "seen": 1797543383.4183388,
     "ast_hash": "c87804445f149512b1b20b1d36463d8b",
+    "semantic_hash": ""
+  },
+  "backend/app/Http/Controllers/Api/V1/LedgerController.php": {
+    "mtime": 1797544017.709509,
+    "seen": 1797544180.0628061,
+    "ast_hash": "490e5c2ef0c25330e953cc929b1e9b93",
+    "semantic_hash": ""
+  },
+  "backend/app/Models/JournalEntry.php": {
+    "mtime": 1797543846.984184,
+    "seen": 1797544180.0629284,
+    "ast_hash": "803254a66ca5539bb8f7e21d7d2c5c3b",
+    "semantic_hash": ""
+  },
+  "backend/app/Models/JournalLine.php": {
+    "mtime": 1797543847.9462557,
+    "seen": 1797544180.0629299,
+    "ast_hash": "d7fe2a14ed66550878d9400e36977bab",
+    "semantic_hash": ""
+  },
+  "backend/app/Models/LedgerAccount.php": {
+    "mtime": 1797543845.4904988,
+    "seen": 1797544180.0629315,
+    "ast_hash": "fb41371bfcfd721cdb1f03f75f8f8f14",
+    "semantic_hash": ""
+  },
+  "backend/app/Services/Accounting/LedgerService.php": {
+    "mtime": 1797544101.7219942,
+    "seen": 1797544180.0629954,
+    "ast_hash": "85473a7bbbace518fc78320d3c821f42",
+    "semantic_hash": ""
+  },
+  "backend/database/migrations/2026_12_17_000001_create_double_entry_ledger_tables.php": {
+    "mtime": 1797543843.0255175,
+    "seen": 1797544180.0631049,
+    "ast_hash": "9becfe554c40e95549043af86a2c4d6a",
+    "semantic_hash": ""
+  },
+  "backend/tests/Feature/Phase3LedgerTest.php": {
+    "mtime": 1797543972.4673586,
+    "seen": 1797544180.0631564,
+    "ast_hash": "e00fbeaa3b3bb6be45790f5942ae8bcd",
     "semantic_hash": ""
   },
   "frontend/package-lock.json": {
