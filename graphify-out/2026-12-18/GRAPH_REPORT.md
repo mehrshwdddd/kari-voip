@@ -1,17 +1,17 @@
 # Graph Report - kari-voip  (2026-12-18)
 
 ## Corpus Check
-- 421 files · ~175,880 words
+- 425 files · ~177,533 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 39 file(s) not represented in the graph (top: (none) 22, .woff2 5, .css 3)
 
 ## Summary
-- 2563 nodes · 6288 edges · 155 communities (93 shown, 62 thin omitted)
-- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 141 edges (avg confidence: 0.85)
+- 2599 nodes · 6374 edges · 156 communities (98 shown, 58 thin omitted)
+- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 142 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `88ed7a0a`
+- Built from commit: `9da210f9`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -32,7 +32,7 @@
 - Call
 - App\Models\Contact
 - Symfony\Component\HttpFoundation\Response
-- Illuminate\Queue\SerializesModels
+- Call
 - AuthController.php
 - with
 - Commercial Database Migrations
@@ -47,39 +47,40 @@
 - Branch
 - Illuminate\Http\Request
 - App.tsx
+- CallController.php
 - tsconfig.node.json Module
 - StatefulWorkflowEngineService
 - AppServiceProvider Module
 - Campaign
 - AsteriskAdapter
-- 0001_01_01_000001_create_cache_table Module
+- Illuminate\Database\Migrations\Migration
 - IVRFlowEngine.php
 - CallStatusEnum
 - JournalEntry
 - tsconfig.json Module
 - SettingsPage.tsx
-- InitialSystemSeeder.php
+- Illuminate\Queue\SerializesModels
 - AutomationWorkflowController
 - Illuminate\Database\Eloquent\Relations\HasMany
 - 0001_01_01_000000_create_users_table Module
 - Illuminate\Console\Command
 - SetupController.php
 - console.php
-- RoleController.php
+- Tests\TestCase
 - 2026_11_18_000100_create_telephony_tables Module
-- DNCChecker
+- Illuminate\Http\JsonResponse
 - composer.json Module
 - scripts Module
 - 2026_11_15_070100_create_contacts_tables Module
 - 2026_11_19_000100_create_campaigns_tables Module
-- Illuminate\Http\JsonResponse
+- Illuminate\Support\Facades\DB
 - Invoice
 - require Module
 - require-dev Module
 - 2026_11_15_065804_create_permission_tables Module
 - VoiceReach REST API v1 Reference Module
 - IssabelAdapter
-- App\Models\Payment
+- Phase3LedgerTest.php
 - pestphp/pest-plugin Module
 - AuthTest Module
 - dependencies
@@ -92,7 +93,7 @@
 - LedgerPage.tsx
 - backend/README.md
 - 2026_11_28_000400_add_enterprise_composite_indexes.php
-- BookingEngineV4Service.php
+- AppointmentController.php
 - autoload Module
 - Illuminate\Foundation\Testing\RefreshDatabase
 - OpenAICompatibleAdapter
@@ -121,38 +122,38 @@
 - RoleEnum
 - vite.config.ts
 - app
-- Payment
-- LedgerService.php
+- LeadPipelineService
+- Appointment
 - ReportsAnalyticsTest.php
 - React + TypeScript + Vite
 - App\Models\User
 - queue
 - Integration
 - InvoiceController.php
-- StatusBuilderController.php
+- AppointmentAvailabilityTest.php
 - App\Http\Controllers\Controller
-- UserFactory.php
-- CampaignContact
+- bootstrap/app.php
+- CallStarted
 - CampaignTypeEnum
-- AccountingLog
-- VoipWebhookController.php
+- LeadController.php
+- .processInteraction
 - CallHoursRestrictionTest.php
 - TelephonyAdapterInterface
 - 2026_12_17_000002_create_lead_pipeline_tables.php
 - nginx
-- Phase3LeadPipelineTest.php
-- 2026_12_17_000001_create_double_entry_ledger_tables.php
+- DNCChecker
+- .handle
 - CreditNote
-- 2026_11_19_000300_create_phase6_webhooks_tables.php
-- BranchTest.php
-- Phase3LedgerTest
-- AppServiceProvider
-- Contact.php
+- CallEnded
+- CallRecorded
+- 0001_01_01_000002_create_jobs_table.php
+- CallTransferred
+- Contact
 - CampaignCallJob
-- ReceiptPrinterStagesTest.php
-- scripts
-- App\Events\CallEnded
-- App\Events\CallStarted
+- 0001_01_01_000001_create_cache_table.php
+- 2026_12_17_000003_add_refund_fields_to_credit_notes.php
+- AIReceptionistFlowTest
+- App\Services\Licensing\LicenseVerifierService
 
 ## God Nodes (most connected - your core abstractions)
 1. `User` - 77 edges
@@ -169,75 +170,75 @@
 ## Surprising Connections (you probably didn't know these)
 - `{closure#1}()` --calls--> `RoleAndPermissionSeeder`  [INFERRED]
   backend/app/Http/Controllers/Api/V1/SetupController.php → backend/database/seeders/RoleAndPermissionSeeder.php
-- `{closure#2}()` --calls--> `OpenAICompatibleAdapter`  [INFERRED]
-  backend/app/Providers/AppServiceProvider.php → backend/app/Services/AI/Adapters/OpenAICompatibleAdapter.php
-- `LeadController` --references--> `LeadPipelineService`  [EXTRACTED]
-  backend/app/Http/Controllers/Api/V1/LeadController.php → backend/app/Services/CRM/LeadPipelineService.php
-- `{closure#2}()` --references--> `LeadStage`  [EXTRACTED]
-  backend/app/Http/Controllers/Api/V1/LeadController.php → backend/app/Models/LeadStage.php
 - `{closure#3}()` --references--> `Lead`  [EXTRACTED]
   backend/app/Http/Controllers/Api/V1/LeadController.php → backend/app/Models/Lead.php
+- `{closure#4}()` --references--> `Lead`  [EXTRACTED]
+  backend/app/Http/Controllers/Api/V1/LeadController.php → backend/app/Models/Lead.php
+- `{closure#5}()` --references--> `Lead`  [EXTRACTED]
+  backend/app/Http/Controllers/Api/V1/LeadController.php → backend/app/Models/Lead.php
+- `{closure#2}()` --calls--> `OpenAICompatibleAdapter`  [INFERRED]
+  backend/app/Providers/AppServiceProvider.php → backend/app/Services/AI/Adapters/OpenAICompatibleAdapter.php
 
 ## Import Cycles
 - None detected.
 
-## Communities (155 total, 62 thin omitted)
+## Communities (156 total, 58 thin omitted)
 
 ### Community 0 - "types/index.ts"
-Cohesion: 0.07
-Nodes (33): WebRtcSoftphoneBarProps, InteractiveFlowCanvas(), useCallSocket(), UseCallSocketOptions, AIInteractionSimulation, ApiToken, Appointment, AuditLogItem (+25 more)
+Cohesion: 0.06
+Nodes (35): WebRtcSoftphoneBarProps, InteractiveFlowCanvas(), useCallSocket(), UseCallSocketOptions, AIInteractionSimulation, ApiToken, Appointment, AuditLogItem (+27 more)
 
 ### Community 1 - "Appointments & Audit Models"
-Cohesion: 0.05
-Nodes (18): AuditLog, CallDisposition, CallEvent, CampaignWorkflow, CompanyProfile, ContactTag, Holiday, Integration (+10 more)
+Cohesion: 0.06
+Nodes (18): AuditLog, CallDisposition, CallEvent, CampaignWorkflow, CompanyProfile, ContactTag, DoNotCall, Integration (+10 more)
 
 ### Community 2 - "User"
 Cohesion: 0.07
 Nodes (8): User, AppointmentPolicy, CallPolicy, CampaignPolicy, ContactPolicy, InvoicePolicy, {closure#1}(), {closure#2}()
 
 ### Community 3 - "Button"
-Cohesion: 0.28
-Nodes (35): InvoiceReceiptPrinter(), WebRtcSoftphoneBar(), DeleteButton(), OtpSettingsPanel(), SchedulerSettingsPanel(), Badge(), Button, Card() (+27 more)
+Cohesion: 0.23
+Nodes (38): InvoiceReceiptPrinter(), InvoiceReceiptPrinterProps, WebRtcSoftphoneBar(), DeleteButton(), OtpSettingsPanel(), SchedulerSettingsPanel(), Badge(), Button (+30 more)
 
 ### Community 4 - ".toMinor"
-Cohesion: 0.18
-Nodes (5): {closure#3}(), {closure#1}(), {closure#2}(), {closure#3}(), Money
+Cohesion: 0.17
+Nodes (8): {closure#3}(), {closure#1}(), {closure#2}(), {closure#3}(), Money, {closure#1}(), {closure#2}(), {closure#3}()
 
 ### Community 5 - "Illuminate\Database\Eloquent\Relations\BelongsTo"
-Cohesion: 0.07
-Nodes (8): Appointment, {closure#1}(), AppointmentReminder, Cheque, ContactFile, ContactMerge, ContactNote, LeadActivity
+Cohesion: 0.06
+Nodes (8): AccountingLog, CampaignCallLog, Cheque, ContactFile, ContactMerge, ContactNote, IvrSession, JournalLine
 
 ### Community 6 - "App\Models\Appointment"
 Cohesion: 0.07
 Nodes (9): AppointmentController, {closure#1}(), {closure#2}(), {closure#2}(), ReceptionQueueController, {closure#20}(), {closure#21}(), AppointmentCancellationService (+1 more)
 
 ### Community 7 - "App\Models\Invoice"
-Cohesion: 0.16
+Cohesion: 0.17
 Nodes (3): {closure#4}(), InvoiceController, InvoiceService
 
 ### Community 8 - "mysql"
 Cohesion: 0.12
 Nodes (16): MYSQL_DATABASE, MYSQL_PASSWORD, MYSQL_ROOT_PASSWORD, MYSQL_USER, interval, retries, test, timeout (+8 more)
 
-### Community 11 - "Lead"
-Cohesion: 0.09
-Nodes (7): {closure#2}(), {closure#3}(), {closure#4}(), {closure#5}(), LeadController, Lead, LeadStage
-
 ### Community 12 - "Illuminate\Database\Eloquent\SoftDeletes"
 Cohesion: 0.10
 Nodes (12): ContactSourceEnum, CALL, CAMPAIGN, ONLINE, REFERRAL, WALK_IN, ContactStatusEnum, ACTIVE (+4 more)
+
+### Community 13 - "Call"
+Cohesion: 0.12
+Nodes (3): CallController, {closure#22}(), TelephonyAdapterInterface
 
 ### Community 14 - "App\Models\Contact"
 Cohesion: 0.08
 Nodes (4): ClinicalVisitController, {closure#3}(), ContactController, {closure#23}()
 
 ### Community 15 - "Symfony\Component\HttpFoundation\Response"
-Cohesion: 0.06
-Nodes (10): AuditActivity, EnsureValidLicenseMiddleware, RequestContextMiddleware, RequestTelemetryMiddleware, SecurityHeadersMiddleware, WebhookDelivery, WebhookDispatcherService, {closure#1}() (+2 more)
+Cohesion: 0.18
+Nodes (4): AuditActivity, RequestContextMiddleware, RequestTelemetryMiddleware, SecurityHeadersMiddleware
 
-### Community 16 - "Illuminate\Queue\SerializesModels"
-Cohesion: 0.06
-Nodes (12): CallAnswered, CallEnded, CallMissed, CallRecorded, CallStarted, CallTransferred, CampaignCallCompleted, CampaignCallStarted (+4 more)
+### Community 16 - "Call"
+Cohesion: 0.10
+Nodes (5): CallAnswered, CallMissed, DtmfReceived, Call, {closure#1}()
 
 ### Community 18 - "with"
 Cohesion: 0.09
@@ -248,39 +249,39 @@ Cohesion: 0.17
 Nodes (18): {closure#1}(), {closure#10}(), {closure#11}(), {closure#12}(), {closure#13}(), {closure#14}(), {closure#15}(), {closure#16}() (+10 more)
 
 ### Community 20 - "frontend/package.json"
-Cohesion: 0.15
-Nodes (17): devDependencies, oxlint@^1.90.0, @types/node@^24.19.2, @types/react@^19.3.0, @types/react-dom@^19.3.0, typescript@~7.0.2, @vitejs/plugin-react@^6.1.2, name (+9 more)
+Cohesion: 0.17
+Nodes (15): devDependencies, oxlint@^1.90.0, @types/node@^24.19.2, @types/react@^19.3.0, @types/react-dom@^19.3.0, typescript@~7.0.2, name, private (+7 more)
 
 ### Community 21 - "CampaignOutcomeEnum"
 Cohesion: 0.13
 Nodes (11): CampaignOutcomeEnum, ANSWERED, BUSY, COMPLETED, DTMF_SELECTED, FAILED, HUMAN_TRANSFER_REQUESTED, INVALID_NUMBER (+3 more)
 
 ### Community 22 - "AI Receptionist & SMS Adapters"
-Cohesion: 0.15
+Cohesion: 0.16
 Nodes (3): GhasedakAdapter, KavenegarAdapter, SmsAdapterInterface
 
 ### Community 23 - "Backend Build & Tooling"
-Cohesion: 0.15
-Nodes (16): devDependencies, concurrently@^10.0.3, laravel-vite-plugin@^3.1, tailwindcss@^4.0.0, @tailwindcss/vite@^4.0.0, vite@^8.0.0, tailwindcss, @tailwindcss/vite (+8 more)
+Cohesion: 0.13
+Nodes (18): devDependencies, concurrently@^10.0.3, tailwindcss@^4.0.0, @tailwindcss/vite@^4.0.0, vite@^8.0.0, tailwindcss, @tailwindcss/vite, vite (+10 more)
 
 ### Community 24 - "TypeScript Compiler Config"
 Cohesion: 0.10
 Nodes (20): compilerOptions, allowArbitraryExtensions, allowImportingTsExtensions, erasableSyntaxOnly, jsx, lib, module, moduleDetection (+12 more)
 
 ### Community 25 - "react"
-Cohesion: 0.12
-Nodes (37): InvoiceReceiptPrinterProps, DEFAULT_FORM, OtpForm, INTERVAL_OPTIONS, SchedulerForm, SchedulerTaskDefinition, TASKS, BadgeProps (+29 more)
+Cohesion: 0.18
+Nodes (28): DEFAULT_FORM, OtpForm, BadgeProps, ButtonProps, CardProps, EmptyStateProps, InputProps, ModalProps (+20 more)
 
 ### Community 27 - "react"
-Cohesion: 0.09
-Nodes (30): ActionItem, CommandPalette(), AppLayout(), Header(), MobileBottomDock(), NavItemConfig, PRESENCE_OPTIONS, Sidebar() (+22 more)
+Cohesion: 0.10
+Nodes (25): ActionItem, CommandPalette(), AppLayout(), Header(), NavItemConfig, PRESENCE_OPTIONS, Sidebar(), TwoFactorEnrollment (+17 more)
 
 ### Community 28 - "Branch"
-Cohesion: 0.15
-Nodes (3): BranchController, Branch, BranchPolicy
+Cohesion: 0.10
+Nodes (4): BranchController, Branch, BranchPolicy, ContactTest
 
 ### Community 29 - "Illuminate\Http\Request"
-Cohesion: 0.10
+Cohesion: 0.11
 Nodes (4): BookingV4Controller, LedgerController, PortalController, ReportController
 
 ### Community 30 - "App.tsx"
@@ -292,56 +293,60 @@ Cohesion: 0.12
 Nodes (16): compilerOptions, allowImportingTsExtensions, erasableSyntaxOnly, lib, module, moduleDetection, noEmit, noFallthroughCasesInSwitch (+8 more)
 
 ### Community 33 - "StatefulWorkflowEngineService"
-Cohesion: 0.13
-Nodes (4): TaskController, {closure#1}(), {closure#2}(), StatefulWorkflowEngineService
+Cohesion: 0.10
+Nodes (5): StatefulWorkflowController, TaskController, {closure#1}(), {closure#2}(), StatefulWorkflowEngineService
 
 ### Community 34 - "AppServiceProvider Module"
-Cohesion: 0.08
-Nodes (4): {closure#14}(), {closure#15}(), {closure#16}(), {closure#17}()
+Cohesion: 0.07
+Nodes (8): AppServiceProvider, {closure#14}(), {closure#15}(), {closure#16}(), {closure#17}(), {closure#19}(), {closure#25}(), {closure#26}()
 
-### Community 37 - "0001_01_01_000001_create_cache_table Module"
+### Community 37 - "Illuminate\Database\Migrations\Migration"
 Cohesion: 0.11
-Nodes (7): {closure#1}(), {closure#2}(), {closure#1}(), {closure#2}(), {closure#3}(), {closure#1}(), {closure#1}()
-
-### Community 38 - "IVRFlowEngine.php"
-Cohesion: 0.13
-Nodes (5): AIAdapterInterface, IVRFlowEngine, VoiceGuardrailService, {closure#1}(), LeadPipelineService
+Nodes (7): {closure#1}(), {closure#1}(), {closure#1}(), {closure#2}(), {closure#1}(), {closure#2}(), {closure#3}()
 
 ### Community 39 - "CallStatusEnum"
 Cohesion: 0.13
 Nodes (9): CallStatusEnum, ACTIVE, ENDED, FAILED, MISSED, ON_HOLD, RINGING, TRANSFERRED (+1 more)
 
+### Community 40 - "JournalEntry"
+Cohesion: 0.26
+Nodes (3): {closure#1}(), {closure#2}(), LedgerService
+
 ### Community 41 - "tsconfig.json Module"
 Cohesion: 0.14
 Nodes (13): compilerOptions, jsx, lib, module, moduleResolution, noEmit, noFallthroughCasesInSwitch, noUnusedLocals (+5 more)
 
-### Community 43 - "InitialSystemSeeder.php"
-Cohesion: 0.11
-Nodes (4): DoNotCall, InvoiceItem, MessageLog, MessageTemplate
+### Community 42 - "SettingsPage.tsx"
+Cohesion: 0.12
+Nodes (6): INTERVAL_OPTIONS, SchedulerForm, SchedulerTaskDefinition, TASKS, Company, VoipIntegration
 
 ### Community 45 - "Illuminate\Database\Eloquent\Relations\HasMany"
-Cohesion: 0.07
-Nodes (4): CallQueue, Contact, LedgerAccount, Staff
+Cohesion: 0.08
+Nodes (4): CallQueue, JournalEntry, LedgerAccount, Staff
 
 ### Community 46 - "0001_01_01_000000_create_users_table Module"
 Cohesion: 0.17
 Nodes (9): {closure#1}(), {closure#2}(), {closure#3}(), {closure#4}(), {closure#5}(), {closure#6}(), {closure#7}(), {closure#8}() (+1 more)
 
 ### Community 47 - "Illuminate\Console\Command"
-Cohesion: 0.20
-Nodes (4): VoiceReachBackupCommand, VoiceReachHealthCommand, VoiceReachLicenseCommand, VoiceReachRestoreCommand
+Cohesion: 0.14
+Nodes (5): VoiceReachBackupCommand, VoiceReachHealthCommand, VoiceReachLicenseCommand, VoiceReachRestoreCommand, Phase2ReadinessTest
 
 ### Community 49 - "console.php"
 Cohesion: 0.05
-Nodes (7): MessagingController, ReminderScheduler, MessageTemplateEngine, SmsManager, {closure#11}(), {closure#5}(), SMSAdapterTest
+Nodes (6): MessagingController, ReminderScheduler, MessageTemplateEngine, SmsManager, {closure#11}(), {closure#5}()
+
+### Community 50 - "Tests\TestCase"
+Cohesion: 0.15
+Nodes (3): Phase3CreditNoteTest, Phase3ProductTest, WebhookSignatureTest
 
 ### Community 51 - "2026_11_18_000100_create_telephony_tables Module"
 Cohesion: 0.20
 Nodes (7): {closure#1}(), {closure#2}(), {closure#3}(), {closure#4}(), {closure#5}(), {closure#6}(), {closure#7}()
 
-### Community 52 - "DNCChecker"
-Cohesion: 0.13
-Nodes (5): DncController, Controller, {closure#25}(), {closure#26}(), DNCChecker
+### Community 52 - "Illuminate\Http\JsonResponse"
+Cohesion: 0.07
+Nodes (8): CompanyController, DncController, NotificationV4Controller, RoleController, SetupController, TreasurySettingsController, UserController, Controller
 
 ### Community 53 - "composer.json Module"
 Cohesion: 0.22
@@ -359,9 +364,9 @@ Nodes (6): {closure#1}(), {closure#2}(), {closure#3}(), {closure#4}(), {closure#
 Cohesion: 0.22
 Nodes (6): {closure#1}(), {closure#2}(), {closure#3}(), {closure#4}(), {closure#5}(), {closure#6}()
 
-### Community 57 - "Illuminate\Http\JsonResponse"
-Cohesion: 0.08
-Nodes (7): CompanyController, DeveloperController, NotificationV4Controller, SetupController, UserController, Webhook, SafeWebhookUrl
+### Community 57 - "Illuminate\Support\Facades\DB"
+Cohesion: 0.11
+Nodes (4): DeveloperController, Webhook, SafeWebhookUrl, WebhookDispatcherService
 
 ### Community 59 - "require Module"
 Cohesion: 0.25
@@ -379,29 +384,29 @@ Nodes (5): {closure#1}(), {closure#2}(), {closure#3}(), {closure#4}(), {closure#
 Cohesion: 0.25
 Nodes (8): VoiceReach REST API v1 Reference, Pre-Dispatch DNC List Enforcement, dqnamo 7-Stage Thermal Receipt Printer, HMAC-SHA256 Signed Webhooks, Deployment & PBX Installation Guide, Jalali Calendar & Availability Engine, Single-Tenant Multi-Branch Architecture, VoiceReach OS Architecture
 
-### Community 64 - "App\Models\Payment"
-Cohesion: 0.16
-Nodes (4): {closure#24}(), {closure#1}(), {closure#2}(), {closure#3}()
-
 ### Community 65 - "pestphp/pest-plugin Module"
 Cohesion: 0.29
 Nodes (7): pestphp/pest-plugin, php-http/discovery, config, allow-plugins, optimize-autoloader, preferred-install, sort-packages
 
 ### Community 67 - "dependencies"
 Cohesion: 0.09
-Nodes (22): dependencies, axios@^1.21.1, clsx@^2.1.1, framer-motion@^14.14.0, lucide-react@^1.73.0, react@^19.3.1, react-dom@^19.3.1, react-is@^19.3.1 (+14 more)
+Nodes (23): dependencies, axios@^1.21.1, clsx@^2.1.1, framer-motion@^14.14.0, lucide-react@^1.73.0, react@^19.3.1, react-dom@^19.3.1, react-is@^19.3.1 (+15 more)
 
 ### Community 68 - "Call.php"
-Cohesion: 0.12
-Nodes (7): CallDirectionEnum, INBOUND, OUTBOUND, CallTypeEnum, CAMPAIGN, IVR, MANUAL
+Cohesion: 0.09
+Nodes (9): CallDirectionEnum, INBOUND, OUTBOUND, CallTypeEnum, CAMPAIGN, IVR, MANUAL, {closure#1}() (+1 more)
 
 ### Community 69 - "NoteTypeEnum Module"
 Cohesion: 0.33
 Nodes (4): NoteTypeEnum, FOLLOW_UP, NOTE, TASK
 
 ### Community 70 - "CampaignStatusEnum"
-Cohesion: 0.22
+Cohesion: 0.18
 Nodes (7): CampaignStatusEnum, CANCELLED, COMPLETED, DRAFT, PAUSED, RUNNING, SCHEDULED
+
+### Community 71 - "App\Models\Contact"
+Cohesion: 0.25
+Nodes (3): PaymentGatewayController, {closure#24}(), PaymentService
 
 ### Community 72 - ".oxlintrc.json Module"
 Cohesion: 0.33
@@ -412,8 +417,8 @@ Cohesion: 0.29
 Nodes (24): environment, APP_DEBUG, APP_ENV, BROADCAST_CONNECTION, CACHE_STORE, DB_CONNECTION, DB_DATABASE, DB_HOST (+16 more)
 
 ### Community 74 - "LedgerPage.tsx"
-Cohesion: 0.15
-Nodes (10): ACCOUNT_TYPE_LABELS, DraftLine, emptyLine(), JournalEntry, JournalLine, LedgerAccount, PaginatedResponse, REFERENCE_LABELS (+2 more)
+Cohesion: 0.09
+Nodes (14): ACCOUNT_TYPE_LABELS, DraftLine, emptyLine(), JournalEntry, JournalLine, LedgerAccount, PaginatedResponse, REFERENCE_LABELS (+6 more)
 
 ### Community 75 - "backend/README.md"
 Cohesion: 0.25
@@ -423,9 +428,9 @@ Nodes (7): About Laravel, Agentic Development, Code of Conduct, Contributing, Le
 Cohesion: 0.18
 Nodes (8): {closure#1}(), {closure#2}(), {closure#3}(), {closure#4}(), {closure#5}(), {closure#6}(), {closure#7}(), {closure#8}()
 
-### Community 77 - "BookingEngineV4Service.php"
-Cohesion: 0.07
-Nodes (9): {closure#2}(), {closure#3}(), {closure#2}(), {closure#1}(), Enterprise2026UpgradesTest, Phase2ReadinessTest, Phase3ProductTest, SchedulerOtpSettingsTest (+1 more)
+### Community 77 - "AppointmentController.php"
+Cohesion: 0.10
+Nodes (5): {closure#2}(), {closure#3}(), {closure#2}(), {closure#1}(), Enterprise2026UpgradesTest
 
 ### Community 78 - "autoload Module"
 Cohesion: 0.40
@@ -433,10 +438,10 @@ Nodes (5): autoload, psr-4, App\\, Database\\Factories\\, Database\\Seeders\\
 
 ### Community 82 - "Illuminate\Foundation\Testing\RefreshDatabase"
 Cohesion: 0.05
-Nodes (17): RoleAndPermissionSeeder, AIReceptionistFlowTest, AppointmentAvailabilityTest, CallWorkspaceTest, CompanyTest, ContactImportTest, ContactTest, DeveloperApiTokenTest (+9 more)
+Nodes (19): RoleAndPermissionSeeder, AppointmentAvailabilityTest, BranchTest, CallWorkspaceTest, CompanyTest, ContactImportTest, DeveloperApiTokenTest, ExampleTest (+11 more)
 
 ### Community 83 - "OpenAICompatibleAdapter"
-Cohesion: 0.20
+Cohesion: 0.18
 Nodes (3): {closure#2}(), OpenAICompatibleAdapter, IntentDetector
 
 ### Community 84 - "server.mjs"
@@ -457,7 +462,7 @@ Nodes (21): x-backend-env, APP_DEBUG, APP_ENV, BROADCAST_CONNECTION, CACHE_STORE
 
 ### Community 102 - "cn"
 Cohesion: 0.10
-Nodes (28): ContextMenu(), ContextMenuItem, ContextMenuProps, DeleteButtonProps, FileUpload(), FileUploadProps, DockItem, MenuDock() (+20 more)
+Nodes (29): ContextMenu(), ContextMenuItem, ContextMenuProps, DeleteButtonProps, FileUpload(), FileUploadProps, DockItem, MenuDock() (+21 more)
 
 ### Community 103 - "InteractiveFlowCanvas.tsx"
 Cohesion: 0.33
@@ -468,8 +473,8 @@ Cohesion: 0.40
 Nodes (5): scripts, build, dev, lint, preview
 
 ### Community 110 - "VoiceReachInstallCommand.php"
-Cohesion: 0.20
-Nodes (5): VoiceReachInstallCommand, UserStatusEnum, ACTIVE, INACTIVE, SUSPENDED
+Cohesion: 0.12
+Nodes (6): VoiceReachInstallCommand, UserStatusEnum, ACTIVE, INACTIVE, SUSPENDED, UserFactory
 
 ### Community 111 - "Laravel Application"
 Cohesion: 0.50
@@ -488,20 +493,24 @@ Cohesion: 0.50
 Nodes (3): Agent Setup, Laravel Application, Prerequisites
 
 ### Community 116 - "RoleEnum"
-Cohesion: 0.18
+Cohesion: 0.11
 Nodes (9): RoleEnum, ACCOUNTANT, BRANCH_MANAGER, CALL_AGENT, DEVELOPER, MARKETING, OWNER, RECEPTIONIST (+1 more)
 
 ### Community 117 - "vite.config.ts"
-Cohesion: 0.25
-Nodes (5): @tailwindcss/vite@^4.3.5, vite@^8.3.6, laravel-vite-plugin, @tailwindcss/vite, vite
+Cohesion: 0.18
+Nodes (8): laravel-vite-plugin@^3.1, @tailwindcss/vite@^4.3.5, vite@^8.3.6, @vitejs/plugin-react@^6.1.2, laravel-vite-plugin, @tailwindcss/vite, vite, @vitejs/plugin-react
 
 ### Community 118 - "app"
 Cohesion: 0.25
 Nodes (8): build, container_name, image, restart, volumes, context, dockerfile, app
 
-### Community 120 - "LedgerService.php"
-Cohesion: 0.29
-Nodes (3): JournalLine, {closure#1}(), {closure#2}()
+### Community 119 - "LeadPipelineService"
+Cohesion: 0.18
+Nodes (3): LeadActivity, {closure#1}(), LeadPipelineService
+
+### Community 120 - "Appointment"
+Cohesion: 0.12
+Nodes (3): Appointment, {closure#1}(), AppointmentReminder
 
 ### Community 121 - "ReportsAnalyticsTest.php"
 Cohesion: 0.22
@@ -519,16 +528,28 @@ Nodes (3): LeadPolicy, UserPolicy, PermissionCatalogService
 Cohesion: 0.33
 Nodes (6): command, container_name, image, restart, volumes, queue
 
+### Community 128 - "AppointmentAvailabilityTest.php"
+Cohesion: 0.13
+Nodes (4): Holiday, Service, StaffBreak, StaffSchedule
+
 ### Community 129 - "App\Http\Controllers\Controller"
 Cohesion: 0.08
-Nodes (4): FacilityProfileController, ModuleSettingsController, ObservabilityController, TreasurySettingsController
+Nodes (4): FacilityProfileController, ModuleSettingsController, ObservabilityController, StatusBuilderController
+
+### Community 130 - "bootstrap/app.php"
+Cohesion: 0.16
+Nodes (3): {closure#1}(), {closure#2}(), {closure#3}()
 
 ### Community 132 - "CampaignTypeEnum"
 Cohesion: 0.33
 Nodes (4): CampaignTypeEnum, AUDIO, IVR, TTS
 
+### Community 134 - "LeadController.php"
+Cohesion: 0.22
+Nodes (5): {closure#2}(), {closure#3}(), {closure#4}(), {closure#5}(), LeadStage
+
 ### Community 136 - "CallHoursRestrictionTest.php"
-Cohesion: 0.26
+Cohesion: 0.39
 Nodes (3): CallHoursValidator, CampaignEngine, CallHoursRestrictionTest
 
 ### Community 138 - "2026_12_17_000002_create_lead_pipeline_tables.php"
@@ -539,41 +560,41 @@ Nodes (3): {closure#1}(), {closure#2}(), {closure#3}()
 Cohesion: 0.29
 Nodes (7): container_name, depends_on, image, ports, restart, volumes, nginx
 
-### Community 143 - "2026_12_17_000001_create_double_entry_ledger_tables.php"
+### Community 144 - "CreditNote"
+Cohesion: 0.17
+Nodes (4): CreditNoteController, CreditNote, {closure#1}(), CreditNoteService
+
+### Community 147 - "0001_01_01_000002_create_jobs_table.php"
 Cohesion: 0.33
 Nodes (3): {closure#1}(), {closure#2}(), {closure#3}()
 
-### Community 149 - "Contact.php"
-Cohesion: 0.27
-Nodes (3): {closure#2}(), {closure#1}(), HasOwnershipScope
+### Community 149 - "Contact"
+Cohesion: 0.11
+Nodes (4): {closure#2}(), Contact, {closure#1}(), HasOwnershipScope
 
 ### Community 150 - "CampaignCallJob"
-Cohesion: 0.18
-Nodes (6): CampaignCallJob, RetryScheduler, CampaignRetryLogicTest, {closure#1}(), {closure#2}(), DNCEnforcementTest
-
-### Community 152 - "scripts"
-Cohesion: 0.67
-Nodes (3): scripts, build, dev
+Cohesion: 0.14
+Nodes (6): CampaignCallJob, CampaignContact, CampaignRetryLogicTest, {closure#1}(), {closure#2}(), DNCEnforcementTest
 
 ## Knowledge Gaps
-- **60 isolated node(s):** `ACCOUNTANT`, `BRANCH_MANAGER`, `CALL_AGENT`, `DEVELOPER`, `MARKETING` (+55 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 882 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **62 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **60 isolated node(s):** `ACTIVE`, `INACTIVE`, `SUSPENDED`, `ACCOUNTANT`, `BRANCH_MANAGER` (+55 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 894 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **58 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `User` connect `User` to `Appointments & Audit Models`, `UserFactory.php`, `AuthTest Module`, `ReportsAnalyticsTest.php`, `Illuminate\Database\Eloquent\Relations\BelongsTo`, `CallStatusEnum`, `InitialSystemSeeder.php`, `VoiceReachInstallCommand.php`, `console.php`, `Illuminate\Foundation\Testing\RefreshDatabase`, `BranchTest.php`, `CampaignCallJob`, `ReceiptPrinterStagesTest.php`, `Illuminate\Http\JsonResponse`, `Invoice`, `Branch`?**
-  _High betweenness centrality (0.049) - this node is a cross-community bridge._
-- **What connects `ACCOUNTANT`, `BRANCH_MANAGER`, `CALL_AGENT` to the rest of the system?**
+- **Why does `User` connect `User` to `AppointmentAvailabilityTest.php`, `Appointments & Audit Models`, `AuthTest Module`, `ReportsAnalyticsTest.php`, `CallStatusEnum`, `VoiceReachInstallCommand.php`, `Illuminate\Foundation\Testing\RefreshDatabase`, `Illuminate\Http\JsonResponse`, `CampaignCallJob`, `AIReceptionistFlowTest`, `Invoice`, `Branch`?**
+  _High betweenness centrality (0.044) - this node is a cross-community bridge._
+- **What connects `ACTIVE`, `INACTIVE`, `SUSPENDED` to the rest of the system?**
   _60 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `types/index.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.07307692307692308 - nodes in this community are weakly interconnected._
-- **Why does `Campaign` connect `Campaign` to `Appointments & Audit Models`, `User`, `CampaignContact`, `CampaignCallJob.php`, `Illuminate\Database\Eloquent\Relations\BelongsTo`, `Call.php`, `CallHoursRestrictionTest.php`, `TelephonyAdapterInterface`, `InitialSystemSeeder.php`, `Illuminate\Queue\SerializesModels`, `DNCChecker`, `CampaignCallJob`?**
-  _High betweenness centrality (0.023) - this node is a cross-community bridge._
+  _Cohesion score 0.06463414634146342 - nodes in this community are weakly interconnected._
+- **Why does `Campaign` connect `Campaign` to `Appointments & Audit Models`, `User`, `CampaignCallJob.php`, `Illuminate\Database\Eloquent\Relations\BelongsTo`, `CampaignStatusEnum`, `CallHoursRestrictionTest.php`, `TelephonyAdapterInterface`, `Illuminate\Queue\SerializesModels`, `DNCChecker`, `.handle`, `Illuminate\Http\JsonResponse`, `Contact`, `CampaignCallJob`, `Invoice`?**
+  _High betweenness centrality (0.037) - this node is a cross-community bridge._
 - **Should `Appointments & Audit Models` be split into smaller, more focused modules?**
-  _Cohesion score 0.05456095481670929 - nodes in this community are weakly interconnected._
-- **Why does `Contact` connect `Illuminate\Database\Eloquent\Relations\HasMany` to `Appointments & Audit Models`, `User`, `Call.php`, `Illuminate\Database\Eloquent\Relations\BelongsTo`, `App\Models\Appointment`, `TelephonyAdapterInterface`, `InitialSystemSeeder.php`, `Illuminate\Database\Eloquent\SoftDeletes`, `BookingEngineV4Service.php`, `App\Models\Contact`, `SetupController.php`, `console.php`, `Illuminate\Foundation\Testing\RefreshDatabase`, `Contact.php`, `ReceiptPrinterStagesTest.php`, `Illuminate\Http\Request`?**
-  _High betweenness centrality (0.022) - this node is a cross-community bridge._
+  _Cohesion score 0.05711849957374254 - nodes in this community are weakly interconnected._
+- **Why does `Call` connect `Call` to `Appointments & Audit Models`, `User`, `CallStarted`, `Call.php`, `CallStatusEnum`, `Illuminate\Queue\SerializesModels`, `Call`, `CallEnded`, `CallRecorded`, `CallTransferred`, `Contact`?**
+  _High betweenness centrality (0.019) - this node is a cross-community bridge._
 - **Should `User` be split into smaller, more focused modules?**
-  _Cohesion score 0.06717687074829932 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06588235294117648 - nodes in this community are weakly interconnected._
