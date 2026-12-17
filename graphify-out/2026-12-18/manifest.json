@@ -2622,9 +2622,9 @@
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/InboxController.php": {
-    "mtime": 1797547349.728737,
-    "seen": 1797547478.9884257,
-    "ast_hash": "1a99a4f342a7002309144bee31580c7d",
+    "mtime": 1797547971.0742178,
+    "seen": 1797548000.317001,
+    "ast_hash": "1a4289d2e116cc67be3b0a6199e3fafd",
     "semantic_hash": ""
   },
   "backend/app/Models/Conversation.php": {
@@ -2664,9 +2664,9 @@
     "semantic_hash": ""
   },
   "backend/app/Services/Messaging/InboxService.php": {
-    "mtime": 1797547688.132185,
-    "seen": 1797547720.3052254,
-    "ast_hash": "a21b022bb555f332283db36cdbd85d27",
+    "mtime": 1797547972.9911702,
+    "seen": 1797548000.3172638,
+    "ast_hash": "e6852226da76cdbfce6d53e66669ca86",
     "semantic_hash": ""
   },
   "backend/config/sentry.php": {
@@ -2682,9 +2682,9 @@
     "semantic_hash": ""
   },
   "backend/tests/Feature/Phase3GrowthAndInboxTest.php": {
-    "mtime": 1797547450.1892328,
-    "seen": 1797547478.9888017,
-    "ast_hash": "a4a0249b152d294c3bb7f30d7622a504",
+    "mtime": 1797547973.9665122,
+    "seen": 1797548000.3174064,
+    "ast_hash": "bcba31a24f9e1e830167a243d113d847",
     "semantic_hash": ""
   },
   "backend/tests/Feature/SecurityAuthorizationAuditTest.php": {
