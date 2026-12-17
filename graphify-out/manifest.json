@@ -1134,9 +1134,9 @@
     "semantic_hash": ""
   },
   "frontend/src/App.tsx": {
-    "mtime": 1797531092.5866306,
-    "seen": 1797541667.7538447,
-    "ast_hash": "b410ed3cb4ccfc769bf07d003220d3f8",
+    "mtime": 1797544417.4457667,
+    "seen": 1797544445.7577403,
+    "ast_hash": "102f8a835eaa1fec6e07cf5990fe7e94",
     "semantic_hash": ""
   },
   "frontend/src/components/billing/InvoiceReceiptPrinter.tsx": {
@@ -1194,9 +1194,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/layout/Sidebar.tsx": {
-    "mtime": 1796680885.0495155,
-    "seen": 1797541667.7538679,
-    "ast_hash": "da14faa1a5a66cf3c0b84afdd604fc0d",
+    "mtime": 1797544418.664017,
+    "seen": 1797544445.757768,
+    "ast_hash": "3bb0de7dd26e4d6aed24763ee58e4b86",
     "semantic_hash": ""
   },
   "frontend/src/components/ui/Badge.tsx": {
@@ -2505,6 +2505,12 @@
     "mtime": 1797543972.4673586,
     "seen": 1797544180.0631564,
     "ast_hash": "e00fbeaa3b3bb6be45790f5942ae8bcd",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/accounting/pages/LedgerPage.tsx": {
+    "mtime": 1797544415.3161666,
+    "seen": 1797544445.757813,
+    "ast_hash": "33ef53465919fd25aaa1f75f70096615",
     "semantic_hash": ""
   },
   "frontend/package-lock.json": {
