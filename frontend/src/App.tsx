@@ -19,6 +19,7 @@ const CampaignsPage = lazy(() => import('./features/campaigns/pages/CampaignsPag
 const CampaignDetailPage = lazy(() => import('./features/campaigns/pages/CampaignDetailPage').then((m) => ({ default: m.CampaignDetailPage })))
 const AppointmentsPage = lazy(() => import('./features/appointments/pages/AppointmentsPage').then((m) => ({ default: m.AppointmentsPage })))
 const InvoicesPage = lazy(() => import('./features/billing/pages/InvoicesPage').then((m) => ({ default: m.InvoicesPage })))
+const LedgerPage = lazy(() => import('./features/accounting/pages/LedgerPage').then((m) => ({ default: m.LedgerPage })))
 const MessagingPage = lazy(() => import('./features/messaging/pages/MessagingPage').then((m) => ({ default: m.MessagingPage })))
 const AIReceptionistPage = lazy(() => import('./features/ai-receptionist/pages/AIReceptionistPage').then((m) => ({ default: m.AIReceptionistPage })))
 const ReportsPage = lazy(() => import('./features/reports/pages/ReportsPage').then((m) => ({ default: m.ReportsPage })))
@@ -82,6 +83,7 @@ export function App() {
               <Route path="/appointments" element={<AppointmentsPage />} />
               <Route path="/reception-queue" element={<ReceptionQueuePage />} />
               <Route path="/invoices" element={<InvoicesPage />} />
+              <Route path="/accounting" element={<LedgerPage />} />
               <Route path="/messaging" element={<MessagingPage />} />
               <Route path="/ai-receptionist" element={<AIReceptionistPage />} />
               <Route path="/workflows" element={<WorkflowsPage />} />

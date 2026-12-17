@@ -26,6 +26,7 @@ import {
   ClipboardDocumentCheckIcon,
   BoltIcon,
   BellAlertIcon,
+  BookOpenIcon,
 } from '@heroicons/react/24/outline'
 import {
   Squares2X2Icon as Squares2X2Solid,
@@ -46,6 +47,7 @@ import {
   ClipboardDocumentCheckIcon as ClipboardDocumentCheckSolid,
   BoltIcon as BoltSolid,
   BellAlertIcon as BellAlertSolid,
+  BookOpenIcon as BookOpenSolid,
 } from '@heroicons/react/24/solid'
 import {
   useUIStore,
@@ -155,6 +157,13 @@ export const Sidebar: React.FC = () => {
       path: '/invoices',
       icon: <DocumentTextIcon className="h-5 w-5" />,
       activeIcon: <DocumentTextSolid className="h-5 w-5" />,
+      group: 'main',
+    },
+    {
+      label: 'دفتر کل دوطرفه',
+      path: '/accounting',
+      icon: <BookOpenIcon className="h-5 w-5" />,
+      activeIcon: <BookOpenSolid className="h-5 w-5" />,
       group: 'main',
     },
     {
