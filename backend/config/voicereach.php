@@ -88,6 +88,8 @@ return [
             'sms_signature' => 'VoiceReach OS',
             'auto_normalize_persian' => true,
             'rate_limit_per_contact_daily' => 5,
+            'allowed_hours_start' => '09:00',
+            'allowed_hours_end' => '20:00',
         ],
         'portal' => [
             'enabled' => true,

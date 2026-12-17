@@ -44,6 +44,7 @@ final class Contact extends Model
         'last_recall_at',
         'notes',
         'is_vip',
+        'sms_consent',
         'created_by',
     ];
 
@@ -58,6 +59,7 @@ final class Contact extends Model
         'last_contact_at' => 'datetime',
         'last_recall_at' => 'datetime',
         'is_vip' => 'boolean',
+        'sms_consent' => 'boolean',
         'status' => ContactStatusEnum::class,
         'source' => ContactSourceEnum::class,
     ];

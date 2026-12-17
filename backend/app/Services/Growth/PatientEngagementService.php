@@ -5,6 +5,7 @@ namespace App\Services\Growth;
 use App\Models\Appointment;
 use App\Models\Contact;
 use App\Models\NpsResponse;
+use App\Services\Messaging\SmsComplianceGuard;
 use App\Services\Messaging\SmsManager;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -12,7 +13,8 @@ use Illuminate\Validation\ValidationException;
 final class PatientEngagementService
 {
     public function __construct(
-        private readonly SmsManager $smsManager
+        private readonly SmsManager $smsManager,
+        private readonly SmsComplianceGuard $compliance
     ) {}
 
     /**
@@ -26,7 +28,7 @@ final class PatientEngagementService
         $baseUrl = rtrim((string) config('app.url', 'http://localhost'), '/');
 
         Appointment::query()
-            ->with('contact:id,first_name,last_name,phone_primary')
+            ->with('contact:id,first_name,last_name,phone_primary,sms_consent')
             ->where('status', 'completed')
             ->whereNotNull('contact_id')
             ->whereNotNull('ends_at')
@@ -42,7 +44,7 @@ final class PatientEngagementService
             ->each(function (Appointment $appointment) use (&$sent, $baseUrl): void {
                 $contact = $appointment->contact;
                 $phone = $contact instanceof Contact ? $contact->phone_primary : null;
-                if (! $phone) {
+                if (! $contact instanceof Contact || ! $phone || ! $this->compliance->canSend($contact, $phone)) {
                     return;
                 }
 
@@ -124,6 +126,10 @@ final class PatientEngagementService
             ->limit($limit)
             ->get()
             ->each(function (Contact $contact) use (&$sent): void {
+                if (! $contact->phone_primary || ! $this->compliance->canSend($contact, $contact->phone_primary)) {
+                    return;
+                }
+
                 $this->smsManager->sendSms(
                     $contact->phone_primary,
                     "سلام {$contact->first_name} عزیز، مدتی از آخرین ویزیت شما گذشته است. برای رزرو نوبت جدید با ما تماس بگیرید.",

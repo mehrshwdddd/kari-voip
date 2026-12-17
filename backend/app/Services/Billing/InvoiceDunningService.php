@@ -4,6 +4,7 @@ namespace App\Services\Billing;
 
 use App\Models\Contact;
 use App\Models\Invoice;
+use App\Services\Messaging\SmsComplianceGuard;
 use App\Services\Messaging\SmsManager;
 use App\Services\WebhookDispatcherService;
 use Carbon\Carbon;
@@ -13,7 +14,8 @@ final class InvoiceDunningService
 {
     public function __construct(
         private readonly SmsManager $smsManager,
-        private readonly WebhookDispatcherService $webhooks
+        private readonly WebhookDispatcherService $webhooks,
+        private readonly SmsComplianceGuard $compliance
     ) {}
 
     /**
@@ -28,7 +30,7 @@ final class InvoiceDunningService
         $thresholds = [1 => 1, 3 => 2, 7 => 3, 14 => 4];
 
         Invoice::query()
-            ->with('contact:id,first_name,last_name,phone_primary')
+            ->with('contact:id,first_name,last_name,phone_primary,sms_consent')
             ->where('is_proforma', false)
             ->whereIn('status', ['sent', 'partial', 'overdue'])
             ->whereNotNull('due_date')
@@ -70,7 +72,7 @@ final class InvoiceDunningService
 
                 $contact = $invoice->contact;
                 $phone = $contact instanceof Contact ? $contact->phone_primary : null;
-                if (! $phone) {
+                if (! $contact instanceof Contact || ! $phone || ! $this->compliance->canSend($contact, $phone)) {
                     return;
                 }
 

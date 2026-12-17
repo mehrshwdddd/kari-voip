@@ -12,6 +12,8 @@ use App\Models\NpsResponse;
 use App\Models\Service;
 use App\Models\Staff;
 use App\Models\User;
+use App\Services\Campaign\DNCChecker;
+use Carbon\Carbon;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -32,6 +34,7 @@ final class Phase3GrowthAndInboxTest extends TestCase
         parent::setUp();
         $this->seed(RoleAndPermissionSeeder::class);
         Http::fake(['*' => Http::response(['status' => 200, 'entries' => []], 200)]);
+        Carbon::setTestNow(Carbon::parse('2026-12-17 10:00:00', 'Asia/Tehran'));
 
         $this->owner = User::factory()->create(['status' => 'active']);
         $this->owner->assignRole('owner');
@@ -44,13 +47,32 @@ final class Phase3GrowthAndInboxTest extends TestCase
         $this->staff = Staff::create(['name' => 'دکتر نادری', 'title' => 'متخصص', 'is_active' => true]);
     }
 
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
     private function makeContact(string $phone = '09121112233', array $extra = []): Contact
     {
         return Contact::create(array_merge([
             'first_name' => 'سارا',
             'last_name' => 'احمدی',
             'phone_primary' => $phone,
+            'sms_consent' => true,
         ], $extra));
+    }
+
+    private function makeCompletedAppointment(Contact $contact, Carbon $startsAt, Carbon $endsAt): Appointment
+    {
+        return Appointment::create([
+            'contact_id' => $contact->id,
+            'service_id' => $this->service->id,
+            'staff_id' => $this->staff->id,
+            'status' => 'completed',
+            'starts_at' => $startsAt,
+            'ends_at' => $endsAt,
+        ]);
     }
 
     private function makeInvoice(Contact $contact, array $extra = []): Invoice
@@ -342,6 +364,98 @@ final class Phase3GrowthAndInboxTest extends TestCase
             ->getJson('/api/v1/inbox/conversations')
             ->assertOk()
             ->assertJsonCount(3, 'data');
+    }
+
+    public function test_dunning_respects_dnc_consent_and_allowed_sending_hours(): void
+    {
+        $dncContact = $this->makeContact('09130000001');
+        app(DNCChecker::class)->optOut($dncContact->phone_primary, 'manual');
+        $dncInvoice = $this->makeInvoice($dncContact);
+
+        $noConsent = $this->makeContact('09130000002', ['sms_consent' => false]);
+        $noConsentInvoice = $this->makeInvoice($noConsent);
+
+        $allowed = $this->makeContact('09130000003');
+        $allowedInvoice = $this->makeInvoice($allowed);
+
+        $this->artisan('voicereachos:process-overdue-invoices')->assertSuccessful();
+
+        $this->assertSame(0, MessageLog::where('reference_type', 'invoice_dunning')->where('reference_id', $dncInvoice->id)->count());
+        $this->assertSame(0, MessageLog::where('reference_type', 'invoice_dunning')->where('reference_id', $noConsentInvoice->id)->count());
+        $this->assertSame(1, MessageLog::where('reference_type', 'invoice_dunning')->where('reference_id', $allowedInvoice->id)->count());
+        $this->assertSame(0, (int) $dncInvoice->fresh()->dunning_level);
+        $this->assertSame(0, (int) $noConsentInvoice->fresh()->dunning_level);
+        $this->assertSame(3, (int) $allowedInvoice->fresh()->dunning_level);
+
+        // Outside allowed sending hours no reminder may go out.
+        Carbon::setTestNow(Carbon::parse('2026-12-17 23:00:00', 'Asia/Tehran'));
+        $lateContact = $this->makeContact('09130000004');
+        $lateInvoice = $this->makeInvoice($lateContact);
+
+        $this->artisan('voicereachos:process-overdue-invoices')->assertSuccessful();
+
+        $this->assertSame(0, MessageLog::where('reference_type', 'invoice_dunning')->where('reference_id', $lateInvoice->id)->count());
+        $this->assertSame(0, (int) $lateInvoice->fresh()->dunning_level);
+    }
+
+    public function test_nps_surveys_respect_dnc_consent_and_allowed_sending_hours(): void
+    {
+        $dncContact = $this->makeContact('09131000001');
+        app(DNCChecker::class)->optOut($dncContact->phone_primary, 'manual');
+        $dncAppointment = $this->makeCompletedAppointment($dncContact, now()->subHours(3), now()->subHours(2));
+
+        $noConsent = $this->makeContact('09131000002', ['sms_consent' => false]);
+        $noConsentAppointment = $this->makeCompletedAppointment($noConsent, now()->subHours(3), now()->subHours(2));
+
+        $allowed = $this->makeContact('09131000003');
+        $allowedAppointment = $this->makeCompletedAppointment($allowed, now()->subHours(3), now()->subHours(2));
+
+        $this->artisan('voicereachos:send-nps-surveys')->assertSuccessful();
+
+        $this->assertSame(0, NpsResponse::where('appointment_id', $dncAppointment->id)->count());
+        $this->assertSame(0, NpsResponse::where('appointment_id', $noConsentAppointment->id)->count());
+        $survey = NpsResponse::where('appointment_id', $allowedAppointment->id)->firstOrFail();
+        $this->assertSame(1, MessageLog::where('reference_type', 'nps_survey')->where('reference_id', $survey->id)->count());
+
+        Carbon::setTestNow(Carbon::parse('2026-12-17 23:00:00', 'Asia/Tehran'));
+        $late = $this->makeContact('09131000004');
+        $lateAppointment = $this->makeCompletedAppointment($late, now()->subHours(3), now()->subHours(2));
+
+        $this->artisan('voicereachos:send-nps-surveys')->assertSuccessful();
+
+        $this->assertSame(0, NpsResponse::where('appointment_id', $lateAppointment->id)->count());
+        $this->assertSame(1, NpsResponse::count());
+    }
+
+    public function test_retention_recalls_respect_dnc_consent_and_allowed_sending_hours(): void
+    {
+        $dncContact = $this->makeContact('09132000001');
+        app(DNCChecker::class)->optOut($dncContact->phone_primary, 'manual');
+        $this->makeCompletedAppointment($dncContact, now()->subDays(101), now()->subDays(100));
+
+        $noConsent = $this->makeContact('09132000002', ['sms_consent' => false]);
+        $this->makeCompletedAppointment($noConsent, now()->subDays(101), now()->subDays(100));
+
+        $allowed = $this->makeContact('09132000003');
+        $this->makeCompletedAppointment($allowed, now()->subDays(101), now()->subDays(100));
+
+        $this->artisan('voicereachos:retention-recall --days=90')->assertSuccessful();
+
+        $this->assertSame(0, MessageLog::where('reference_type', 'retention_recall')->where('reference_id', $dncContact->id)->count());
+        $this->assertSame(0, MessageLog::where('reference_type', 'retention_recall')->where('reference_id', $noConsent->id)->count());
+        $this->assertSame(1, MessageLog::where('reference_type', 'retention_recall')->where('reference_id', $allowed->id)->count());
+        $this->assertNull($dncContact->fresh()->last_recall_at);
+        $this->assertNull($noConsent->fresh()->last_recall_at);
+        $this->assertNotNull($allowed->fresh()->last_recall_at);
+
+        Carbon::setTestNow(Carbon::parse('2026-12-17 23:00:00', 'Asia/Tehran'));
+        $late = $this->makeContact('09132000004');
+        $this->makeCompletedAppointment($late, now()->subDays(101), now()->subDays(100));
+
+        $this->artisan('voicereachos:retention-recall --days=90')->assertSuccessful();
+
+        $this->assertSame(0, MessageLog::where('reference_type', 'retention_recall')->where('reference_id', $late->id)->count());
+        $this->assertNull($late->fresh()->last_recall_at);
     }
 
     public function test_health_probe_reports_database_cache_and_storage_status(): void

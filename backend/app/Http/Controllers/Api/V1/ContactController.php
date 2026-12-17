@@ -77,6 +77,7 @@ final class ContactController extends Controller
             'assigned_user_id' => ['nullable', 'exists:users,id'],
             'notes' => ['nullable', 'string'],
             'is_vip' => ['boolean'],
+            'sms_consent' => ['sometimes', 'boolean'],
             'tag_ids' => ['nullable', 'array'],
             'tag_ids.*' => ['exists:contact_tags,id'],
         ]);
@@ -149,6 +150,7 @@ final class ContactController extends Controller
             'assigned_user_id' => ['nullable', 'exists:users,id'],
             'notes' => ['nullable', 'string'],
             'is_vip' => ['boolean'],
+            'sms_consent' => ['sometimes', 'boolean'],
             'tag_ids' => ['nullable', 'array'],
             'tag_ids.*' => ['exists:contact_tags,id'],
         ]);
