@@ -39,6 +39,19 @@ final class PermissionCatalogService
                     'contacts.phone.unmask' => 'مشاهده کامل شماره موبایل (بدون ماسک امنیتی)',
                 ],
             ],
+            'leads' => [
+                'title' => 'قیف فروش و سرنخ‌ها (Lead Pipeline)',
+                'supports_scope' => true,
+                'items' => [
+                    'leads.view' => 'مشاهده قیف فروش و سرنخ‌ها',
+                    'leads.view.all' => 'مشاهده همه سرنخ‌های سازمان',
+                    'leads.view.branch' => 'مشاهده سرنخ‌های شعبه خود',
+                    'leads.view.assigned' => 'مشاهده سرنخ‌های ارجاع‌شده به خود',
+                    'leads.view.own' => 'مشاهده سرنخ‌های ثبت‌شده توسط خود',
+                    'leads.manage' => 'ایجاد، ویرایش، جابه‌جایی مرحله و تبدیل سرنخ',
+                    'leads.delete' => 'حذف سرنخ',
+                ],
+            ],
             'calls' => [
                 'title' => 'مرکز تماس و تلفن نرم‌افزاری (VoIP)',
                 'supports_scope' => true,

@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\V1\DncController;
 use App\Http\Controllers\Api\V1\FacilityProfileController;
 use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\IvrFlowController;
+use App\Http\Controllers\Api\V1\LeadController;
 use App\Http\Controllers\Api\V1\LedgerController;
 use App\Http\Controllers\Api\V1\MedicalIntelligenceController;
 use App\Http\Controllers\Api\V1\MessagingController;
@@ -125,6 +126,14 @@ Route::middleware(['auth:sanctum', 'throttle:api', 'audit'])->group(function () 
 
     // Tasks & Follow-ups (Enterprise v3.0)
     Route::apiResource('tasks', TaskController::class)->except(['show']);
+
+    // Sales Lead Pipeline (stages, kanban, activities, conversion to contact)
+    Route::get('leads/stages', [LeadController::class, 'stages']);
+    Route::get('leads/pipeline', [LeadController::class, 'pipeline']);
+    Route::post('leads/{lead}/stage', [LeadController::class, 'moveStage']);
+    Route::post('leads/{lead}/activities', [LeadController::class, 'addActivity']);
+    Route::post('leads/{lead}/convert', [LeadController::class, 'convert']);
+    Route::apiResource('leads', LeadController::class);
 
     // Real-Time In-App Notification Center (Enterprise v3.0 & v4.0 Multi-Channel)
     Route::prefix('notifications')->group(function () {

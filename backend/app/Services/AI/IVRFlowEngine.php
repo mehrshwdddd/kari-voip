@@ -13,11 +13,13 @@ use App\Models\Call;
 use App\Models\Contact;
 use App\Models\IvrFlow;
 use App\Models\IvrSession;
+use App\Models\Lead;
 use App\Models\Service;
 use App\Models\Staff;
 use App\Services\AI\Contracts\AIAdapterInterface;
 use App\Services\Booking\BookingEngineV4Service;
 use App\Services\Campaign\DNCChecker;
+use App\Services\CRM\LeadPipelineService;
 use App\Services\Medical\ClinicalSafetyGuardService;
 use App\Services\Messaging\SmsManager;
 use Carbon\Carbon;
@@ -33,6 +35,7 @@ final class IVRFlowEngine
         private readonly BookingEngineV4Service $bookingEngine,
         private readonly SmsManager $smsManager,
         private readonly ClinicalSafetyGuardService $clinicalSafetyGuard,
+        private readonly LeadPipelineService $leadPipeline,
         private readonly VoiceGuardrailService $guardrail = new VoiceGuardrailService
     ) {}
 
@@ -291,7 +294,26 @@ final class IVRFlowEngine
                 'type' => 'follow_up',
                 'is_pinned' => true,
             ]);
-            $actionsTaken[] = 'ثبت سرنخ فروش (Lead) و پیگیری در CRM';
+
+            $existingLead = Lead::where('phone', $callerNumber)->where('status', 'open')->first();
+            if ($existingLead) {
+                $this->leadPipeline->addActivity($existingLead, [
+                    'type' => 'note',
+                    'title' => 'پیگیری جدید از منشی هوشمند',
+                    'description' => $utterance,
+                ], null);
+            } else {
+                $this->leadPipeline->createLead([
+                    'branch_id' => $contact->branch_id,
+                    'contact_id' => $contact->id,
+                    'title' => 'سرنخ فروش از منشی هوشمند',
+                    'contact_name' => $contact->full_name,
+                    'phone' => $callerNumber,
+                    'source' => 'ivr',
+                    'notes' => $utterance,
+                ], null);
+            }
+            $actionsTaken[] = 'ثبت سرنخ فروش (Lead) در قیف فروش و پیگیری در CRM';
         } elseif ($intent === 'human_transfer') {
             $actionsTaken[] = 'انتقال زنده تماس به صف منشی انسانی (داخلی ۱۰۱)';
         } elseif ($intent === 'billing_inquiry') {

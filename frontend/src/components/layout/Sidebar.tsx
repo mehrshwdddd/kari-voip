@@ -27,6 +27,7 @@ import {
   BoltIcon,
   BellAlertIcon,
   BookOpenIcon,
+  FunnelIcon,
 } from '@heroicons/react/24/outline'
 import {
   Squares2X2Icon as Squares2X2Solid,
@@ -48,6 +49,7 @@ import {
   BoltIcon as BoltSolid,
   BellAlertIcon as BellAlertSolid,
   BookOpenIcon as BookOpenSolid,
+  FunnelIcon as FunnelSolid,
 } from '@heroicons/react/24/solid'
 import {
   useUIStore,
@@ -164,6 +166,13 @@ export const Sidebar: React.FC = () => {
       path: '/accounting',
       icon: <BookOpenIcon className="h-5 w-5" />,
       activeIcon: <BookOpenSolid className="h-5 w-5" />,
+      group: 'main',
+    },
+    {
+      label: 'قیف فروش',
+      path: '/leads',
+      icon: <FunnelIcon className="h-5 w-5" />,
+      activeIcon: <FunnelSolid className="h-5 w-5" />,
       group: 'main',
     },
     {
