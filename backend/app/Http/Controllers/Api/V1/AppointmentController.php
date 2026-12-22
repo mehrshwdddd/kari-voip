@@ -11,6 +11,7 @@ use App\Services\Appointments\ReminderScheduler;
 use App\Services\Billing\Money;
 use App\Services\Booking\AppointmentCancellationService;
 use App\Services\Booking\BookingEngineV4Service;
+use App\Services\RBAC\PermissionCatalogService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -106,6 +107,18 @@ final class AppointmentController extends Controller
         $service = Service::findOrFail($validated['service_id']);
         $startsAt = Carbon::parse($validated['starts_at'], 'Asia/Tehran');
 
+        $requestedDiscount = max(0, (float) ($validated['discount'] ?? 0));
+        $servicePrice = (float) $service->price;
+        if ($servicePrice > 0 && $requestedDiscount > 0) {
+            $discountPercent = ($requestedDiscount / $servicePrice) * 100;
+            if ($discountPercent > PermissionCatalogService::maxDiscountPercent($request->user()) + 0.001) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'میزان تخفیف از سقف مجاز نقش کاربری شما بیشتر است.',
+                ], 403);
+            }
+        }
+
         $result = DB::transaction(function () use ($staff, $service, $startsAt, $validated, $request) {
             // Real DB row lock serializes concurrent bookings for the same staff member.
             Staff::whereKey($staff->id)->lockForUpdate()->first();
@@ -124,7 +137,8 @@ final class AppointmentController extends Controller
             $priceMinor = Money::toMinor($service->price);
             $discountMinor = min($priceMinor, Money::toMinor($validated['discount'] ?? 0));
             $taxableMinor = max(0, $priceMinor - $discountMinor);
-            $taxMinor = intdiv($taxableMinor * 900 + 5000, 10000);
+            $taxBps = (int) round(((float) config('voicereach.tax_percent', 9)) * 100);
+            $taxMinor = intdiv($taxableMinor * $taxBps + 5000, 10000);
             $totalMinor = $taxableMinor + $taxMinor;
 
             $appointment = Appointment::create([
@@ -188,29 +202,6 @@ final class AppointmentController extends Controller
             'notes' => ['nullable', 'string'],
         ]);
 
-        if (! empty($validated['starts_at'])) {
-            $newStartsAt = Carbon::parse($validated['starts_at'], 'Asia/Tehran');
-            $staff = Staff::findOrFail($appointment->staff_id);
-            $service = Service::findOrFail($appointment->service_id);
-
-            $check = DB::transaction(function () use ($appointment, $staff, $service, $newStartsAt) {
-                Staff::whereKey($staff->id)->lockForUpdate()->first();
-
-                return $this->bookingEngine->checkSlot($staff, $service, $newStartsAt, $appointment->id);
-            });
-
-            if (! $check['available']) {
-                return response()->json([
-                    'success' => false,
-                    'message' => $check['reason'],
-                ], 422);
-            }
-
-            $validated['starts_at'] = $newStartsAt;
-            $validated['ends_at'] = $newStartsAt->copy()->addMinutes($appointment->duration_minutes);
-            $validated['status'] = $validated['status'] ?? 'rescheduled';
-        }
-
         if (($validated['status'] ?? null) === 'cancelled') {
             $this->cancellationService->cancel($appointment, $validated['notes'] ?? null);
 
@@ -221,7 +212,45 @@ final class AppointmentController extends Controller
             ]);
         }
 
-        $appointment->update($validated);
+        $rescheduled = ! empty($validated['starts_at']);
+
+        // Serialize the slot re-check and write in one transaction so two reschedules cannot claim the same slot.
+        $outcome = DB::transaction(function () use ($appointment, $validated, $rescheduled) {
+            $locked = Appointment::whereKey($appointment->id)->lockForUpdate()->firstOrFail();
+
+            if ($rescheduled) {
+                $newStartsAt = Carbon::parse($validated['starts_at'], 'Asia/Tehran');
+                $staff = Staff::findOrFail($locked->staff_id);
+                $service = Service::findOrFail($locked->service_id);
+                Staff::whereKey($staff->id)->lockForUpdate()->first();
+
+                $check = $this->bookingEngine->checkSlot($staff, $service, $newStartsAt, $locked->id);
+                if (! $check['available']) {
+                    return ['conflict' => true, 'reason' => $check['reason']];
+                }
+
+                $validated['starts_at'] = $newStartsAt;
+                $validated['ends_at'] = $newStartsAt->copy()->addMinutes($locked->duration_minutes);
+                $validated['status'] = $validated['status'] ?? 'rescheduled';
+            }
+
+            $locked->update($validated);
+
+            if ($rescheduled) {
+                $this->reminderScheduler->scheduleForAppointment($locked->fresh());
+            }
+
+            return ['conflict' => false, 'appointment' => $locked->fresh()];
+        });
+
+        if ($outcome['conflict']) {
+            return response()->json([
+                'success' => false,
+                'message' => $outcome['reason'],
+            ], 422);
+        }
+
+        $appointment = $outcome['appointment'];
 
         return response()->json([
             'success' => true,

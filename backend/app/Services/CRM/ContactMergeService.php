@@ -5,6 +5,7 @@ namespace App\Services\CRM;
 use App\Models\Contact;
 use App\Models\ContactMerge;
 use App\Models\User;
+use App\Services\Billing\Money;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
@@ -120,8 +121,8 @@ final class ContactMergeService
                 'assigned_user_id' => $primary->assigned_user_id ?: $duplicate->assigned_user_id,
                 'branch_id' => $primary->branch_id ?: $duplicate->branch_id,
                 'is_vip' => (bool) ($primary->is_vip || $duplicate->is_vip),
-                'credit_balance' => (float) $primary->credit_balance + (float) $duplicate->credit_balance,
-                'total_debt' => (float) $primary->total_debt + (float) $duplicate->total_debt,
+                'credit_balance' => Money::format(Money::toMinor($primary->credit_balance) + Money::toMinor($duplicate->credit_balance)),
+                'total_debt' => Money::format(Money::toMinor($primary->total_debt) + Money::toMinor($duplicate->total_debt)),
                 'loyalty_points' => (int) $primary->loyalty_points + (int) $duplicate->loyalty_points,
                 'no_show_count' => (int) $primary->no_show_count + (int) $duplicate->no_show_count,
                 'tags' => array_values(array_unique(array_merge($primaryTags, $duplicateTags))),

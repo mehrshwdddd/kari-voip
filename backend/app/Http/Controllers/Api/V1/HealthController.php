@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 final class HealthController extends Controller
 {
@@ -19,6 +20,11 @@ final class HealthController extends Controller
                 return Cache::get('voicereach:health:ping') === 'pong';
             }),
             'storage' => is_writable(storage_path()),
+            'storage_disk' => $this->check(function (): bool {
+                Storage::disk('local')->put('health/ping.txt', 'ok');
+
+                return Storage::disk('local')->get('health/ping.txt') === 'ok';
+            }),
         ];
 
         $healthy = ! in_array(false, $checks, true);

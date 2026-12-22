@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\ClinicalResourceController;
 use App\Http\Controllers\Api\V1\ClinicalVisitController;
 use App\Http\Controllers\Api\V1\CompanyController;
 use App\Http\Controllers\Api\V1\ContactController;
+use App\Http\Controllers\Api\V1\ContactFileController;
 use App\Http\Controllers\Api\V1\CreditNoteController;
 use App\Http\Controllers\Api\V1\DeveloperController;
 use App\Http\Controllers\Api\V1\DncController;
@@ -265,6 +266,10 @@ Route::middleware(['auth:sanctum', 'throttle:api', 'audit', ConcurrentSessionMid
     Route::post('contacts/{contact}/merge', [ContactController::class, 'merge']);
     Route::post('contacts/{contact}/notes', [ContactController::class, 'addNote']);
     Route::post('contacts/{contact}/wallet/topup', [InvoiceController::class, 'topupWallet']);
+    Route::get('contacts/{contact}/files', [ContactFileController::class, 'index']);
+    Route::post('contacts/{contact}/files', [ContactFileController::class, 'store']);
+    Route::get('contacts/{contact}/files/{file}/download', [ContactFileController::class, 'download']);
+    Route::delete('contacts/{contact}/files/{file}', [ContactFileController::class, 'destroy']);
     Route::apiResource('contacts', ContactController::class);
 
     // Telephony Core & Receptionist Workspace

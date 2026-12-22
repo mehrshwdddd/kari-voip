@@ -5,19 +5,22 @@ import { Button, Card } from '@heroui/react'
 import { useAuthStore } from '../../stores/authStore'
 
 interface RoleGuardProps {
-  roles: string[]
+  roles?: string[]
+  permissions?: string[]
   children: React.ReactNode
 }
 
-export const RoleGuard: React.FC<RoleGuardProps> = ({ roles, children }) => {
-  const { isAuthenticated, user } = useAuthStore()
+export const RoleGuard: React.FC<RoleGuardProps> = ({ roles = [], permissions = [], children }) => {
+  const { isAuthenticated, user, hasPermission } = useAuthStore()
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />
   }
 
   const userRoles = user?.roles ?? []
-  const allowed = roles.some((r) => userRoles.includes(r))
+  const roleAllowed = roles.some((r) => userRoles.includes(r))
+  const permissionAllowed = permissions.some((p) => hasPermission(p))
+  const allowed = (roles.length > 0 && roleAllowed) || (permissions.length > 0 && permissionAllowed)
 
   if (!allowed) {
     return (

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
+use App\Models\AuditLog;
 use App\Models\Call;
 use App\Models\Campaign;
 use App\Models\CampaignCallLog;
@@ -234,7 +235,7 @@ final class ReportController extends Controller
         if ($module === 'revenue') {
             $lines[] = 'Invoice Number,Customer ID,Total Amount,Paid Amount,Remaining,Status,Issue Date';
             foreach (Invoice::query()->when($branchId, fn ($q) => $q->where('branch_id', $branchId))->orderBy('id')->get() as $inv) {
-                $lines[] = implode(',', [
+                $lines[] = $this->csvLine([
                     $inv->invoice_number,
                     $inv->contact_id,
                     $inv->total_amount,
@@ -247,7 +248,7 @@ final class ReportController extends Controller
         } elseif ($module === 'appointments') {
             $lines[] = 'Booking Number,Contact ID,Service ID,Staff ID,Status,Starts At,Total Amount';
             foreach (Appointment::query()->when($branchId, fn ($q) => $q->where('branch_id', $branchId))->orderBy('id')->get() as $apt) {
-                $lines[] = implode(',', [
+                $lines[] = $this->csvLine([
                     $apt->booking_number,
                     $apt->contact_id,
                     $apt->service_id,
@@ -260,7 +261,7 @@ final class ReportController extends Controller
         } else {
             $lines[] = 'Call ID,Caller,Callee,Direction,Type,Status,Duration (s),Disposition,Started At';
             foreach (Call::query()->when($branchId, fn ($q) => $q->where('branch_id', $branchId))->orderBy('id')->get() as $c) {
-                $lines[] = implode(',', [
+                $lines[] = $this->csvLine([
                     $c->id,
                     $c->caller_number,
                     $c->callee_number,
@@ -268,7 +269,7 @@ final class ReportController extends Controller
                     $c->type->value,
                     $c->status->value,
                     $c->duration_seconds,
-                    str_replace(',', ' ', (string) $c->disposition),
+                    $c->disposition,
                     $c->started_at?->toDateTimeString(),
                 ]);
             }
@@ -276,10 +277,48 @@ final class ReportController extends Controller
 
         $content = "\xEF\xBB\xBF".implode("\n", $lines);
 
+        AuditLog::create([
+            'user_id' => $request->user()?->id,
+            'event_type' => 'report:export',
+            'new_values' => ['module' => $module, 'branch_id' => $branchId, 'rows' => max(0, count($lines) - 1)],
+            'ip_address' => $request->ip(),
+            'user_agent' => substr((string) $request->userAgent(), 0, 500),
+            'created_at' => now(),
+        ]);
+
         return response($content, 200, [
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="voicereach-'.$module.'-report.csv"',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    /**
+     * Format a CSV row safely: RFC-4180 quoting plus formula-injection neutralisation.
+     *
+     * @param  array<int, mixed>  $values
+     */
+    private function csvLine(array $values): string
+    {
+        $safe = array_map(static function (mixed $value): string {
+            $text = (string) ($value ?? '');
+            if ($text !== '' && in_array($text[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+                $text = "'".$text;
+            }
+
+            return $text;
+        }, $values);
+
+        $handle = fopen('php://temp', 'r+');
+        if ($handle === false) {
+            return '';
+        }
+        fputcsv($handle, $safe);
+        rewind($handle);
+        $line = (string) stream_get_contents($handle);
+        fclose($handle);
+
+        return rtrim($line, "\r\n");
     }
 
     /**

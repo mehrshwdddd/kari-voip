@@ -8,6 +8,8 @@ return [
         'install_token' => env('VOICEREACH_INSTALL_TOKEN', ''),
     ],
 
+    'tax_percent' => (float) env('VOICEREACH_TAX_PERCENT', 9),
+
     'security' => [
         'webhook_replay_window_seconds' => (int) env('VOICEREACH_WEBHOOK_REPLAY_WINDOW', 300),
         'portal_otp_ttl_seconds' => (int) env('VOICEREACH_PORTAL_OTP_TTL', 300),

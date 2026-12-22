@@ -104,7 +104,7 @@ export function App() {
               <Route
                 path="/users"
                 element={
-                  <RoleGuard roles={['owner']}>
+                  <RoleGuard roles={['owner']} permissions={['users.view']}>
                     <UsersPage />
                   </RoleGuard>
                 }
@@ -112,7 +112,7 @@ export function App() {
               <Route
                 path="/settings"
                 element={
-                  <RoleGuard roles={['owner']}>
+                  <RoleGuard roles={['owner']} permissions={['settings.manage']}>
                     <SettingsPage />
                   </RoleGuard>
                 }
@@ -120,7 +120,7 @@ export function App() {
               <Route
                 path="/developer"
                 element={
-                  <RoleGuard roles={['owner', 'developer']}>
+                  <RoleGuard roles={['owner', 'developer']} permissions={['developer.manage']}>
                     <DeveloperPage />
                   </RoleGuard>
                 }
@@ -128,7 +128,7 @@ export function App() {
               <Route
                 path="/admin/settings"
                 element={
-                  <RoleGuard roles={['owner']}>
+                  <RoleGuard roles={['owner']} permissions={['settings.manage']}>
                     <SettingsPage />
                   </RoleGuard>
                 }

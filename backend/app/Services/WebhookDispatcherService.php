@@ -91,6 +91,7 @@ class WebhookDispatcherService
                 }
 
                 $response = Http::timeout(10)
+                    ->withoutRedirecting()
                     ->withHeaders($headers)
                     ->withBody($jsonPayload, 'application/json')
                     ->post($webhook->url);
