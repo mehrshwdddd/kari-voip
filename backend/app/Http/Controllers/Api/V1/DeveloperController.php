@@ -204,7 +204,7 @@ final class DeveloperController extends Controller
     {
         $deliveries = $webhook->deliveries()
             ->latest()
-            ->paginate($request->integer('per_page', 20));
+            ->paginate($this->perPage($request, 20));
 
         return response()->json([
             'status' => 'success',
@@ -239,7 +239,7 @@ final class DeveloperController extends Controller
             $query->where('created_at', '<=', $request->string('date_to'));
         }
 
-        $logs = $query->latest('id')->paginate($request->integer('per_page', 25));
+        $logs = $query->latest('id')->paginate($this->perPage($request, 25));
 
         return response()->json([
             'status' => 'success',

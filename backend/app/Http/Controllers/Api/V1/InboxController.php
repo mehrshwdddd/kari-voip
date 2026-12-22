@@ -48,7 +48,7 @@ final class InboxController extends Controller
         }
 
         $conversations = $query->orderByDesc('last_message_at')->orderByDesc('id')
-            ->paginate($request->integer('per_page', 25));
+            ->paginate($this->perPage($request, 25));
 
         return response()->json($conversations);
     }

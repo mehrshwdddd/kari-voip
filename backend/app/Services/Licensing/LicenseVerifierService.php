@@ -52,7 +52,9 @@ final class LicenseVerifierService
         $sig = base64_decode(strtr($parts[1], '-_', '+/'), true);
         $publicKey = base64_decode($base64PublicKey, true);
 
-        if ($json === false || $sig === false || $publicKey === false || strlen($sig) !== SODIUM_CRYPTO_SIGN_BYTES) {
+        if ($json === false || $sig === false || $publicKey === false
+            || strlen($publicKey) !== SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES
+            || strlen($sig) !== SODIUM_CRYPTO_SIGN_BYTES) {
             return ['valid' => false, 'reason' => 'امضای دیجیتال لایسنس خراب یا نامعتبر است.', 'payload' => null];
         }
 

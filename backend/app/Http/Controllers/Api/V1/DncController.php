@@ -29,7 +29,7 @@ final class DncController extends Controller
             });
         }
 
-        $dncList = $query->orderByDesc('added_at')->paginate($request->integer('per_page', 30));
+        $dncList = $query->orderByDesc('added_at')->paginate($this->perPage($request, 30));
 
         return response()->json($dncList);
     }

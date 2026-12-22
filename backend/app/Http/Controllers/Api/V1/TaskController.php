@@ -63,7 +63,7 @@ final class TaskController extends Controller
 
         $tasks = $query->orderByRaw("CASE priority WHEN 'urgent' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 ELSE 4 END")
             ->latest()
-            ->paginate($request->integer('per_page', 30));
+            ->paginate($this->perPage($request, 30));
 
         return response()->json($tasks);
     }

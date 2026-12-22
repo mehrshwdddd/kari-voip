@@ -169,7 +169,7 @@ final class MessagingController extends Controller
             });
         }
 
-        $logs = $query->latest()->paginate($request->integer('per_page', 30));
+        $logs = $query->latest()->paginate($this->perPage($request, 30));
 
         return response()->json($logs);
     }

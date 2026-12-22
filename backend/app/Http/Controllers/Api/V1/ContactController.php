@@ -46,7 +46,7 @@ final class ContactController extends Controller
             });
         }
 
-        $contacts = $query->latest()->paginate($request->integer('per_page', 20));
+        $contacts = $query->latest()->paginate($this->perPage($request, 20));
 
         // Enterprise v4.0: Mask phone numbers for restricted roles lacking contacts.phone.unmask
         $contacts->getCollection()->transform(function (Contact $c) use ($user): Contact {

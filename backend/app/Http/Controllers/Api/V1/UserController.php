@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Models\UserSession;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 final class UserController extends Controller
 {
@@ -35,7 +37,7 @@ final class UserController extends Controller
             $query->where('branch_id', $request->input('branch_id'));
         }
 
-        $users = $query->latest()->paginate($request->integer('per_page', 20));
+        $users = $query->latest()->paginate($this->perPage($request, 20));
 
         return response()->json($users);
     }
@@ -50,7 +52,7 @@ final class UserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'phone' => ['nullable', 'string', 'regex:/^09[0-9]{9}$/', 'unique:users,phone'],
-            'password' => ['required', 'string', 'min:8'],
+            'password' => ['required', 'string', Password::min(12)->letters()->mixedCase()->numbers()->symbols()],
             'branch_id' => ['nullable', 'exists:branches,id'],
             'role' => ['required', 'string', 'exists:roles,name'],
             'status' => ['nullable', 'string', 'in:active,inactive,suspended'],
@@ -105,7 +107,7 @@ final class UserController extends Controller
             'branch_id' => ['nullable', 'exists:branches,id'],
             'role' => ['sometimes', 'string', 'exists:roles,name'],
             'status' => ['sometimes', 'string', 'in:active,inactive,suspended'],
-            'password' => ['nullable', 'string', 'min:8'],
+            'password' => ['nullable', 'string', Password::min(12)->letters()->mixedCase()->numbers()->symbols()],
         ]);
 
         $data = [
@@ -173,12 +175,18 @@ final class UserController extends Controller
         }
 
         $validated = $request->validate([
-            'password' => ['required', 'string', 'min:8'],
+            'password' => ['required', 'string', Password::min(12)->letters()->mixedCase()->numbers()->symbols()],
         ]);
 
         $user->update([
             'password' => Hash::make($validated['password']),
         ]);
+
+        // Force re-authentication everywhere after an administrative password reset.
+        $user->tokens()->delete();
+        UserSession::where('user_id', $user->id)
+            ->whereNull('revoked_at')
+            ->update(['revoked_at' => now(), 'expires_at' => now()]);
 
         return response()->json([
             'success' => true,

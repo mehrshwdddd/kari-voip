@@ -122,7 +122,7 @@ final class LeadController extends Controller
         }
 
         $leads = $query->orderByDesc('last_activity_at')->orderByDesc('id')
-            ->paginate($request->integer('per_page', 25));
+            ->paginate($this->perPage($request, 25));
 
         return response()->json($leads);
     }

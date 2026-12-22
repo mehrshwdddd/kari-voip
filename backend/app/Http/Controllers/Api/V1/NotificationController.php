@@ -21,7 +21,7 @@ final class NotificationController extends Controller
             $query->whereNull('read_at');
         }
 
-        $items = $query->latest()->paginate($request->integer('per_page', 25));
+        $items = $query->latest()->paginate($this->perPage($request, 25));
         $unreadCount = UserNotification::where('user_id', $userId)->whereNull('read_at')->count();
 
         return response()->json([

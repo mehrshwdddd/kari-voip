@@ -63,7 +63,7 @@ final class InvoiceController extends Controller
             });
         }
 
-        $invoices = $query->latest()->paginate($request->integer('per_page', 20));
+        $invoices = $query->latest()->paginate($this->perPage($request, 20));
 
         return response()->json($invoices);
     }
@@ -292,7 +292,7 @@ final class InvoiceController extends Controller
             }
         }
 
-        $payments = $query->latest('paid_at')->paginate($request->integer('per_page', 30));
+        $payments = $query->latest('paid_at')->paginate($this->perPage($request, 30));
 
         return response()->json($payments);
     }
@@ -308,7 +308,7 @@ final class InvoiceController extends Controller
             $query->where('contact_id', $request->integer('contact_id'));
         }
 
-        $logs = $query->latest('created_at')->paginate($request->integer('per_page', 30));
+        $logs = $query->latest('created_at')->paginate($this->perPage($request, 30));
 
         return response()->json($logs);
     }

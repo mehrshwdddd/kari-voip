@@ -40,7 +40,7 @@ final class CreditNoteController extends Controller
             $query->whereHas('invoice', fn ($q) => $q->where('branch_id', $branchId)->orWhereNull('branch_id'));
         }
 
-        return response()->json($query->paginate($request->integer('per_page', 25)));
+        return response()->json($query->paginate($this->perPage($request, 25)));
     }
 
     public function store(Request $request, Invoice $invoice): JsonResponse

@@ -26,7 +26,7 @@ class UserTest extends TestCase
             'name' => 'کارشناس پذیرش ۱',
             'email' => 'reception@voicereach.local',
             'phone' => '09123334455',
-            'password' => 'secret1234',
+            'password' => 'Secret#Pass1234',
             'role' => 'receptionist',
             'status' => 'active',
         ]);
@@ -40,7 +40,7 @@ class UserTest extends TestCase
 
         // Reset password
         $resetResponse = $this->actingAs($owner, 'sanctum')->postJson("/api/v1/users/{$newUser->id}/reset-password", [
-            'password' => 'newpassword123',
+            'password' => 'Reset#Pass12345',
         ]);
         $resetResponse->assertOk()->assertJson(['success' => true]);
     }

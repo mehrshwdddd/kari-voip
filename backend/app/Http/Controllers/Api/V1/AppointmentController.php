@@ -58,7 +58,7 @@ final class AppointmentController extends Controller
             $query->whereDate('starts_at', $request->input('date'));
         }
 
-        $appointments = $query->orderBy('starts_at')->paginate($request->integer('per_page', 30));
+        $appointments = $query->orderBy('starts_at')->paginate($this->perPage($request, 30));
 
         return response()->json($appointments);
     }

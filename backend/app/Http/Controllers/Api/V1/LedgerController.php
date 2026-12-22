@@ -75,7 +75,7 @@ final class LedgerController extends Controller
             $query->whereDate('entry_date', '<=', $request->string('to'));
         }
 
-        return response()->json($query->paginate($request->integer('per_page', 25)));
+        return response()->json($query->paginate($this->perPage($request, 25)));
     }
 
     public function store(Request $request): JsonResponse

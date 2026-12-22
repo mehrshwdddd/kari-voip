@@ -75,7 +75,7 @@ final class CallController extends Controller
             });
         }
 
-        $calls = $query->latest('started_at')->paginate($request->integer('per_page', 20));
+        $calls = $query->latest('started_at')->paginate($this->perPage($request, 20));
 
         // Summary metrics
         $statsQuery = Call::query();

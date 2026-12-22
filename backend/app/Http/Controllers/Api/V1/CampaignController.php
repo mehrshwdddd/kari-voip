@@ -51,7 +51,7 @@ final class CampaignController extends Controller
             });
         }
 
-        $campaigns = $query->latest()->paginate($request->integer('per_page', 20));
+        $campaigns = $query->latest()->paginate($this->perPage($request, 20));
 
         return response()->json($campaigns);
     }
@@ -324,7 +324,7 @@ final class CampaignController extends Controller
 
         $contacts = $campaign->campaignContacts()
             ->with('contact:id,first_name,last_name,phone_primary')
-            ->paginate($request->integer('per_page', 30));
+            ->paginate($this->perPage($request, 30));
 
         return response()->json($contacts);
     }
@@ -339,7 +339,7 @@ final class CampaignController extends Controller
             $query->where('outcome', $request->input('outcome'));
         }
 
-        $logs = $query->paginate($request->integer('per_page', 30));
+        $logs = $query->paginate($this->perPage($request, 30));
 
         return response()->json($logs);
     }

@@ -17,7 +17,7 @@ export default defineConfig({
       name: 'desktop-chromium',
       use: {
         ...devices['Desktop Chrome'],
-        channel: 'msedge',
+        channel: process.env.CI ? undefined : 'msedge',
         viewport: { width: 1440, height: 900 },
       },
     },
@@ -25,7 +25,7 @@ export default defineConfig({
       name: 'mobile-chromium',
       use: {
         ...devices['Pixel 7'],
-        channel: 'msedge',
+        channel: process.env.CI ? undefined : 'msedge',
         viewport: { width: 375, height: 812 },
       },
     },
