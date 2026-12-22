@@ -320,4 +320,22 @@ final class Phase3FeaturesTest extends TestCase
         // Without a portal token, portal data endpoints are unauthorized
         $this->withToken('invalid-token')->getJson('/api/v1/portal/invoices')->assertUnauthorized();
     }
+
+    public function test_plan_usage_endpoint_reports_limits_and_counts(): void
+    {
+        config(['voicereach.license.enforce' => false, 'voicereach.plan.max_users' => 10]);
+
+        $owner = $this->makeUser('owner');
+        $agent = $this->makeUser('call_agent');
+        Contact::create(['first_name' => 'مشتری', 'last_name' => 'تست', 'phone_primary' => '09120007001']);
+
+        $response = $this->actingAs($owner, 'sanctum')->getJson('/api/v1/plan/usage')->assertOk();
+        $response->assertJsonPath('plan.max_users', 10)
+            ->assertJsonPath('usage.users', 2)
+            ->assertJsonPath('usage.contacts', 1)
+            ->assertJsonPath('plan.remaining_users', 8)
+            ->assertJsonStructure(['plan' => ['tier', 'license_enforced', 'max_users', 'features'], 'usage' => ['users', 'branches', 'contacts', 'contact_files', 'storage_bytes']]);
+
+        $this->actingAs($agent, 'sanctum')->getJson('/api/v1/plan/usage')->assertForbidden();
+    }
 }

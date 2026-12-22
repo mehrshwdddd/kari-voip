@@ -13,6 +13,7 @@ import { TreasuryAndCommercialStudio } from '../../../components/settings/Treasu
 import { FacilityProfileStudio } from '../../../components/settings/FacilityProfileStudio'
 import { SchedulerSettingsPanel } from '../../../components/settings/SchedulerSettingsPanel'
 import { OtpSettingsPanel } from '../../../components/settings/OtpSettingsPanel'
+import { PlanUsagePanel } from '../../../components/settings/PlanUsagePanel'
 import { fa } from '../../../i18n/fa'
 import type { Company, VoipIntegration } from '../../../types'
 
@@ -26,7 +27,7 @@ export const SettingsPage: React.FC = () => {
   const [invoicePrefix, setInvoicePrefix] = useState('VR-')
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const [voipWizardOpen, setVoipWizardOpen] = useState(false)
-  const [activeTab, setActiveTab] = useState<'general' | 'facility' | 'statuses' | 'treasury' | 'scheduler' | 'otp'>('general')
+  const [activeTab, setActiveTab] = useState<'general' | 'facility' | 'statuses' | 'treasury' | 'scheduler' | 'otp' | 'plan'>('general')
 
   const { data, isLoading } = useQuery<{ company: Company }>({
     queryKey: ['company-profile'],
@@ -103,7 +104,7 @@ export const SettingsPage: React.FC = () => {
         layoutId="enterprise-settings-tabs"
         activeId={activeTab}
         onChange={(id) =>
-          setActiveTab(id as 'general' | 'facility' | 'statuses' | 'treasury' | 'scheduler' | 'otp')
+          setActiveTab(id as 'general' | 'facility' | 'statuses' | 'treasury' | 'scheduler' | 'otp' | 'plan')
         }
         items={[
           { id: 'general', label: 'تنظیمات شرکت و VoIP' },
@@ -112,6 +113,7 @@ export const SettingsPage: React.FC = () => {
           { id: 'treasury', label: 'خزانه، کارتخوان و شماره‌گذاری' },
           { id: 'scheduler', label: 'زمان‌بندی خودکار (Scheduler)' },
           { id: 'otp', label: 'ورود با OTP' },
+          { id: 'plan', label: 'پلن و مصرف' },
         ]}
       />
 
@@ -120,6 +122,7 @@ export const SettingsPage: React.FC = () => {
       {activeTab === 'treasury' && <TreasuryAndCommercialStudio />}
       {activeTab === 'scheduler' && <SchedulerSettingsPanel />}
       {activeTab === 'otp' && <OtpSettingsPanel />}
+      {activeTab === 'plan' && <PlanUsagePanel />}
 
       {activeTab === 'general' && (
         <>

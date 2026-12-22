@@ -29,6 +29,7 @@ import {
   BellAlertIcon,
   BookOpenIcon,
   FunnelIcon,
+  SparklesIcon,
 } from '@heroicons/react/24/outline'
 import {
   Squares2X2Icon as Squares2X2Solid,
@@ -52,6 +53,7 @@ import {
   BellAlertIcon as BellAlertSolid,
   BookOpenIcon as BookOpenSolid,
   FunnelIcon as FunnelSolid,
+  SparklesIcon as SparklesSolid,
 } from '@heroicons/react/24/solid'
 import {
   useUIStore,
@@ -161,6 +163,21 @@ export const Sidebar: React.FC = () => {
       path: '/invoices',
       icon: <DocumentTextIcon className="h-5 w-5" />,
       activeIcon: <DocumentTextSolid className="h-5 w-5" />,
+      group: 'main',
+    },
+    {
+      label: 'بیمه‌ها و سهم بیمه',
+      path: '/insurance',
+      icon: <ShieldCheckIcon className="h-5 w-5" />,
+      activeIcon: <ShieldCheckSolid className="h-5 w-5" />,
+      group: 'main',
+    },
+    {
+      label: 'باشگاه مشتریان (امتیاز)',
+      path: '/loyalty',
+      icon: <SparklesIcon className="h-5 w-5" />,
+      activeIcon: <SparklesSolid className="h-5 w-5" />,
+      badge: 'امتیاز',
       group: 'main',
     },
     {

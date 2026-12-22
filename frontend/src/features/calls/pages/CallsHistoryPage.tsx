@@ -8,8 +8,9 @@ import {
   ClockIcon,
   SpeakerWaveIcon,
   ArrowDownTrayIcon,
+  ClipboardDocumentCheckIcon,
 } from '@heroicons/react/24/outline'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiClient } from '../../../lib/api/client'
 import { Card } from '../../../components/ui/Card'
 import { Button } from '../../../components/ui/Button'
@@ -33,6 +34,11 @@ export const CallsHistoryPage: React.FC = () => {
   const [audioDownloadUrl, setAudioDownloadUrl] = useState<string | null>(null)
   const [audioCallInfo, setAudioCallInfo] = useState<Call | null>(null)
   const [audioError, setAudioError] = useState<string | null>(null)
+  const [qaCall, setQaCall] = useState<Call | null>(null)
+  const [qaTranscript, setQaTranscript] = useState('')
+  const [qaError, setQaError] = useState<string | null>(null)
+  const [qaSuccess, setQaSuccess] = useState<string | null>(null)
+  const queryClient = useQueryClient()
 
   const { data, isLoading } = useQuery<PaginatedResponse<Call>>({
     queryKey: ['calls-history', search, direction, status, page],
@@ -44,6 +50,33 @@ export const CallsHistoryPage: React.FC = () => {
       if (status) params.append('status', status)
       const res = await apiClient.get(`/calls?${params.toString()}`)
       return res.data
+    },
+  })
+
+  const { data: qaHistory } = useQuery<{ data: Array<{ id: number; score: number; engine: string; summary?: string | null; criteria?: Record<string, boolean> | null }> }>({
+    queryKey: ['call-qa', qaCall?.id],
+    queryFn: async () => (await apiClient.get(`/calls/${qaCall?.id}/qa`)).data,
+    enabled: !!qaCall,
+    retry: false,
+  })
+
+  const qaMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiClient.post(`/calls/${qaCall?.id}/qa`, {
+        transcript: qaTranscript.trim() || undefined,
+      })
+      return res.data
+    },
+    onSuccess: (res: { message?: string }) => {
+      queryClient.invalidateQueries({ queryKey: ['call-qa', qaCall?.id] })
+      setQaSuccess(res.message || 'ارزیابی کیفیت تماس ثبت شد.')
+      setQaError(null)
+      setQaTranscript('')
+    },
+    onError: (err: unknown) => {
+      const apiError = err as { response?: { data?: { message?: string } } }
+      setQaError(apiError.response?.data?.message || 'ثبت ارزیابی کیفیت تماس ناموفق بود.')
+      setQaSuccess(null)
     },
   })
 
@@ -238,6 +271,7 @@ export const CallsHistoryPage: React.FC = () => {
                     <th className="px-4 py-3.5">{fa.calls.agent}</th>
                     <th className="px-4 py-3.5">زمان</th>
                     <th className="px-4 py-3.5 text-center">{fa.calls.recording}</th>
+                    <th className="px-4 py-3.5 text-center">ارزیابی کیفیت</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -323,6 +357,22 @@ export const CallsHistoryPage: React.FC = () => {
                           <span className="text-[11px] text-slate-400">ندارد</span>
                         )}
                       </td>
+
+                      <td className="px-4 py-3.5 text-center">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          icon={<ClipboardDocumentCheckIcon className="h-3.5 w-3.5 text-indigo-600" />}
+                          onClick={() => {
+                            setQaCall(call)
+                            setQaTranscript('')
+                            setQaError(null)
+                            setQaSuccess(null)
+                          }}
+                        >
+                          ارزیابی کیفیت
+                        </Button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -370,6 +420,86 @@ export const CallsHistoryPage: React.FC = () => {
                   <ArrowDownTrayIcon className="h-4 w-4" />
                   دانلود فایل صوتی
                 </a>
+              )}
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* Call Quality Assurance Modal */}
+      <Modal
+        isOpen={!!qaCall}
+        onClose={() => setQaCall(null)}
+        title="ارزیابی کیفیت تماس (Call QA)"
+        description={qaCall ? `تماس شماره ${toPersianDigits(qaCall.caller_number)}` : ''}
+      >
+        {qaCall && (
+          <div className="space-y-4 py-2" dir="rtl">
+            {qaSuccess && (
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-bold text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300">
+                {qaSuccess}
+              </div>
+            )}
+            {qaError && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300">
+                {qaError}
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                متن پیاده‌شده مکالمه (اختیاری)
+              </label>
+              <textarea
+                rows={3}
+                value={qaTranscript}
+                onChange={(e) => setQaTranscript(e.target.value)}
+                placeholder="متن مکالمه را در صورت وجود وارد کنید..."
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3 text-xs text-slate-900 dark:text-slate-100 focus:border-blue-600 focus:outline-none"
+              />
+            </div>
+
+            <div className="flex justify-end">
+              <Button
+                size="sm"
+                isLoading={qaMutation.isPending}
+                onClick={() => qaMutation.mutate()}
+              >
+                ثبت ارزیابی
+              </Button>
+            </div>
+
+            <div className="space-y-2">
+              <div className="text-xs font-black text-slate-900 dark:text-slate-100">ارزیابی‌های ثبت‌شده</div>
+              {(qaHistory?.data ?? []).length === 0 ? (
+                <div className="text-[11px] text-slate-400">هنوز ارزیابی برای این تماس ثبت نشده است.</div>
+              ) : (
+                (qaHistory?.data ?? []).map((item) => (
+                  <div
+                    key={item.id}
+                    data-testid="call-qa-item"
+                    className="rounded-xl border border-slate-100 dark:border-slate-800 p-3 space-y-1"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-black text-indigo-600">
+                        امتیاز {toPersianDigits(item.score)} از ۱۰۰
+                      </span>
+                      <Badge variant="neutral">{item.engine}</Badge>
+                    </div>
+                    {item.summary && (
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">{item.summary}</div>
+                    )}
+                    {item.criteria && Object.keys(item.criteria).length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {Object.entries(item.criteria).map(([key, passed]) => (
+                          <Badge key={key} variant={passed ? 'success' : 'danger'}>
+                            {key}
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))
               )}
             </div>
           </div>

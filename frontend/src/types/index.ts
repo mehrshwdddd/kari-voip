@@ -98,6 +98,7 @@ export interface Contact {
   tag_pivots?: ContactTag[]
   credit_balance: number | string
   loyalty_points: number
+  custom_fields?: Record<string, unknown> | null
   total_debt: number | string
   last_contact_at?: string | null
   notes?: string | null
@@ -366,6 +367,8 @@ export interface Invoice {
   tax_amount: number | string
   total_amount: number | string
   paid_amount: number | string
+  insurance_id?: number | null
+  insurance_coverage_amount?: number | string
   remaining_amount: number | string
   currency: string
   notes?: string | null

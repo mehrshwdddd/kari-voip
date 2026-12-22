@@ -33,6 +33,7 @@ use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\NotificationV4Controller;
 use App\Http\Controllers\Api\V1\ObservabilityController;
 use App\Http\Controllers\Api\V1\PaymentGatewayController;
+use App\Http\Controllers\Api\V1\PlanUsageController;
 use App\Http\Controllers\Api\V1\PortalController;
 use App\Http\Controllers\Api\V1\ReceptionQueueController;
 use App\Http\Controllers\Api\V1\ReportController;
@@ -439,6 +440,8 @@ Route::middleware(['auth:sanctum', 'throttle:api', 'audit', ConcurrentSessionMid
         Route::get('sessions', [UserProfileController::class, 'sessions']);
         Route::delete('sessions/{tokenId}', [UserProfileController::class, 'revokeSession']);
     });
+
+    Route::get('plan/usage', [PlanUsageController::class, 'show']);
 
     // Per-Module Dynamic Settings Engine (Enterprise v2.0)
     Route::prefix('module-settings')->group(function () {

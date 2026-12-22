@@ -27,13 +27,15 @@ import { formatToman } from '../../../lib/currency'
 import { formatJalali } from '../../../lib/jalali'
 import { fa } from '../../../i18n/fa'
 import { PatientEmrPanel } from '../../../components/emr/PatientEmrPanel'
+import { ContactLoyaltyPanel } from '../../../components/crm/ContactLoyaltyPanel'
+import { TreatmentPlansPanel } from '../../../components/emr/TreatmentPlansPanel'
 import type { Contact, TimelineItem } from '../../../types'
 
 export const ContactProfilePage: React.FC = () => {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [activeTab, setActiveTab] = useState<'notes' | 'timeline' | 'files' | 'emr'>('notes')
+  const [activeTab, setActiveTab] = useState<'notes' | 'timeline' | 'files' | 'loyalty' | 'emr' | 'treatment'>('notes')
   const [newNoteContent, setNewNoteContent] = useState('')
   const [newNoteType, setNewNoteType] = useState<'note' | 'task' | 'follow_up'>('note')
   const [isPinned, setIsPinned] = useState(false)
@@ -377,6 +379,19 @@ export const ContactProfilePage: React.FC = () => {
 
         <button
           type="button"
+          onClick={() => setActiveTab('loyalty')}
+          className={`flex items-center gap-2 pb-3 px-3 text-xs font-bold border-b-2 transition-all cursor-pointer ${
+            activeTab === 'loyalty'
+              ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+              : 'border-transparent text-slate-400 hover:text-slate-600'
+          }`}
+        >
+          <Award className="h-4 w-4" />
+          <span>باشگاه مشتریان</span>
+        </button>
+
+        <button
+          type="button"
           onClick={() => setActiveTab('emr')}
           className={`flex items-center gap-2 pb-3 px-3 text-xs font-bold border-b-2 transition-all cursor-pointer ${
             activeTab === 'emr'
@@ -386,9 +401,23 @@ export const ContactProfilePage: React.FC = () => {
         >
           <span>پرونده بالینی (Light EMR)</span>
         </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('treatment')}
+          className={`flex items-center gap-2 pb-3 px-3 text-xs font-bold border-b-2 transition-all cursor-pointer ${
+            activeTab === 'treatment'
+              ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+              : 'border-transparent text-slate-400 hover:text-slate-600'
+          }`}
+        >
+          <span>طرح درمان ساختارمند</span>
+        </button>
       </div>
 
       {activeTab === 'emr' && <PatientEmrPanel contactId={contact.id} />}
+      {activeTab === 'loyalty' && <ContactLoyaltyPanel contactId={contact.id} />}
+      {activeTab === 'treatment' && <TreatmentPlansPanel contactId={contact.id} />}
 
       {/* Tab 1: Notes & Tasks */}
       {activeTab === 'notes' && (
