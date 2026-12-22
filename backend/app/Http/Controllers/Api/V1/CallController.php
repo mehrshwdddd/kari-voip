@@ -16,7 +16,9 @@ use App\Models\CallDisposition;
 use App\Models\CallQueue;
 use App\Models\Contact;
 use App\Services\Telephony\Contracts\TelephonyAdapterInterface;
+use App\Services\Telephony\RecordingCryptoService;
 use App\Services\Telephony\TelephonyManager;
+use App\Support\DataScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -41,12 +43,11 @@ final class CallController extends Controller
             'queue:id,name',
         ]);
 
-        // Branch BOLA protection
-        if ($user->branch_id && ! $user->hasRole('owner')) {
-            $query->where(function ($q) use ($user) {
-                $q->where('branch_id', $user->branch_id)
-                    ->orWhereNull('branch_id');
-            });
+        // Fail-closed branch isolation (BOLA protection)
+        if (! DataScope::hasExplicitAllScope($user, 'calls')) {
+            $user->branch_id === null
+                ? $query->whereNull('branch_id')
+                : $query->where('branch_id', $user->branch_id);
         }
 
         if ($request->filled('direction')) {
@@ -78,10 +79,10 @@ final class CallController extends Controller
 
         // Summary metrics
         $statsQuery = Call::query();
-        if ($user->branch_id && ! $user->hasRole('owner')) {
-            $statsQuery->where(function ($q) use ($user) {
-                $q->where('branch_id', $user->branch_id)->orWhereNull('branch_id');
-            });
+        if (! DataScope::hasExplicitAllScope($user, 'calls')) {
+            $user->branch_id === null
+                ? $statsQuery->whereNull('branch_id')
+                : $statsQuery->where('branch_id', $user->branch_id);
         }
 
         $stats = [
@@ -125,11 +126,10 @@ final class CallController extends Controller
             CallStatusEnum::ON_HOLD->value,
         ]);
 
-        if ($user->branch_id && ! $user->hasRole('owner')) {
-            $query->where(function ($q) use ($user) {
-                $q->where('branch_id', $user->branch_id)
-                    ->orWhereNull('branch_id');
-            });
+        if (! DataScope::hasExplicitAllScope($user, 'calls')) {
+            $user->branch_id === null
+                ? $query->whereNull('branch_id')
+                : $query->where('branch_id', $user->branch_id);
         }
 
         $activeCalls = $query->orderByDesc('started_at')->get();
@@ -183,7 +183,15 @@ final class CallController extends Controller
             $contact = Contact::where('phone_primary', $calleeNumber)->first();
         }
 
-        $pbxResult = $this->telephony->originateCall($callerExtension, $calleeNumber);
+        if ($contact) {
+            DataScope::requireBranch($user, $contact->branch_id, 'contacts', 'شما به اطلاعات این مشتری دسترسی ندارید.');
+        }
+
+        try {
+            $pbxResult = $this->telephony->originateCall($callerExtension, $calleeNumber);
+        } catch (\RuntimeException $e) {
+            return $this->pbxUnavailable($e);
+        }
 
         $call = Call::create([
             'branch_id' => $user->branch_id ?? $contact?->branch_id,
@@ -292,8 +300,12 @@ final class CallController extends Controller
     {
         $this->authorize('control', $call);
 
-        if ($call->voip_call_id) {
-            $this->telephony->answerCall($call->voip_call_id);
+        if (! $this->isSimulatedCall($call)) {
+            try {
+                $this->telephony->answerCall((string) $call->voip_call_id);
+            } catch (\RuntimeException $e) {
+                return $this->pbxUnavailable($e);
+            }
         }
 
         $ringDuration = $call->started_at ? (int) abs(now()->diffInSeconds($call->started_at)) : 3;
@@ -324,8 +336,12 @@ final class CallController extends Controller
     {
         $this->authorize('control', $call);
 
-        if ($call->voip_call_id) {
-            $this->telephony->rejectCall($call->voip_call_id);
+        if (! $this->isSimulatedCall($call)) {
+            try {
+                $this->telephony->rejectCall((string) $call->voip_call_id);
+            } catch (\RuntimeException $e) {
+                return $this->pbxUnavailable($e);
+            }
         }
 
         $call->update([
@@ -352,8 +368,12 @@ final class CallController extends Controller
     {
         $this->authorize('control', $call);
 
-        if ($call->voip_call_id) {
-            $this->telephony->hangupCall($call->voip_call_id);
+        if (! $this->isSimulatedCall($call)) {
+            try {
+                $this->telephony->hangupCall((string) $call->voip_call_id);
+            } catch (\RuntimeException $e) {
+                return $this->pbxUnavailable($e);
+            }
         }
 
         $referenceTime = $call->answered_at ?? $call->started_at ?? now();
@@ -387,8 +407,12 @@ final class CallController extends Controller
 
         $shouldHold = $call->status !== CallStatusEnum::ON_HOLD;
 
-        if ($call->voip_call_id) {
-            $this->telephony->holdCall($call->voip_call_id, $shouldHold);
+        if (! $this->isSimulatedCall($call)) {
+            try {
+                $this->telephony->holdCall((string) $call->voip_call_id, $shouldHold);
+            } catch (\RuntimeException $e) {
+                return $this->pbxUnavailable($e);
+            }
         }
 
         $call->update([
@@ -414,8 +438,12 @@ final class CallController extends Controller
 
         $nextMute = ! $call->is_muted;
 
-        if ($call->voip_call_id) {
-            $this->telephony->muteCall($call->voip_call_id, $nextMute);
+        if (! $this->isSimulatedCall($call)) {
+            try {
+                $this->telephony->muteCall((string) $call->voip_call_id, $nextMute);
+            } catch (\RuntimeException $e) {
+                return $this->pbxUnavailable($e);
+            }
         }
 
         $call->update([
@@ -443,8 +471,12 @@ final class CallController extends Controller
             'target' => ['required', 'string', 'max:50'],
         ]);
 
-        if ($call->voip_call_id) {
-            $this->telephony->transferCall($call->voip_call_id, $validated['target']);
+        if (! $this->isSimulatedCall($call)) {
+            try {
+                $this->telephony->transferCall((string) $call->voip_call_id, $validated['target']);
+            } catch (\RuntimeException $e) {
+                return $this->pbxUnavailable($e);
+            }
         }
 
         $call->update([
@@ -473,11 +505,23 @@ final class CallController extends Controller
     {
         $this->authorize('control', $call);
 
-        $recordingPath = $this->telephony->startRecording($call->voip_call_id ?? (string) $call->id);
+        if (! $this->isSimulatedCall($call)) {
+            try {
+                $recordingPath = $this->telephony->startRecording((string) $call->voip_call_id);
+            } catch (\RuntimeException $e) {
+                return $this->pbxUnavailable($e);
+            }
+        } else {
+            $recordingPath = 'recordings/rec_'.$call->id.'_'.now()->format('Ymd_His').'.wav';
+        }
 
-        // Ensure placeholder wav file exists in storage for local audit/playback
+        if (! $this->isSafeRecordingPath($recordingPath)) {
+            return response()->json(['success' => false, 'message' => 'مسیر فایل ضبط نامعتبر است.'], 500);
+        }
+
+        // Local placeholder recording is stored encrypted at rest.
         if (! Storage::disk('local')->exists($recordingPath)) {
-            Storage::disk('local')->put($recordingPath, $this->generateSilentWavBytes());
+            Storage::disk('local')->put($recordingPath, app(RecordingCryptoService::class)->encrypt($this->generateSilentWavBytes()));
         }
 
         $call->update([
@@ -502,8 +546,16 @@ final class CallController extends Controller
     {
         $this->authorize('control', $call);
 
-        if ($call->voip_call_id) {
-            $this->telephony->stopRecording($call->voip_call_id);
+        if (! $this->isSimulatedCall($call)) {
+            try {
+                $this->telephony->stopRecording((string) $call->voip_call_id);
+            } catch (\RuntimeException $e) {
+                return $this->pbxUnavailable($e);
+            }
+        }
+
+        if (! empty($call->recording_path) && $this->isSafeRecordingPath($call->recording_path)) {
+            $this->encryptRecordingAtRest($call->recording_path);
         }
 
         $call->update([
@@ -602,15 +654,29 @@ final class CallController extends Controller
             'supervisor_extension' => ['required', 'string', 'max:20'],
         ]);
 
-        $adapter = app(TelephonyManager::class)->adapter();
-        $result = method_exists($adapter, 'monitorCall')
-            ? $adapter->monitorCall((string) $call->voip_call_id, $validated['supervisor_extension'], $validated['mode'])
-            : [
+        if ($this->isSimulatedCall($call)) {
+            $result = [
                 'active' => true,
                 'mode' => $validated['mode'],
                 'supervisor_extension' => $validated['supervisor_extension'],
-                'chan_spy_options' => 'q',
+                'chan_spy_options' => match ($validated['mode']) {
+                    'whisper' => 'qw',
+                    'barge' => 'qB',
+                    default => 'q',
+                },
             ];
+        } else {
+            $adapter = app(TelephonyManager::class)->adapter();
+            if (! method_exists($adapter, 'monitorCall')) {
+                return response()->json(['success' => false, 'message' => 'این سانترال از نظارت زنده پشتیبانی نمی‌کند.'], 422);
+            }
+
+            try {
+                $result = $adapter->monitorCall((string) $call->voip_call_id, $validated['supervisor_extension'], $validated['mode']);
+            } catch (\RuntimeException $e) {
+                return $this->pbxUnavailable($e);
+            }
+        }
 
         $call->events()->create([
             'event_type' => 'call.supervisor.monitor',
@@ -670,20 +736,88 @@ final class CallController extends Controller
             abort(403, 'لینک پخش فایل صوتی منقضی یا نامعتبر است.');
         }
 
-        if (empty($call->recording_path)) {
+        $path = (string) $call->recording_path;
+        if ($path === '' || ! $this->isSafeRecordingPath($path)) {
             abort(404);
         }
 
-        $bytes = Storage::disk('local')->exists($call->recording_path)
-            ? Storage::disk('local')->get($call->recording_path)
-            : $this->generateSilentWavBytes();
+        if (! Storage::disk('local')->exists($path)) {
+            abort(404);
+        }
 
         $disposition = $request->boolean('download') ? 'attachment' : 'inline';
+        $crypto = app(RecordingCryptoService::class);
 
-        return response($bytes, 200, [
+        return response()->stream(function () use ($path, $crypto): void {
+            $stream = Storage::disk('local')->readStream($path);
+            if (! is_resource($stream)) {
+                return;
+            }
+
+            $head = fread($stream, 6);
+            if ($head === 'VRENC1') {
+                rewind($stream);
+                $raw = stream_get_contents($stream);
+                fclose($stream);
+                echo $crypto->decrypt((string) $raw);
+
+                return;
+            }
+
+            if (is_string($head) && $head !== '') {
+                echo $head;
+            }
+
+            while (! feof($stream)) {
+                $chunk = fread($stream, 65536);
+                if ($chunk === false) {
+                    break;
+                }
+                echo $chunk;
+            }
+            fclose($stream);
+        }, 200, [
             'Content-Type' => 'audio/wav',
             'Content-Disposition' => $disposition.'; filename="voicereach-call-'.$call->id.'.wav"',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    private function isSimulatedCall(Call $call): bool
+    {
+        $voipCallId = (string) ($call->voip_call_id ?? '');
+
+        return $voipCallId === ''
+            || str_starts_with($voipCallId, 'sim_')
+            || str_starts_with($voipCallId, 'seed_');
+    }
+
+    private function pbxUnavailable(\RuntimeException $e): JsonResponse
+    {
+        return response()->json([
+            'success' => false,
+            'message' => $e->getMessage(),
+        ], 502);
+    }
+
+    private function isSafeRecordingPath(string $path): bool
+    {
+        return preg_match('#^recordings/[A-Za-z0-9._-]+\.(wav|mp3|ogg)$#', $path) === 1
+            && ! str_contains($path, '..');
+    }
+
+    private function encryptRecordingAtRest(string $path): void
+    {
+        if (! $this->isSafeRecordingPath($path) || ! Storage::disk('local')->exists($path)) {
+            return;
+        }
+
+        $raw = (string) Storage::disk('local')->get($path);
+        if ($raw === '' || str_starts_with($raw, 'VRENC1')) {
+            return;
+        }
+
+        Storage::disk('local')->put($path, app(RecordingCryptoService::class)->encrypt($raw));
     }
 
     public function dispositions(): JsonResponse

@@ -8,6 +8,7 @@ use App\Models\NotificationPreference;
 use App\Models\NotificationUserSetting;
 use App\Models\User;
 use App\Services\Notifications\NotificationService;
+use App\Support\DataScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -87,8 +88,16 @@ final class NotificationV4Controller extends Controller
     {
         Gate::authorize('manage-broadcasts');
 
+        $query = NotificationBroadcast::with('creator:id,name')->latest();
+        $user = $request->user();
+        if (! DataScope::hasExplicitAllScope($user, 'notifications')) {
+            $query->whereHas('creator', function ($q) use ($user): void {
+                $user->branch_id === null ? $q->whereNull('branch_id') : $q->where('branch_id', $user->branch_id);
+            });
+        }
+
         return response()->json([
-            'data' => NotificationBroadcast::with('creator:id,name')->latest()->limit(50)->get(),
+            'data' => $query->limit(50)->get(),
         ]);
     }
 
@@ -108,6 +117,18 @@ final class NotificationV4Controller extends Controller
         ]);
 
         $query = User::query();
+        $sender = $request->user();
+        if (! DataScope::hasExplicitAllScope($sender, 'notifications')) {
+            if ($sender->branch_id === null) {
+                abort(403, 'شما مجوز ارسال اطلاعیه همگانی را ندارید.');
+            }
+            if (in_array($validated['target_type'], ['all', 'branches'], true)) {
+                return response()->json([
+                    'message' => 'ارسال اطلاعیه به کل سازمان یا سایر شعب فقط توسط مدیر کل مجاز است.',
+                ], 403);
+            }
+            $query->where('branch_id', $sender->branch_id);
+        }
         if ($validated['target_type'] === 'roles' && ! empty($validated['target_values'])) {
             $query->whereHas('roles', fn ($q) => $q->whereIn('name', $validated['target_values']));
         } elseif ($validated['target_type'] === 'branches' && ! empty($validated['target_values'])) {

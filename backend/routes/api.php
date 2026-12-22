@@ -43,6 +43,8 @@ use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Controllers\Api\V1\UserProfileController;
 use App\Http\Controllers\Api\V1\VoipConfigController;
 use App\Http\Controllers\Api\V1\VoipWebhookController;
+use App\Http\Middleware\AccountLockoutMiddleware;
+use App\Http\Middleware\ConcurrentSessionMiddleware;
 use App\Services\ModuleSettingsManager;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Broadcast;
@@ -55,12 +57,16 @@ use Illuminate\Support\Facades\Route;
 | All routes prefixed with /api/v1/ via bootstrap/app.php
 */
 
-// Public Authentication Routes (Rate limited)
+// Public Authentication Routes (Rate limited + Account Lockout)
 Route::prefix('auth')->group(function () {
-    Route::post('login', [AuthController::class, 'login'])->middleware('throttle:auth');
-    Route::post('login/otp/request', [AuthController::class, 'requestOtp'])->middleware('throttle:otp');
-    Route::post('login/otp/verify', [AuthController::class, 'verifyOtp'])->middleware('throttle:auth');
-    Route::post('2fa/verify', [AuthController::class, 'verify2fa'])->middleware('throttle:auth');
+    Route::post('login', [AuthController::class, 'login'])
+        ->middleware('throttle:auth', AccountLockoutMiddleware::class);
+    Route::post('login/otp/request', [AuthController::class, 'requestOtp'])
+        ->middleware('throttle:otp', AccountLockoutMiddleware::class);
+    Route::post('login/otp/verify', [AuthController::class, 'verifyOtp'])
+        ->middleware('throttle:auth', AccountLockoutMiddleware::class);
+    Route::post('2fa/verify', [AuthController::class, 'verify2fa'])
+        ->middleware('throttle:auth');
 });
 
 // System Setup & Installation Wizard (Unauthenticated)
@@ -106,7 +112,7 @@ Route::prefix('portal')->group(function () {
 });
 
 // Authenticated Routes
-Route::middleware(['auth:sanctum', 'throttle:api', 'audit'])->group(function () {
+Route::middleware(['auth:sanctum', 'throttle:api', 'audit', ConcurrentSessionMiddleware::class])->group(function () {
     // Auth profile & session
     Route::prefix('auth')->group(function () {
         Route::get('me', [AuthController::class, 'me']);
@@ -114,6 +120,7 @@ Route::middleware(['auth:sanctum', 'throttle:api', 'audit'])->group(function () 
         Route::post('2fa/enable', [AuthController::class, 'enable2fa']);
         Route::post('2fa/confirm', [AuthController::class, 'confirm2fa']);
         Route::post('logout', [AuthController::class, 'logout']);
+        Route::post('logout-all', [AuthController::class, 'logoutAll']);
     });
 
     // Private channel authorization for Reverb/Pusher WebSocket clients

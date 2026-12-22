@@ -37,6 +37,7 @@ use App\Models\StaffSchedule;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 final class InitialSystemSeeder extends Seeder
 {
@@ -72,18 +73,36 @@ final class InitialSystemSeeder extends Seeder
             'is_active' => true,
         ]);
 
-        // 3. Admin / Owner User
-        $owner = User::firstOrCreate(['email' => 'admin@voicereach.local'], [
-            'branch_id' => $branch->id,
-            'name' => 'مدیر سیستم',
-            'email' => 'admin@voicereach.local',
-            'phone' => '09120000000',
-            'password' => Hash::make('password'),
-            'status' => UserStatusEnum::ACTIVE,
-        ]);
+        // 3. Admin / Owner User — never use a hardcoded password.
+        $existingOwner = User::where('email', 'admin@voicereach.local')->first();
+        $generatedPassword = null;
+
+        if (! $existingOwner) {
+            $seedPassword = (string) env('VOICEREACH_SEED_ADMIN_PASSWORD', '');
+            if ($seedPassword === '') {
+                $seedPassword = Str::password(20);
+                $generatedPassword = $seedPassword;
+            }
+
+            $owner = User::create([
+                'branch_id' => $branch->id,
+                'name' => 'مدیر سیستم',
+                'email' => 'admin@voicereach.local',
+                'phone' => '09120000000',
+                'password' => Hash::make($seedPassword),
+                'status' => UserStatusEnum::ACTIVE,
+            ]);
+        } else {
+            $owner = $existingOwner;
+        }
 
         $owner->assignRole(RoleEnum::OWNER->value);
         $branch->update(['manager_id' => $owner->id]);
+
+        if ($generatedPassword !== null) {
+            $this->command?->warn("رمز عبور یک‌بارمصرف مدیر ارشد تولید شد (فقط همین یک بار نمایش داده می‌شود): {$generatedPassword}");
+            $this->command?->warn('بلافاصله پس از اولین ورود، رمز عبور را تغییر دهید.');
+        }
 
         // 4. Sample Tags
         $tags = [

@@ -64,13 +64,18 @@ final class CampaignCallJob implements ShouldQueue
 
         event(new CampaignCallStarted($campaign, $campaignContact));
 
-        $pbxResult = $telephony->originateCall(
-            $campaign->caller_id ?: '02188889999',
-            $campaignContact->phone_number,
-            ['campaign_id' => $campaign->id]
-        );
+        try {
+            $pbxResult = $telephony->originateCall(
+                $campaign->caller_id ?: '02188889999',
+                $campaignContact->phone_number,
+                ['campaign_id' => $campaign->id]
+            );
+        } catch (\RuntimeException $e) {
+            // Real PBX failure: record a failed attempt instead of pretending success.
+            $pbxResult = ['voip_call_id' => null, 'channel' => null, 'status' => 'failed'];
+        }
 
-        $outcomeValue = $this->simulatedOutcome ?? CampaignOutcomeEnum::COMPLETED->value;
+        $outcomeValue = $this->simulatedOutcome ?? ($pbxResult['status'] === 'failed' ? CampaignOutcomeEnum::FAILED->value : CampaignOutcomeEnum::COMPLETED->value);
         $dtmfInput = $this->simulatedDtmf;
         $agentTransferStatus = null;
 

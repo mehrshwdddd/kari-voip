@@ -9,6 +9,7 @@ use App\Models\MessageTemplate;
 use App\Models\SmsProvider;
 use App\Services\Messaging\MessageTemplateEngine;
 use App\Services\Messaging\SmsManager;
+use App\Support\DataScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -108,6 +109,11 @@ final class MessagingController extends Controller
             $contactId = $contact?->id;
         }
 
+        if ($contactId) {
+            $contact = $contact ?? Contact::find($contactId);
+            DataScope::requireBranch($request->user(), $contact?->branch_id, 'contacts', 'شما به اطلاعات این مشتری دسترسی ندارید.');
+        }
+
         if (! empty($validated['template_id'])) {
             $template = MessageTemplate::findOrFail($validated['template_id']);
             $log = $this->smsManager->sendFromTemplate(
@@ -141,6 +147,15 @@ final class MessagingController extends Controller
             'contact:id,first_name,last_name,phone_primary',
             'template:id,name,category',
         ]);
+
+        $user = $request->user();
+        if (! DataScope::hasExplicitAllScope($user, 'contacts')) {
+            if ($user->branch_id === null) {
+                $query->whereHas('contact', fn ($q) => $q->whereNull('branch_id'));
+            } else {
+                $query->whereHas('contact', fn ($q) => $q->where('branch_id', $user->branch_id));
+            }
+        }
 
         if ($request->filled('contact_id')) {
             $query->where('contact_id', $request->integer('contact_id'));

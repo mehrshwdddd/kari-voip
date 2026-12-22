@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Contact;
 use App\Models\User;
+use App\Support\DataScope;
 
 final class ContactPolicy
 {
@@ -19,7 +20,7 @@ final class ContactPolicy
         }
 
         // Branch boundary check (BOLA prevention)
-        if ($user->branch_id && $contact->branch_id && $user->branch_id !== $contact->branch_id) {
+        if (! DataScope::allowsBranch($user, $contact->branch_id, 'contacts')) {
             return false;
         }
 
@@ -37,7 +38,7 @@ final class ContactPolicy
             return false;
         }
 
-        if ($user->branch_id && $contact->branch_id && $user->branch_id !== $contact->branch_id) {
+        if (! DataScope::allowsBranch($user, $contact->branch_id, 'contacts')) {
             return false;
         }
 
@@ -50,7 +51,7 @@ final class ContactPolicy
             return false;
         }
 
-        if ($user->branch_id && $contact->branch_id && $user->branch_id !== $contact->branch_id) {
+        if (! DataScope::allowsBranch($user, $contact->branch_id, 'contacts')) {
             return false;
         }
 

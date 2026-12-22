@@ -77,11 +77,12 @@ class VoiceReachInstallCommand extends Command
             $name = $this->option('admin-name') ?: $this->ask('نام کامل مدیر ارشد', 'مدیر سیستم');
             $email = $this->option('admin-email') ?: $this->ask('ایمیل مدیر ارشد', 'admin@voicereach.local');
             $phone = $this->option('admin-phone') ?: $this->ask('شماره همراه مدیر ارشد', '09120000000');
-            $password = $this->option('admin-password') ?: $this->secret('رمز عبور مدیر ارشد (حداقل ۸ کاراکتر)');
+            $password = $this->option('admin-password') ?: $this->secret('رمز عبور مدیر ارشد (حداقل ۱۲ کاراکتر شامل حروف بزرگ/کوچک، عدد و نماد)');
 
-            if (empty($password) || strlen($password) < 8) {
-                $password = 'Secret1234!';
-                $this->comment('رمز پیش‌فرض Secret1234! تنظیم شد.');
+            if (! is_string($password) || ! $this->isStrongPassword($password)) {
+                $this->error('رمز عبور باید حداقل ۱۲ کاراکتر و شامل حروف بزرگ، حروف کوچک، عدد و نماد باشد.');
+
+                return self::FAILURE;
             }
 
             $company = CompanyProfile::firstOrCreate([], [
@@ -126,5 +127,14 @@ class VoiceReachInstallCommand extends Command
         $this->info('========================================================');
 
         return self::SUCCESS;
+    }
+
+    private function isStrongPassword(string $password): bool
+    {
+        return strlen($password) >= 12
+            && preg_match('/[a-z]/', $password) === 1
+            && preg_match('/[A-Z]/', $password) === 1
+            && preg_match('/[0-9]/', $password) === 1
+            && preg_match('/[^A-Za-z0-9]/', $password) === 1;
     }
 }

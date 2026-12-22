@@ -4,10 +4,15 @@ return [
     'app_name' => env('VOICEREACH_APP_NAME', 'VoiceReach OS'),
     'default_timezone' => env('APP_TIMEZONE', 'Asia/Tehran'),
 
+    'setup' => [
+        'install_token' => env('VOICEREACH_INSTALL_TOKEN', ''),
+    ],
+
     'security' => [
         'webhook_replay_window_seconds' => (int) env('VOICEREACH_WEBHOOK_REPLAY_WINDOW', 300),
         'portal_otp_ttl_seconds' => (int) env('VOICEREACH_PORTAL_OTP_TTL', 300),
         'idempotency_ttl_seconds' => (int) env('VOICEREACH_IDEMPOTENCY_TTL', 86400),
+        'max_sessions_per_user' => (int) env('VOICEREACH_MAX_SESSIONS_PER_USER', 5),
     ],
 
     'rate_limits' => [

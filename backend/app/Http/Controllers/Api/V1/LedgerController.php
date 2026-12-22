@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\JournalEntry;
 use App\Services\Accounting\LedgerService;
 use App\Services\Billing\Money;
+use App\Support\DataScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -34,8 +35,17 @@ final class LedgerController extends Controller
             'to' => ['nullable', 'date'],
         ]);
 
+        $user = $request->user();
+        $branchId = isset($validated['branch_id']) ? (int) $validated['branch_id'] : null;
+        if (! DataScope::hasExplicitAllScope($user, 'invoices')) {
+            if ($user->branch_id === null) {
+                abort(403, 'شما به اطلاعات دفتر کل دسترسی ندارید.');
+            }
+            $branchId = (int) $user->branch_id;
+        }
+
         return response()->json($this->ledger->trialBalance(
-            isset($validated['branch_id']) ? (int) $validated['branch_id'] : null,
+            $branchId,
             $validated['from'] ?? null,
             $validated['to'] ?? null
         ));
@@ -46,6 +56,7 @@ final class LedgerController extends Controller
         $this->authorizeView($request);
 
         $query = JournalEntry::with(['lines.account', 'creator:id,name'])->latest('id');
+        DataScope::constrainQuery($query, $request->user(), 'invoices');
 
         if ($request->filled('reference_type')) {
             $query->where('reference_type', $request->string('reference_type'));
@@ -94,7 +105,7 @@ final class LedgerController extends Controller
         ], $validated['lines']);
 
         $entry = $this->ledger->post($validated['description'], $lines, [
-            'branch_id' => $validated['branch_id'] ?? $request->user()->branch_id,
+            'branch_id' => DataScope::enforceBranchInput($request->user(), $validated['branch_id'] ?? $request->user()->branch_id, 'invoices'),
             'entry_date' => $validated['entry_date'] ?? now()->toDateString(),
             'reference_type' => 'manual',
             'created_by' => $request->user()->id,
@@ -109,6 +120,8 @@ final class LedgerController extends Controller
     public function reverse(Request $request, JournalEntry $entry): JsonResponse
     {
         abort_unless($request->user()?->can('manage-treasury'), 403, 'شما مجوز برگشت سند حسابداری را ندارید.');
+
+        DataScope::requireBranch($request->user(), $entry->branch_id, 'invoices', 'شما به سند این شعبه دسترسی ندارید.');
 
         $validated = $request->validate([
             'reason' => ['nullable', 'string', 'max:500'],

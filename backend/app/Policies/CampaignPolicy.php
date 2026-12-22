@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Campaign;
 use App\Models\User;
+use App\Support\DataScope;
 
 final class CampaignPolicy
 {
@@ -18,7 +19,7 @@ final class CampaignPolicy
             return false;
         }
 
-        if ($user->branch_id && $campaign->branch_id && $user->branch_id !== $campaign->branch_id) {
+        if (! DataScope::allowsBranch($user, $campaign->branch_id, 'campaigns')) {
             return false;
         }
 
@@ -36,7 +37,7 @@ final class CampaignPolicy
             return false;
         }
 
-        if ($user->branch_id && $campaign->branch_id && $user->branch_id !== $campaign->branch_id) {
+        if (! DataScope::allowsBranch($user, $campaign->branch_id, 'campaigns')) {
             return false;
         }
 

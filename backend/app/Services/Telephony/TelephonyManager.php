@@ -17,7 +17,9 @@ final class TelephonyManager
         try {
             $query = Integration::where('type', 'voip')->where('status', 'active');
             if ($provider) {
-                $query->where('name', $provider);
+                $query->where(function ($q) use ($provider): void {
+                    $q->where('adapter_class', $provider)->orWhere('name', $provider);
+                });
             }
             $integration = $query->latest()->first();
         } catch (\Throwable) {

@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Appointment;
 use App\Models\User;
+use App\Support\DataScope;
 
 final class AppointmentPolicy
 {
@@ -18,7 +19,7 @@ final class AppointmentPolicy
             return false;
         }
 
-        if ($user->branch_id && $appointment->branch_id && $user->branch_id !== $appointment->branch_id) {
+        if (! DataScope::allowsBranch($user, $appointment->branch_id, 'appointments')) {
             return false;
         }
 
@@ -36,7 +37,7 @@ final class AppointmentPolicy
             return false;
         }
 
-        if ($user->branch_id && $appointment->branch_id && $user->branch_id !== $appointment->branch_id) {
+        if (! DataScope::allowsBranch($user, $appointment->branch_id, 'appointments')) {
             return false;
         }
 

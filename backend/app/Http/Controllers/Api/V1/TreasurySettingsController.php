@@ -5,17 +5,28 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\BankAccount;
 use App\Models\PosTerminal;
+use App\Support\DataScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 final class TreasurySettingsController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
+        Gate::authorize('manage-treasury');
+
+        $user = $request->user();
+        $accounts = DataScope::constrainQuery(BankAccount::with('branch:id,name'), $user, 'invoices')
+            ->latest()
+            ->get();
+        $terminals = DataScope::constrainQuery(PosTerminal::with('branch:id,name'), $user, 'invoices')
+            ->latest()
+            ->get();
+
         return response()->json([
-            'bank_accounts' => BankAccount::with('branch:id,name')->latest()->get(),
-            'pos_terminals' => PosTerminal::with('branch:id,name')->latest()->get(),
+            'bank_accounts' => $accounts,
+            'pos_terminals' => $terminals,
         ]);
     }
 
@@ -33,6 +44,8 @@ final class TreasurySettingsController extends Controller
             'is_active' => ['nullable', 'boolean'],
         ]);
 
+        $validated['branch_id'] = DataScope::enforceBranchInput($request->user(), $validated['branch_id'] ?? null, 'invoices');
+
         $account = BankAccount::create($validated);
 
         return response()->json([
@@ -44,6 +57,7 @@ final class TreasurySettingsController extends Controller
     public function destroyBankAccount(Request $request, BankAccount $bankAccount): JsonResponse
     {
         Gate::authorize('manage-treasury');
+        DataScope::requireBranch($request->user(), $bankAccount->branch_id, 'invoices');
 
         $bankAccount->delete();
 
@@ -63,6 +77,8 @@ final class TreasurySettingsController extends Controller
             'is_active' => ['nullable', 'boolean'],
         ]);
 
+        $validated['branch_id'] = DataScope::enforceBranchInput($request->user(), $validated['branch_id'] ?? null, 'invoices');
+
         $terminal = PosTerminal::create($validated);
 
         return response()->json([
@@ -74,6 +90,7 @@ final class TreasurySettingsController extends Controller
     public function destroyPosTerminal(Request $request, PosTerminal $posTerminal): JsonResponse
     {
         Gate::authorize('manage-treasury');
+        DataScope::requireBranch($request->user(), $posTerminal->branch_id, 'invoices');
 
         $posTerminal->delete();
 
@@ -85,6 +102,8 @@ final class TreasurySettingsController extends Controller
      */
     public function previewInvoiceNumber(Request $request): JsonResponse
     {
+        Gate::authorize('manage-treasury');
+
         $prefix = (string) $request->input('prefix', 'INV-');
         $middle = (string) $request->input('middle', now()->format('Y'));
         $suffix = (string) $request->input('suffix', '');

@@ -298,11 +298,18 @@ final class CampaignController extends Controller
             ], 422);
         }
 
-        $pbxResult = $this->telephony->originateCall(
-            $campaign->caller_id ?: '02188889999',
-            $phone,
-            ['campaign_test' => $campaign->id]
-        );
+        try {
+            $pbxResult = $this->telephony->originateCall(
+                $campaign->caller_id ?: '02188889999',
+                $phone,
+                ['campaign_test' => $campaign->id]
+            );
+        } catch (\RuntimeException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 502);
+        }
 
         return response()->json([
             'success' => true,

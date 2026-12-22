@@ -5,6 +5,7 @@ namespace App\Services\Appointments;
 use App\Models\Appointment;
 use App\Models\AppointmentReminder;
 use App\Services\Messaging\SmsManager;
+use Illuminate\Support\Facades\DB;
 
 final class ReminderScheduler
 {
@@ -14,6 +15,7 @@ final class ReminderScheduler
 
     /**
      * Schedule default 24h and 1h SMS reminders for a booked appointment.
+     * Idempotent: rescheduling the same appointment will not duplicate reminders.
      */
     public function scheduleForAppointment(Appointment $appointment): void
     {
@@ -22,66 +24,90 @@ final class ReminderScheduler
         $serviceName = $appointment->service?->name ?: 'خدمت';
         $timeStr = $appointment->starts_at->format('H:i');
 
-        // 1. 24-hour reminder
-        AppointmentReminder::create([
-            'appointment_id' => $appointment->id,
-            'channel' => 'sms',
-            'type' => '24h',
-            'scheduled_at' => $appointment->starts_at->copy()->subHours(24),
-            'status' => 'pending',
-            'message' => "{$contactName} عزیز، یادآوری نوبت {$serviceName} شما برای فردا ساعت {$timeStr}. کد نوبت: {$appointment->booking_number}",
-        ]);
+        AppointmentReminder::firstOrCreate(
+            [
+                'appointment_id' => $appointment->id,
+                'type' => '24h',
+            ],
+            [
+                'channel' => 'sms',
+                'scheduled_at' => $appointment->starts_at->copy()->subHours(24),
+                'status' => 'pending',
+                'message' => "{$contactName} عزیز، یادآوری نوبت {$serviceName} شما برای فردا ساعت {$timeStr}. کد نوبت: {$appointment->booking_number}",
+            ]
+        );
 
-        // 2. 1-hour reminder
-        AppointmentReminder::create([
-            'appointment_id' => $appointment->id,
-            'channel' => 'sms',
-            'type' => '1h',
-            'scheduled_at' => $appointment->starts_at->copy()->subHour(),
-            'status' => 'pending',
-            'message' => "{$contactName} عزیز، نوبت {$serviceName} شما ۱ ساعت دیگر (ساعت {$timeStr}) برگزار می‌شود.",
-        ]);
+        AppointmentReminder::firstOrCreate(
+            [
+                'appointment_id' => $appointment->id,
+                'type' => '1h',
+            ],
+            [
+                'channel' => 'sms',
+                'scheduled_at' => $appointment->starts_at->copy()->subHour(),
+                'status' => 'pending',
+                'message' => "{$contactName} عزیز، نوبت {$serviceName} شما ۱ ساعت دیگر (ساعت {$timeStr}) برگزار می‌شود.",
+            ]
+        );
     }
 
     /**
-     * Process and send any due pending reminders.
+     * Process and send any due pending reminders with a row-level lock so concurrent
+     * scheduler runs cannot send the same reminder twice.
      */
     public function dispatchDueReminders(): int
     {
-        $due = AppointmentReminder::with('appointment.contact')
+        $dueIds = AppointmentReminder::query()
             ->where('status', 'pending')
             ->where('scheduled_at', '<=', now())
+            ->orderBy('id')
             ->limit(50)
-            ->get();
+            ->pluck('id');
 
         $sentCount = 0;
 
-        foreach ($due as $reminder) {
-            $contact = $reminder->appointment?->contact;
-            if (! $contact || empty($contact->phone_primary)) {
-                $reminder->update(['status' => 'failed']);
+        foreach ($dueIds as $reminderId) {
+            $sent = DB::transaction(function () use ($reminderId): bool {
+                $reminder = AppointmentReminder::whereKey($reminderId)->lockForUpdate()->first();
+                if (! $reminder || $reminder->status !== 'pending') {
+                    return false;
+                }
 
-                continue;
-            }
+                $reminder->load('appointment.contact');
+                $contact = $reminder->appointment?->contact;
+                if (! $contact || empty($contact->phone_primary)) {
+                    $reminder->update(['status' => 'failed']);
 
-            $log = $this->smsManager->sendSms(
-                $contact->phone_primary,
-                (string) $reminder->message,
-                $contact->id,
-                null,
-                [
-                    'reference_type' => 'appointment',
-                    'reference_id' => $reminder->appointment_id,
-                ]
-            );
+                    return false;
+                }
 
-            $reminder->update([
-                'status' => $log->status === 'sent' ? 'sent' : 'failed',
-                'sent_at' => now(),
-            ]);
+                $log = $this->smsManager->sendSms(
+                    $contact->phone_primary,
+                    (string) $reminder->message,
+                    $contact->id,
+                    null,
+                    [
+                        'reference_type' => 'appointment_reminder',
+                        'reference_id' => $reminder->appointment_id,
+                        'automated' => true,
+                    ]
+                );
 
-            if ($log->status === 'sent') {
-                $reminder->appointment?->update(['reminder_sent_at' => now()]);
+                $reminder->update([
+                    'status' => $log->status === 'sent' ? 'sent' : ($log->status === 'blocked' ? 'cancelled' : 'failed'),
+                    'sent_at' => now(),
+                ]);
+
+                if ($log->status === 'sent') {
+                    $reminder->appointment?->update(['reminder_sent_at' => now()]);
+
+                    return true;
+                }
+
+                return false;
+            });
+
+            if ($sent) {
                 $sentCount++;
             }
         }

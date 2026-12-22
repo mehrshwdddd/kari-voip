@@ -14,9 +14,17 @@ interface AuthState {
 
 const STORAGE_KEY = 'voicereach_auth'
 
+// Tokens are kept in sessionStorage (cleared when the tab closes) instead of
+// persistent localStorage. The legacy key is removed on boot.
+try {
+  localStorage.removeItem(STORAGE_KEY)
+} catch {
+  // Ignore storage access errors
+}
+
 function getInitialState() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = sessionStorage.getItem(STORAGE_KEY)
     if (raw) {
       const parsed = JSON.parse(raw)
       return {
@@ -35,7 +43,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   ...getInitialState(),
 
   setAuth: (user: User, token: string) => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ user, token }))
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ user, token }))
     set({ user, token, isAuthenticated: true })
   },
 
@@ -44,11 +52,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (!current) return
     const updated = { ...current, ...partialUser }
     const token = get().token
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ user: updated, token }))
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ user: updated, token }))
     set({ user: updated })
   },
 
   logout: () => {
+    sessionStorage.removeItem(STORAGE_KEY)
     localStorage.removeItem(STORAGE_KEY)
     set({ user: null, token: null, isAuthenticated: false })
   },

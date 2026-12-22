@@ -14,6 +14,20 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * PII Encryption Strategy:
+ *
+ *   phone_primary (plain)       — kept for query performance (WHERE, scopeWherePhone, JOINs)
+ *   phone_primary_encrypted     — Laravel encrypt() output, compliance store (can be wiped independently)
+ *
+ *   national_id (plain)         — kept for query/search performance
+ *   national_id_encrypted       — Laravel encrypt() output, compliance store
+ *
+ * When an Iranian data protection audit requires wiping PII:
+ *   → Truncate *_encrypted columns only
+ *   → Plain columns remain for internal operations
+ *   → Or wipe both for full GDPR-style right-to-be-forgotten
+ */
 final class Contact extends Model
 {
     use HasFactory, HasOwnershipScope, SoftDeletes;
@@ -66,6 +80,77 @@ final class Contact extends Model
 
     protected $appends = ['full_name'];
 
+    // ─── PII Encryption Accessors ───────────────────────────────────────────
+
+    /**
+     * national_id — dual column pattern.
+     * Reading: decrypt from encrypted column, fallback to plain column.
+     * Writing: store in both encrypted and plain columns.
+     */
+    public function nationalId(): Attribute
+    {
+        return Attribute::make(
+            get: function ($value) {
+                // $value = plain column (from Eloquent's normal hydration)
+                $encrypted = $this->attributes['national_id_encrypted'] ?? null;
+                if ($encrypted !== null && $encrypted !== '') {
+                    try {
+                        return decrypt($encrypted);
+                    } catch (\Throwable) {
+                        // Fall through to plain column
+                    }
+                }
+
+                return $value;
+            },
+            set: function ($value) {
+                if ($value === null || $value === '') {
+                    $this->attributes['national_id_encrypted'] = null;
+
+                    return null;
+                }
+
+                $this->attributes['national_id_encrypted'] = encrypt((string) $value);
+
+                return (string) $value;
+            },
+        );
+    }
+
+    /**
+     * phone_primary — dual column pattern (same as national_id).
+     */
+    public function phonePrimary(): Attribute
+    {
+        return Attribute::make(
+            get: function ($value) {
+                $encrypted = $this->attributes['phone_primary_encrypted'] ?? null;
+                if ($encrypted !== null && $encrypted !== '') {
+                    try {
+                        return decrypt($encrypted);
+                    } catch (\Throwable) {
+                        // fall through
+                    }
+                }
+
+                return $value;
+            },
+            set: function ($value) {
+                if ($value === null || $value === '') {
+                    $this->attributes['phone_primary_encrypted'] = null;
+
+                    return null;
+                }
+
+                $this->attributes['phone_primary_encrypted'] = encrypt((string) $value);
+
+                return (string) $value;
+            },
+        );
+    }
+
+    // ─── Computed ───────────────────────────────────────────────────────────
+
     protected function fullName(): Attribute
     {
         return Attribute::make(
@@ -73,8 +158,11 @@ final class Contact extends Model
         );
     }
 
+    // ─── Scopes ─────────────────────────────────────────────────────────────
+
     /**
-     * Match a contact by primary phone or by any entry in the JSON phone_secondary array.
+     * Find by primary phone number.
+     * Uses the plain column for direct DB comparison (encrypted values can't be WHERE-matched).
      */
     public function scopeWherePhone(Builder $query, string $phone): Builder
     {
@@ -83,6 +171,20 @@ final class Contact extends Model
                 ->orWhereJsonContains('phone_secondary', $phone);
         });
     }
+
+    public function scopeByNationalId(Builder $query, ?string $nationalId): Builder
+    {
+        if ($nationalId === null) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return $query->where(function (Builder $q) use ($nationalId): void {
+            $q->where('national_id', $nationalId)
+                ->orWhere('national_id_encrypted', encrypt($nationalId));
+        });
+    }
+
+    // ─── Relationships ──────────────────────────────────────────────────────
 
     public function branch(): BelongsTo
     {

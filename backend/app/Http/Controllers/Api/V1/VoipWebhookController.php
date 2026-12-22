@@ -14,9 +14,11 @@ use App\Events\DtmfReceived;
 use App\Http\Controllers\Controller;
 use App\Models\Call;
 use App\Models\Contact;
+use App\Services\Telephony\RecordingCryptoService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
 
 final class VoipWebhookController extends Controller
 {
@@ -67,15 +69,15 @@ final class VoipWebhookController extends Controller
         }
 
         $validated = $request->validate([
-            'event' => ['required', 'string'],
-            'voip_call_id' => ['required', 'string'],
-            'caller_number' => ['nullable', 'string'],
-            'callee_number' => ['nullable', 'string'],
+            'event' => ['required', 'string', 'in:call.started,call.ringing,call.answered,call.ended,call.missed,call.recorded,dtmf.received'],
+            'voip_call_id' => ['required', 'string', 'max:191'],
+            'caller_number' => ['nullable', 'string', 'max:32'],
+            'callee_number' => ['nullable', 'string', 'max:32'],
             'direction' => ['nullable', 'string', 'in:inbound,outbound'],
-            'duration_seconds' => ['nullable', 'integer'],
-            'recording_path' => ['nullable', 'string'],
-            'dtmf' => ['nullable', 'string'],
-            'branch_id' => ['nullable', 'integer'],
+            'duration_seconds' => ['nullable', 'integer', 'min:0'],
+            'recording_path' => ['nullable', 'string', 'max:255', 'regex:#^recordings/[A-Za-z0-9._-]+\.(wav|mp3|ogg)$#'],
+            'dtmf' => ['nullable', 'string', 'max:16'],
+            'branch_id' => ['nullable', 'integer', 'exists:branches,id'],
         ]);
 
         $voipCallId = $validated['voip_call_id'];
@@ -144,8 +146,18 @@ final class VoipWebhookController extends Controller
 
             case 'call.recorded':
                 if (! empty($validated['recording_path'])) {
+                    $path = (string) $validated['recording_path'];
+
+                    // Encrypt the uploaded recording at rest if it already exists on local disk.
+                    if (Storage::disk('local')->exists($path)) {
+                        $raw = (string) Storage::disk('local')->get($path);
+                        if ($raw !== '' && ! str_starts_with($raw, 'VRENC1')) {
+                            Storage::disk('local')->put($path, app(RecordingCryptoService::class)->encrypt($raw));
+                        }
+                    }
+
                     $call->update([
-                        'recording_path' => $validated['recording_path'],
+                        'recording_path' => $path,
                         'is_recording' => false,
                     ]);
                     event(new CallRecorded($call));

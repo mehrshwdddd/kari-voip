@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AutomationWorkflow;
 use App\Models\AutomationWorkflowLog;
 use App\Services\Workflows\WorkflowEngineService;
+use App\Support\DataScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -24,15 +25,20 @@ final class AutomationWorkflowController extends Controller
     {
         $this->authorizeAbility($request, 'workflows.view');
 
-        $workflows = AutomationWorkflow::with('creator:id,name')
+        $user = $request->user();
+        $workflowQuery = AutomationWorkflow::with('creator:id,name')
             ->orderByDesc('is_active')
-            ->latest()
-            ->get();
+            ->latest();
+        DataScope::constrainQuery($workflowQuery, $user, 'workflows');
+        $workflows = $workflowQuery->get();
 
-        $recentLogs = AutomationWorkflowLog::with('workflow:id,name')
-            ->latest('created_at')
-            ->limit(25)
-            ->get();
+        $logQuery = AutomationWorkflowLog::with('workflow:id,name')->latest('created_at');
+        if (! DataScope::hasExplicitAllScope($user, 'workflows')) {
+            $logQuery->whereHas('workflow', function ($q) use ($user): void {
+                $user->branch_id === null ? $q->whereNull('branch_id') : $q->where('branch_id', $user->branch_id);
+            });
+        }
+        $recentLogs = $logQuery->limit(25)->get();
 
         return response()->json([
             'workflows' => $workflows,
@@ -57,7 +63,7 @@ final class AutomationWorkflowController extends Controller
 
         $workflow = AutomationWorkflow::create([
             ...$validated,
-            'branch_id' => $request->user()->branch_id,
+            'branch_id' => DataScope::enforceBranchInput($request->user(), $request->user()->branch_id, 'workflows'),
             'created_by' => $request->user()->id,
             'is_active' => $validated['is_active'] ?? true,
         ]);
@@ -71,6 +77,7 @@ final class AutomationWorkflowController extends Controller
     public function update(Request $request, AutomationWorkflow $workflow): JsonResponse
     {
         $this->authorizeAbility($request, 'workflows.manage');
+        DataScope::requireBranch($request->user(), $workflow->branch_id, 'workflows');
 
         $validated = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:160'],
@@ -92,6 +99,7 @@ final class AutomationWorkflowController extends Controller
     public function toggle(Request $request, AutomationWorkflow $workflow): JsonResponse
     {
         $this->authorizeAbility($request, 'workflows.manage');
+        DataScope::requireBranch($request->user(), $workflow->branch_id, 'workflows');
 
         $workflow->update(['is_active' => ! $workflow->is_active]);
 
@@ -104,6 +112,7 @@ final class AutomationWorkflowController extends Controller
     public function test(Request $request, AutomationWorkflow $workflow): JsonResponse
     {
         $this->authorizeAbility($request, 'workflows.manage');
+        DataScope::requireBranch($request->user(), $workflow->branch_id, 'workflows');
 
         $payload = $request->input('payload', [
             'customer_name' => 'مشتری تست گردش کار',
@@ -126,6 +135,7 @@ final class AutomationWorkflowController extends Controller
     public function destroy(Request $request, AutomationWorkflow $workflow): JsonResponse
     {
         $this->authorizeAbility($request, 'workflows.manage');
+        DataScope::requireBranch($request->user(), $workflow->branch_id, 'workflows');
 
         $workflow->delete();
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\AccountingLog;
+use App\Models\Appointment;
 use App\Models\Contact;
 use App\Models\Invoice;
 use App\Models\Payment;
@@ -12,9 +13,12 @@ use App\Services\Billing\InvoiceService;
 use App\Services\Billing\Money;
 use App\Services\Billing\PaymentService;
 use App\Services\Messaging\SmsManager;
+use App\Support\DataScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 final class InvoiceController extends Controller
@@ -37,11 +41,7 @@ final class InvoiceController extends Controller
             'payments',
         ]);
 
-        if ($user->branch_id && ! $user->hasRole('owner')) {
-            $query->where(function ($q) use ($user) {
-                $q->where('branch_id', $user->branch_id)->orWhereNull('branch_id');
-            });
-        }
+        DataScope::constrainQuery($query, $user, 'invoices');
 
         if ($request->filled('status')) {
             $query->where('status', $request->input('status'));
@@ -91,9 +91,25 @@ final class InvoiceController extends Controller
             'items.*.service_id' => ['nullable', 'exists:services,id'],
         ]);
 
-        $validated['branch_id'] = $validated['branch_id'] ?? $request->user()->branch_id;
+        $user = $request->user();
+        $contact = Contact::findOrFail($validated['contact_id']);
+        DataScope::requireBranch($user, $contact->branch_id, 'contacts', 'شما به اطلاعات این مشتری دسترسی ندارید.');
 
-        $invoice = $this->invoiceService->createInvoice($validated, $request->user()->id);
+        if (! empty($validated['appointment_id'])) {
+            $appointment = Appointment::findOrFail($validated['appointment_id']);
+            if ((int) $appointment->contact_id !== (int) $contact->id) {
+                abort(422, 'نوبت انتخاب‌شده متعلق به این مشتری نیست.');
+            }
+            DataScope::requireBranch($user, $appointment->branch_id, 'appointments', 'شما به این نوبت دسترسی ندارید.');
+        }
+
+        $validated['branch_id'] = DataScope::enforceBranchInput(
+            $user,
+            $validated['branch_id'] ?? $contact->branch_id,
+            'invoices'
+        );
+
+        $invoice = $this->invoiceService->createInvoice($validated, $user->id);
 
         return response()->json([
             'success' => true,
@@ -243,6 +259,8 @@ final class InvoiceController extends Controller
 
         return response($html, 200, [
             'Content-Type' => 'text/html; charset=UTF-8',
+            'Content-Security-Policy' => "default-src 'none'; style-src 'unsafe-inline'; img-src data:",
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 
@@ -264,9 +282,17 @@ final class InvoiceController extends Controller
     {
         $this->authorize('viewAny', Invoice::class);
 
-        $payments = Payment::with(['invoice:id,invoice_number,total_amount', 'contact:id,first_name,last_name,phone_primary'])
-            ->latest('paid_at')
-            ->paginate($request->integer('per_page', 30));
+        $query = Payment::with(['invoice:id,invoice_number,total_amount', 'contact:id,first_name,last_name,phone_primary']);
+        $user = $request->user();
+        if (! DataScope::hasExplicitAllScope($user, 'invoices')) {
+            if ($user->branch_id === null) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->whereHas('invoice', fn ($q) => $q->where('branch_id', $user->branch_id));
+            }
+        }
+
+        $payments = $query->latest('paid_at')->paginate($request->integer('per_page', 30));
 
         return response()->json($payments);
     }
@@ -276,6 +302,7 @@ final class InvoiceController extends Controller
         $this->authorize('viewAny', Invoice::class);
 
         $query = AccountingLog::with(['contact:id,first_name,last_name,phone_primary', 'creator:id,name']);
+        DataScope::constrainQuery($query, $request->user(), 'invoices');
 
         if ($request->filled('contact_id')) {
             $query->where('contact_id', $request->integer('contact_id'));
@@ -288,41 +315,64 @@ final class InvoiceController extends Controller
 
     public function topupWallet(Request $request, Contact $contact): JsonResponse
     {
-        $this->authorize('create', Invoice::class);
+        Gate::authorize('manage-treasury');
+        DataScope::requireBranch($request->user(), $contact->branch_id, 'contacts', 'شما به کیف پول این مشتری دسترسی ندارید.');
 
         $validated = $request->validate([
             'amount' => ['required', 'numeric', 'min:1000'],
+            'method' => ['nullable', 'string', 'in:card,cash,transfer,gateway'],
+            'gateway_ref' => ['nullable', 'string', 'max:100', 'unique:payments,gateway_ref'],
             'description' => ['nullable', 'string', 'max:255'],
         ]);
 
         $amountMinor = Money::toMinor($validated['amount']);
+        $method = (string) ($validated['method'] ?? 'cash');
+        $description = $validated['description'] ?? 'افزایش اعتبار کیف پول مشتری';
+        $userId = $request->user()->id;
 
-        DB::transaction(function () use ($contact, $amountMinor, $validated, $request): void {
+        $payment = DB::transaction(function () use ($contact, $amountMinor, $validated, $method, $description, $userId): Payment {
             $locked = Contact::whereKey($contact->id)->lockForUpdate()->firstOrFail();
+            $reference = $validated['gateway_ref'] ?? 'TOPUP-'.strtoupper((string) Str::uuid());
+
+            $payment = Payment::create([
+                'invoice_id' => null,
+                'contact_id' => $locked->id,
+                'amount' => Money::format($amountMinor),
+                'method' => $method,
+                'gateway_name' => $method === 'gateway' ? 'manual_gateway' : null,
+                'gateway_ref' => $reference,
+                'gateway_response' => ['source' => 'wallet_topup', 'verified' => true],
+                'status' => 'completed',
+                'paid_at' => now(),
+                'notes' => $description,
+                'processed_by' => $userId,
+            ]);
+
             $newBalanceMinor = Money::toMinor($locked->credit_balance) + $amountMinor;
             $locked->update(['credit_balance' => Money::format($newBalanceMinor)]);
 
-            $description = $validated['description'] ?? 'افزایش اعتبار کیف پول مشتری';
-
             AccountingLog::create([
                 'branch_id' => $locked->branch_id,
-                'reference_type' => 'payment',
-                'reference_id' => $locked->id,
+                'reference_type' => 'wallet_topup',
+                'reference_id' => $payment->id,
                 'contact_id' => $locked->id,
                 'debit' => '0.00',
                 'credit' => Money::format($amountMinor),
-                'balance_after' => Money::format(Money::toMinor($locked->total_debt)),
+                'balance_after' => Money::format($newBalanceMinor),
                 'description' => $description,
-                'created_by' => $request->user()->id,
+                'created_by' => $userId,
                 'created_at' => now(),
             ]);
 
-            app(LedgerService::class)->postWalletTopup($locked, $amountMinor, $request->user()->id, $description);
+            app(LedgerService::class)->postWalletTopup($locked, $amountMinor, $userId, $description);
+
+            return $payment;
         });
 
         return response()->json([
             'success' => true,
-            'message' => 'کیف پول مشتری با موفقیت شارژ شد.',
+            'message' => 'کیف پول مشتری با ثبت تراکنش مالی با موفقیت شارژ شد.',
+            'payment' => $payment,
             'contact' => $contact->fresh(),
         ]);
     }

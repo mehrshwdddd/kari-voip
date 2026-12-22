@@ -3,17 +3,28 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\Contact;
 use App\Models\MessageLog;
 use App\Models\MessageTemplate;
 use App\Models\SmsProvider;
+use App\Services\Messaging\MessageTemplateEngine;
+use App\Services\Messaging\SmsManager;
+use App\Support\DataScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 
 final class SmsV4Controller extends Controller
 {
-    public function balance(): JsonResponse
+    public function __construct(
+        private readonly SmsManager $smsManager,
+        private readonly MessageTemplateEngine $templateEngine
+    ) {}
+
+    public function balance(Request $request): JsonResponse
     {
+        abort_unless($request->user()?->can('sms.settings.manage'), 403, 'شما مجوز مشاهده موجودی پیامک را ندارید.');
+
         $provider = SmsProvider::where('is_active', true)->orderBy('priority')->first();
 
         if (! $provider) {
@@ -80,19 +91,34 @@ final class SmsV4Controller extends Controller
         ]);
     }
 
-    public function scheduledQueue(): JsonResponse
+    public function scheduledQueue(Request $request): JsonResponse
     {
-        $items = MessageLog::with('contact:id,first_name,last_name,phone_primary')
+        abort_unless($request->user()?->can('sms.send') || $request->user()?->can('sms.scheduled.manage'), 403, 'شما مجوز مشاهده صف پیامک را ندارید.');
+
+        $query = MessageLog::with('contact:id,first_name,last_name,phone_primary')
             ->where('status', 'scheduled')
-            ->orderBy('scheduled_at')
-            ->limit(100)
-            ->get();
+            ->orderBy('scheduled_at');
+
+        if (! DataScope::hasExplicitAllScope($request->user(), 'sms')) {
+            if ($request->user()->branch_id === null) {
+                $query->whereHas('contact', fn ($q) => $q->whereNull('branch_id'));
+            } else {
+                $query->whereHas('contact', fn ($q) => $q->where('branch_id', $request->user()->branch_id));
+            }
+        }
+
+        $items = $query->limit(100)->get();
 
         return response()->json(['data' => $items]);
     }
 
-    public function cancelScheduled(MessageLog $messageLog): JsonResponse
+    public function cancelScheduled(Request $request, MessageLog $messageLog): JsonResponse
     {
+        abort_unless($request->user()?->can('sms.send') || $request->user()?->can('sms.scheduled.manage'), 403, 'شما مجوز لغو پیامک زمان‌بندی‌شده را ندارید.');
+
+        $contact = $messageLog->contact_id ? Contact::find($messageLog->contact_id) : null;
+        DataScope::requireBranch($request->user(), $contact?->branch_id, 'sms');
+
         if ($messageLog->status !== 'scheduled') {
             return response()->json(['message' => 'فقط پیامک‌های در صف زمان‌بندی قابل لغو هستند.'], 422);
         }
@@ -104,6 +130,8 @@ final class SmsV4Controller extends Controller
 
     public function sendPattern(Request $request): JsonResponse
     {
+        abort_unless($request->user()?->can('sms.send'), 403, 'شما مجوز ارسال پیامک را ندارید.');
+
         $validated = $request->validate([
             'to_address' => ['required', 'string', 'max:32'],
             'pattern_code' => ['required', 'string', 'max:80'],
@@ -114,32 +142,57 @@ final class SmsV4Controller extends Controller
             'reference_id' => ['nullable', 'integer'],
         ]);
 
-        $template = MessageTemplate::where('pattern_code', $validated['pattern_code'])->first();
-        $isScheduled = ! empty($validated['scheduled_at']) && now()->lt($validated['scheduled_at']);
+        $contactId = $validated['contact_id'] ?? Contact::wherePhone($validated['to_address'])->value('id');
+        if ($contactId) {
+            $contact = Contact::findOrFail($contactId);
+            DataScope::requireBranch($request->user(), $contact->branch_id, 'contacts');
+        }
 
-        $log = MessageLog::create([
-            'contact_id' => $validated['contact_id'] ?? null,
-            'channel' => 'sms',
-            'to_address' => $validated['to_address'],
-            'template_id' => $template?->id,
-            'subject' => "Pattern: {$validated['pattern_code']}",
-            'body' => json_encode([
+        $template = MessageTemplate::where('pattern_code', $validated['pattern_code'])->first();
+        $body = $template
+            ? $this->templateEngine->render($template->body, $validated['params'] ?? [])
+            : json_encode([
                 'pattern_code' => $validated['pattern_code'],
                 'params' => $validated['params'] ?? [],
-            ], JSON_UNESCAPED_UNICODE),
-            'status' => $isScheduled ? 'scheduled' : 'sent',
-            'provider' => 'pattern_service_line',
-            'sent_at' => $isScheduled ? null : now(),
-            'scheduled_at' => $validated['scheduled_at'] ?? null,
-            'reference_type' => $validated['reference_type'] ?? null,
-            'reference_id' => $validated['reference_id'] ?? null,
-        ]);
+            ], JSON_UNESCAPED_UNICODE);
+
+        $isScheduled = ! empty($validated['scheduled_at']) && now()->lt($validated['scheduled_at']);
+
+        if ($isScheduled) {
+            $log = MessageLog::create([
+                'contact_id' => $contactId,
+                'channel' => 'sms',
+                'to_address' => $validated['to_address'],
+                'template_id' => $template?->id,
+                'subject' => "Pattern: {$validated['pattern_code']}",
+                'body' => $body,
+                'status' => 'scheduled',
+                'provider' => 'pattern_service_line',
+                'sent_at' => null,
+                'scheduled_at' => $validated['scheduled_at'],
+                'reference_type' => $validated['reference_type'] ?? null,
+                'reference_id' => $validated['reference_id'] ?? null,
+            ]);
+        } else {
+            $log = $this->smsManager->sendSms(
+                $validated['to_address'],
+                $body,
+                $contactId ? (int) $contactId : null,
+                $template?->id,
+                [
+                    'reference_type' => $validated['reference_type'] ?? 'pattern',
+                    'reference_id' => $validated['reference_id'] ?? null,
+                    'automated' => true,
+                ]
+            );
+            $log->update(['subject' => "Pattern: {$validated['pattern_code']}"]);
+        }
 
         return response()->json([
             'message' => $isScheduled
                 ? 'پیامک پترنی با موفقیت در صف ارسال زمان‌بندی‌شده قرار گرفت.'
-                : 'پیامک خدماتی (پترنی) با موفقیت ارسال شد.',
-            'data' => $log,
+                : ($log->status === 'sent' ? 'پیامک خدماتی (پترنی) با موفقیت ارسال شد.' : 'ارسال پیامک مطابق قوانین رضایت/DNC/ساعت مجاز مسدود شد.'),
+            'data' => $log->fresh(),
         ], 201);
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\ClinicalResource;
+use App\Support\DataScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -12,6 +13,7 @@ final class ClinicalResourceController extends Controller
     public function index(Request $request): JsonResponse
     {
         $query = ClinicalResource::with('branch:id,name')->orderBy('resource_type')->orderBy('name');
+        DataScope::constrainQuery($query, $request->user(), 'appointments', 'branch_id');
         if ($request->filled('resource_type')) {
             $query->where('resource_type', $request->string('resource_type'));
         }
@@ -55,7 +57,7 @@ final class ClinicalResourceController extends Controller
 
         $resource = ClinicalResource::create([
             ...$validated,
-            'branch_id' => $validated['branch_id'] ?? $request->user()->branch_id,
+            'branch_id' => DataScope::enforceBranchInput($request->user(), $validated['branch_id'] ?? $request->user()->branch_id, 'appointments'),
             'status' => $validated['status'] ?? 'available',
             'capacity' => $validated['capacity'] ?? 1,
         ]);
@@ -73,6 +75,8 @@ final class ClinicalResourceController extends Controller
             403,
             'شما مجوز تغییر وضعیت منابع درمانی را ندارید.'
         );
+
+        DataScope::requireBranch($request->user(), $clinicalResource->branch_id, 'appointments');
 
         $validated = $request->validate([
             'status' => ['required', 'string', 'in:available,occupied,cleaning,maintenance'],
@@ -94,6 +98,7 @@ final class ClinicalResourceController extends Controller
     public function destroy(Request $request, ClinicalResource $clinicalResource): JsonResponse
     {
         abort_unless($request->user()?->can('resources.manage'), 403, 'شما مجوز حذف منابع درمانی را ندارید.');
+        DataScope::requireBranch($request->user(), $clinicalResource->branch_id, 'appointments');
 
         $clinicalResource->delete();
 

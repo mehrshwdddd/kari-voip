@@ -13,6 +13,7 @@ use App\Services\Licensing\LicenseVerifierService;
 use App\Services\Telephony\RecordingCryptoService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -114,6 +115,16 @@ class Commercial2026ReadinessTest extends TestCase
             'voip_call_id' => 'ast_live_999',
             'started_at' => now(),
             'answered_at' => now(),
+        ]);
+
+        config([
+            'services.voip.host' => 'pbx.test',
+            'services.voip.port' => 8088,
+            'services.voip.ari_user' => 'asterisk',
+            'services.voip.ari_secret' => 'test-secret',
+        ]);
+        Http::fake([
+            'http://pbx.test:8088/ari/channels' => Http::response(['id' => 'ch_spy', 'name' => 'PJSIP/100'], 200),
         ]);
 
         $res = $this->actingAs($owner, 'sanctum')->postJson("/api/v1/calls/{$call->id}/monitor", [

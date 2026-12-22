@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\Appointment;
 use App\Models\ClinicalVisit;
 use App\Models\Contact;
 use App\Models\PatientAccessLog;
+use App\Support\DataScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -23,6 +25,8 @@ final class ClinicalVisitController extends Controller
                 'message' => 'دسترسی به جزئیات بالینی (EMR) صرفاً برای پزشکان و کادر درمان مجاز است.',
             ], 403);
         }
+
+        DataScope::requireBranch($user, $contact->branch_id, 'emr', 'شما به پرونده بالینی این بیمار دسترسی ندارید.');
 
         PatientAccessLog::record($contact->id, 'clinical_view', $request, 'clinical_visits');
 
@@ -43,6 +47,8 @@ final class ClinicalVisitController extends Controller
             ], 403);
         }
 
+        DataScope::requireBranch($user, $contact->branch_id, 'emr', 'شما به پرونده بالینی این بیمار دسترسی ندارید.');
+
         $validated = $request->validate([
             'appointment_id' => ['nullable', 'exists:appointments,id'],
             'visit_type' => ['nullable', 'string', 'in:first_visit,follow_up,consultation,procedure'],
@@ -55,9 +61,17 @@ final class ClinicalVisitController extends Controller
             'attachments' => ['nullable', 'array'],
         ]);
 
+        if (! empty($validated['appointment_id'])) {
+            $appointment = Appointment::findOrFail($validated['appointment_id']);
+            if ((int) $appointment->contact_id !== (int) $contact->id) {
+                abort(422, 'نوبت انتخاب‌شده متعلق به این بیمار نیست.');
+            }
+            DataScope::requireBranch($user, $appointment->branch_id, 'appointments');
+        }
+
         $visit = ClinicalVisit::create([
             ...$validated,
-            'branch_id' => $user->branch_id ?? $contact->branch_id,
+            'branch_id' => $contact->branch_id ?? $user->branch_id,
             'contact_id' => $contact->id,
             'doctor_id' => $user->id,
             'visit_type' => $validated['visit_type'] ?? 'consultation',
@@ -79,6 +93,9 @@ final class ClinicalVisitController extends Controller
         if (! $user->hasRole('owner') && ! $user->can('emr.manage')) {
             return response()->json(['message' => 'عدم دسترسی به ویرایش پرونده بالینی.'], 403);
         }
+
+        $contact = Contact::findOrFail($clinicalVisit->contact_id);
+        DataScope::requireBranch($user, $clinicalVisit->branch_id ?? $contact->branch_id, 'emr', 'شما به پرونده بالینی این بیمار دسترسی ندارید.');
 
         $validated = $request->validate([
             'chief_complaint' => ['sometimes', 'required', 'string', 'max:2000'],
@@ -110,6 +127,8 @@ final class ClinicalVisitController extends Controller
                 'message' => 'دسترسی به گزارش‌های نظارتی پرونده بالینی صرفاً برای مدیران و کادر درمان مجاز است.',
             ], 403);
         }
+
+        DataScope::requireBranch($user, $contact->branch_id, 'emr', 'شما به گزارش‌های این بیمار دسترسی ندارید.');
 
         $logs = PatientAccessLog::with('user:id,name,email')
             ->where('contact_id', $contact->id)

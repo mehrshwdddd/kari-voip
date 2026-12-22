@@ -362,17 +362,26 @@ final class InvoiceService
             $num = $idx + 1;
             $price = number_format($item['unit_price']);
             $tot = number_format($item['total_amount']);
-            $rowsHtml .= "<tr><td>{$num}</td><td>{$item['name']}</td><td>{$item['quantity']}</td><td>{$price}</td><td>{$tot}</td></tr>";
+            $escapedName = htmlspecialchars((string) $item['name'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $escapedQty = htmlspecialchars((string) $item['quantity'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $rowsHtml .= "<tr><td>{$num}</td><td>{$escapedName}</td><td>{$escapedQty}</td><td>{$price}</td><td>{$tot}</td></tr>";
         }
 
         $totalFormatted = number_format($payload['total_amount']);
+        $e = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $companyName = $e($payload['company_name']);
+        $invoiceNumber = $e($payload['invoice_number']);
+        $customerName = $e($payload['customer_name']);
+        $customerPhone = $e($payload['customer_phone']);
+        $issueDate = $e($payload['issue_date']);
+        $unitLabel = $e($unitLabel);
 
         return <<<HTML
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<title>فاکتور {$payload['invoice_number']}</title>
+<title>فاکتور {$invoiceNumber}</title>
 <style>
   body { font-family: 'IranYekan', Tahoma, sans-serif; direction: rtl; padding: 24px; color: #0f172a; }
   table { width: 100%; border-collapse: collapse; margin-top: 16px; }
@@ -381,8 +390,8 @@ final class InvoiceService
 </style>
 </head>
 <body>
-  <h2>{$payload['company_name']} — صورت‌حساب رسمی ({$payload['invoice_number']})</h2>
-  <p>مشتری: <strong>{$payload['customer_name']}</strong> ({$payload['customer_phone']}) | تاریخ: {$payload['issue_date']}</p>
+  <h2>{$companyName} — صورت‌حساب رسمی ({$invoiceNumber})</h2>
+  <p>مشتری: <strong>{$customerName}</strong> ({$customerPhone}) | تاریخ: {$issueDate}</p>
   <table>
     <thead>
       <tr><th>#</th><th>شرح کالا / خدمت</th><th>تعداد</th><th>فی ({$unitLabel})</th><th>مبلغ کل ({$unitLabel})</th></tr>

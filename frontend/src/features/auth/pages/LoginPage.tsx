@@ -188,16 +188,6 @@ export const LoginPage: React.FC = () => {
             <Button type="submit" isLoading={isLoading} className="w-full mt-2" size="lg">
               {fa.auth.loginButton}
             </Button>
-
-            <div className="mt-4 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 text-[11px] text-slate-500 text-right leading-relaxed border border-slate-100 dark:border-slate-800">
-              <span className="font-bold text-slate-700 dark:text-slate-300">
-                اطلاعات ورود پیش‌فرض:
-              </span>
-              <br />
-              ایمیل: <span className="text-blue-600 font-bold">admin@voicereach.local</span>
-              <br />
-              رمز عبور: <span className="text-blue-600 font-bold">password</span>
-            </div>
           </form>
         ) : (
           <div>

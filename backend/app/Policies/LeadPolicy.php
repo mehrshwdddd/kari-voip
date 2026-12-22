@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Lead;
 use App\Models\User;
+use App\Support\DataScope;
 
 final class LeadPolicy
 {
@@ -18,7 +19,7 @@ final class LeadPolicy
             return false;
         }
 
-        if ($user->branch_id && $lead->branch_id && $user->branch_id !== $lead->branch_id) {
+        if (! DataScope::allowsBranch($user, $lead->branch_id, 'leads')) {
             return false;
         }
 
@@ -36,7 +37,7 @@ final class LeadPolicy
             return false;
         }
 
-        if ($user->branch_id && $lead->branch_id && $user->branch_id !== $lead->branch_id) {
+        if (! DataScope::allowsBranch($user, $lead->branch_id, 'leads')) {
             return false;
         }
 
@@ -49,7 +50,7 @@ final class LeadPolicy
             return false;
         }
 
-        if ($user->branch_id && $lead->branch_id && $user->branch_id !== $lead->branch_id) {
+        if (! DataScope::allowsBranch($user, $lead->branch_id, 'leads')) {
             return false;
         }
 

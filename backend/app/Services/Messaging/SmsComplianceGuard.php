@@ -29,6 +29,14 @@ final class SmsComplianceGuard
         return $this->isWithinAllowedHours($now);
     }
 
+    /**
+     * DNC check applies to every outbound SMS, manual or automated.
+     */
+    public function isDncBlocked(?string $phone): bool
+    {
+        return ! $phone || $this->dncChecker->isBlocked($phone);
+    }
+
     public function isWithinAllowedHours(?CarbonInterface $now = null): bool
     {
         $timezone = (string) config('voicereach.default_timezone', 'Asia/Tehran');

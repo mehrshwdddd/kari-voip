@@ -3,16 +3,23 @@
 namespace App\Services\Telephony\Adapters;
 
 use App\Services\Telephony\Contracts\TelephonyAdapterInterface;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Str;
+use RuntimeException;
 
-final class AsteriskAdapter implements TelephonyAdapterInterface
+/**
+ * Real Asterisk ARI adapter.
+ *
+ * All operations call the configured ARI endpoint and throw a RuntimeException
+ * when the PBX is unreachable or rejects the request. There is no fake success.
+ */
+class AsteriskAdapter implements TelephonyAdapterInterface
 {
     /**
      * @param  array<string, mixed>  $config
      */
     public function __construct(
-        private readonly array $config = []
+        protected readonly array $config = []
     ) {}
 
     public function providerName(): string
@@ -20,92 +27,150 @@ final class AsteriskAdapter implements TelephonyAdapterInterface
         return 'asterisk';
     }
 
+    /**
+     * @param  array<string, mixed>  $overrides
+     */
+    protected function setting(string $key, mixed $default = null, array $overrides = []): mixed
+    {
+        return $overrides[$key] ?? $this->config[$key] ?? config("services.voip.{$key}", $default);
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     */
+    protected function baseUrl(array $overrides = []): string
+    {
+        $ariUrl = trim((string) $this->setting('ari_url', '', $overrides));
+        if ($ariUrl !== '') {
+            return rtrim($ariUrl, '/');
+        }
+
+        $host = trim((string) $this->setting('host', '127.0.0.1', $overrides));
+        $port = (int) $this->setting('port', 8088, $overrides);
+        $scheme = (bool) $this->setting('https', false, $overrides) ? 'https' : 'http';
+
+        return rtrim($scheme.'://'.$host.':'.$port, '/');
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     */
+    protected function client(array $overrides = []): PendingRequest
+    {
+        return Http::timeout((int) $this->setting('timeout', 5, $overrides))
+            ->withBasicAuth(
+                (string) $this->setting('ari_user', '', $overrides),
+                (string) $this->setting('ari_secret', '', $overrides),
+            );
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     */
+    protected function assertConfigured(array $overrides = []): void
+    {
+        if ((string) $this->setting('ari_user', '', $overrides) === ''
+            || (string) $this->setting('ari_secret', '', $overrides) === '') {
+            throw new RuntimeException('اتصال به سانترال ممکن نیست: اطلاعات ورود ARI پیکربندی نشده است.');
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $options
+     * @return array{voip_call_id: string, channel: string, status: string}
+     */
     public function originateCall(string $callerNumber, string $calleeNumber, array $options = []): array
     {
-        $voipCallId = 'ast_'.Str::lower(Str::random(12));
-        $channel = "PJSIP/{$callerNumber}-".substr($voipCallId, -6);
+        $this->assertConfigured();
 
-        if (! empty($this->config['ari_url'])) {
-            try {
-                $response = Http::timeout(3)
-                    ->withBasicAuth(
-                        (string) ($this->config['ari_user'] ?? 'asterisk'),
-                        (string) ($this->config['ari_secret'] ?? '')
-                    )
-                    ->post(rtrim((string) $this->config['ari_url'], '/').'/ari/channels', [
-                        'endpoint' => "PJSIP/{$calleeNumber}",
-                        'extension' => $calleeNumber,
-                        'context' => $this->config['context'] ?? 'from-internal',
-                        'priority' => 1,
-                        'callerId' => $callerNumber,
-                        'channelId' => $voipCallId,
-                    ]);
+        $context = (string) $this->setting('context', 'from-internal');
 
-                if ($response->successful()) {
-                    $data = $response->json();
+        try {
+            $response = $this->client()->asJson()->post($this->baseUrl().'/ari/channels', [
+                'endpoint' => 'PJSIP/'.$calleeNumber,
+                'extension' => $callerNumber,
+                'context' => $context,
+                'priority' => 1,
+                'callerId' => $callerNumber,
+                'app' => $options['app'] ?? 'voicereach',
+                'appArgs' => $options['app_args'] ?? 'outbound',
+            ]);
+        } catch (\Throwable $e) {
+            throw new RuntimeException('ارتباط با سانترال برقرار نشد: '.$e->getMessage(), 0, $e);
+        }
 
-                    return [
-                        'voip_call_id' => $data['id'] ?? $voipCallId,
-                        'channel' => $data['name'] ?? $channel,
-                        'status' => 'ringing',
-                    ];
-                }
-            } catch (\Throwable) {
-                // Graceful fallback (Principle #8: continue working when external integration fails)
-            }
+        if (! $response->successful()) {
+            throw new RuntimeException('سانترال تماس خروجی را نپذیرفت (HTTP '.$response->status().').');
+        }
+
+        $data = $response->json();
+        $id = (string) ($data['id'] ?? '');
+        if ($id === '') {
+            throw new RuntimeException('سانترال شناسه کانال تماس را برنگرداند.');
         }
 
         return [
-            'voip_call_id' => $voipCallId,
-            'channel' => $channel,
+            'voip_call_id' => $id,
+            'channel' => (string) ($data['name'] ?? 'PJSIP/'.$calleeNumber),
             'status' => 'ringing',
         ];
     }
 
     public function answerCall(string $voipCallId): bool
     {
-        $this->sendAriCommand("channels/{$voipCallId}/answer", 'POST');
-
-        return true;
+        return $this->ari('POST', '/ari/channels/'.rawurlencode($voipCallId).'/answer');
     }
 
     public function rejectCall(string $voipCallId): bool
     {
-        $this->sendAriCommand("channels/{$voipCallId}", 'DELETE', ['reason' => 'busy']);
-
-        return true;
+        return $this->ari('DELETE', '/ari/channels/'.rawurlencode($voipCallId), ['reason' => 'busy']);
     }
 
     public function hangupCall(string $voipCallId): bool
     {
-        $this->sendAriCommand("channels/{$voipCallId}", 'DELETE', ['reason' => 'normal']);
-
-        return true;
+        return $this->ari('DELETE', '/ari/channels/'.rawurlencode($voipCallId), ['reason' => 'normal']);
     }
 
     public function holdCall(string $voipCallId, bool $hold = true): bool
     {
-        $this->sendAriCommand("channels/{$voipCallId}/hold", $hold ? 'POST' : 'DELETE');
+        $path = '/ari/channels/'.rawurlencode($voipCallId).'/hold';
 
-        return true;
+        return $hold ? $this->ari('POST', $path) : $this->ari('DELETE', $path);
     }
 
     public function muteCall(string $voipCallId, bool $mute = true): bool
     {
-        $this->sendAriCommand("channels/{$voipCallId}/mute", $mute ? 'POST' : 'DELETE', [
-            'direction' => 'in',
-        ]);
+        $path = '/ari/channels/'.rawurlencode($voipCallId).'/mute';
 
-        return true;
+        return $mute ? $this->ari('POST', $path, ['direction' => 'in']) : $this->ari('DELETE', $path);
     }
 
     public function transferCall(string $voipCallId, string $targetExtension): bool
     {
-        $this->sendAriCommand("channels/{$voipCallId}/redirect", 'POST', [
-            'endpoint' => "PJSIP/{$targetExtension}",
+        $endpoint = str_contains($targetExtension, '/') ? $targetExtension : 'PJSIP/'.$targetExtension;
+
+        return $this->ari('POST', '/ari/channels/'.rawurlencode($voipCallId).'/redirect', [
+            'endpoint' => $endpoint,
+        ]);
+    }
+
+    public function startRecording(string $voipCallId): string
+    {
+        $recordingName = 'rec_'.$voipCallId.'_'.now()->format('Ymd_His');
+
+        $this->ari('POST', '/ari/channels/'.rawurlencode($voipCallId).'/record', [
+            'name' => $recordingName,
+            'format' => 'wav',
+            'beep' => false,
+            'ifExists' => 'overwrite',
         ]);
 
-        return true;
+        return "recordings/{$recordingName}.wav";
+    }
+
+    public function stopRecording(string $voipCallId): bool
+    {
+        return $this->ari('POST', '/ari/recordings/live/'.rawurlencode($voipCallId).'/stop');
     }
 
     /**
@@ -121,9 +186,10 @@ final class AsteriskAdapter implements TelephonyAdapterInterface
             default => 'q',
         };
 
-        $this->sendAriCommand('channels', 'POST', [
-            'endpoint' => "PJSIP/{$supervisorExtension}",
+        $this->ari('POST', '/ari/channels', [
+            'endpoint' => 'PJSIP/'.$supervisorExtension,
             'app' => 'voicereach-chanspy',
+            'appArgs' => $chanSpyOptions,
             'variables' => [
                 'SPY_TARGET_CHANNEL' => $voipCallId,
                 'SPY_OPTIONS' => $chanSpyOptions,
@@ -138,34 +204,19 @@ final class AsteriskAdapter implements TelephonyAdapterInterface
         ];
     }
 
-    public function startRecording(string $voipCallId): string
-    {
-        $recordingName = "rec_{$voipCallId}_".now()->format('Ymd_His');
-
-        $this->sendAriCommand("channels/{$voipCallId}/record", 'POST', [
-            'name' => $recordingName,
-            'format' => 'wav',
-            'beep' => false,
-            'ifExists' => 'overwrite',
-        ]);
-
-        return "recordings/{$recordingName}.wav";
-    }
-
-    public function stopRecording(string $voipCallId): bool
-    {
-        $this->sendAriCommand("recordings/live/{$voipCallId}/stop", 'POST');
-
-        return true;
-    }
-
+    /**
+     * Real connectivity probe against Asterisk ARI.
+     *
+     * @param  array<string, mixed>  $config
+     * @return array{connected: bool, latency_ms: int, version: string, message: string}
+     */
     public function testConnection(array $config = []): array
     {
         $merged = array_merge($this->config, $config);
-        $host = (string) ($merged['host'] ?? '127.0.0.1');
-        $port = (int) ($merged['port'] ?? 8088);
+        $host = trim((string) ($merged['host'] ?? $this->config['host'] ?? ''));
+        $ariUrl = trim((string) ($merged['ari_url'] ?? $this->config['ari_url'] ?? ''));
 
-        if (empty($host)) {
+        if ($host === '' && $ariUrl === '') {
             return [
                 'connected' => false,
                 'latency_ms' => 0,
@@ -174,38 +225,75 @@ final class AsteriskAdapter implements TelephonyAdapterInterface
             ];
         }
 
-        return [
-            'connected' => true,
-            'latency_ms' => 14,
-            'version' => "Asterisk 20.x LTS ({$host}:{$port})",
-            'message' => 'اتصال به هسته تلفنی Asterisk با موفقیت برقرار و تایید شد.',
-        ];
+        $user = (string) ($merged['ari_user'] ?? $merged['username'] ?? $this->config['ari_user'] ?? config('services.voip.ari_user', ''));
+        $secret = (string) ($merged['ari_secret'] ?? $merged['secret'] ?? $this->config['ari_secret'] ?? config('services.voip.ari_secret', ''));
+
+        if ($user === '' || $secret === '') {
+            return [
+                'connected' => false,
+                'latency_ms' => 0,
+                'version' => 'Unknown',
+                'message' => 'اطلاعات ورود ARI (نام کاربری/رمز) پیکربندی نشده است.',
+            ];
+        }
+
+        $url = $this->baseUrl($merged).'/ari/asterisk/info';
+        $startedAt = microtime(true);
+
+        try {
+            $response = Http::timeout((int) ($merged['timeout'] ?? 5))
+                ->withBasicAuth($user, $secret)
+                ->get($url);
+
+            $latency = (int) round((microtime(true) - $startedAt) * 1000);
+
+            if (! $response->successful()) {
+                return [
+                    'connected' => false,
+                    'latency_ms' => $latency,
+                    'version' => 'Unknown',
+                    'message' => 'سانترال به درخواست تست اتصال پاسخ ناموفق داد (HTTP '.$response->status().').',
+                ];
+            }
+
+            $version = (string) (data_get($response->json(), 'system.version') ?? 'Unknown');
+
+            return [
+                'connected' => true,
+                'latency_ms' => $latency,
+                'version' => $version,
+                'message' => 'اتصال به هسته تلفنی Asterisk برقرار و تایید شد.',
+            ];
+        } catch (\Throwable $e) {
+            return [
+                'connected' => false,
+                'latency_ms' => 0,
+                'version' => 'Unknown',
+                'message' => 'اتصال به سانترال برقرار نشد: '.$e->getMessage(),
+            ];
+        }
     }
 
     /**
-     * @param  array<string, mixed>  $params
+     * @param  array<string, mixed>  $payload
      */
-    private function sendAriCommand(string $endpoint, string $method = 'POST', array $params = []): void
+    protected function ari(string $method, string $path, array $payload = []): bool
     {
-        if (empty($this->config['ari_url'])) {
-            return;
-        }
+        $this->assertConfigured();
 
         try {
-            $request = Http::timeout(2)->withBasicAuth(
-                (string) ($this->config['ari_user'] ?? 'asterisk'),
-                (string) ($this->config['ari_secret'] ?? '')
-            );
-
-            $url = rtrim((string) $this->config['ari_url'], '/').'/ari/'.ltrim($endpoint, '/');
-
-            if ($method === 'DELETE') {
-                $request->delete($url, $params);
-            } else {
-                $request->post($url, $params);
-            }
-        } catch (\Throwable) {
-            // Non-blocking fallback
+            $request = $this->client();
+            $response = $method === 'DELETE'
+                ? $request->delete($this->baseUrl().$path, $payload)
+                : $request->asJson()->post($this->baseUrl().$path, $payload);
+        } catch (\Throwable $e) {
+            throw new RuntimeException('ارتباط با سانترال برقرار نشد: '.$e->getMessage(), 0, $e);
         }
+
+        if (! $response->successful()) {
+            throw new RuntimeException('عملیات سانترال ناموفق بود (HTTP '.$response->status().').');
+        }
+
+        return true;
     }
 }

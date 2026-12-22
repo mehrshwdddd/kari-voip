@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Call;
 use App\Models\User;
+use App\Support\DataScope;
 
 final class CallPolicy
 {
@@ -18,7 +19,7 @@ final class CallPolicy
             return false;
         }
 
-        if ($user->branch_id && $call->branch_id && $user->branch_id !== $call->branch_id) {
+        if (! DataScope::allowsBranch($user, $call->branch_id, 'calls')) {
             return false;
         }
 
@@ -36,7 +37,7 @@ final class CallPolicy
             return false;
         }
 
-        if ($user->branch_id && $call->branch_id && $user->branch_id !== $call->branch_id) {
+        if (! DataScope::allowsBranch($user, $call->branch_id, 'calls')) {
             return false;
         }
 
@@ -49,7 +50,7 @@ final class CallPolicy
             return false;
         }
 
-        if ($user->branch_id && $call->branch_id && $user->branch_id !== $call->branch_id) {
+        if (! DataScope::allowsBranch($user, $call->branch_id, 'calls')) {
             return false;
         }
 

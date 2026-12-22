@@ -14,6 +14,7 @@ use App\Models\DoNotCall;
 use App\Models\MessageLog;
 use App\Models\Payment;
 use App\Models\Task;
+use App\Observers\ContactObserver;
 use App\Services\AI\Adapters\OpenAICompatibleAdapter;
 use App\Services\AI\Contracts\AIAdapterInterface;
 use App\Services\AI\IntentDetector;
@@ -35,9 +36,6 @@ use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
         $this->app->singleton(TelephonyManager::class);
@@ -58,11 +56,10 @@ class AppServiceProvider extends ServiceProvider
         });
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
+        $this->registerDomainEventListeners();
+
         // Super-admin bypass for Owner role
         Gate::before(function ($user, string $ability) {
             return $user->hasRole(RoleEnum::OWNER->value) ? true : null;
@@ -116,7 +113,17 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(300)->by($request->ip());
         });
 
-        // Domain event -> Async Outgoing Webhook Dispatcher
+        // Detect N+1 lazy loading in local/staging environments (Laravel 13 best practice)
+        if ($this->app->environment('local', 'staging')) {
+            Model::preventLazyLoading(true);
+        }
+    }
+
+    /**
+     * Register domain event listeners and model observers.
+     */
+    private function registerDomainEventListeners(): void
+    {
         Event::listen(CallStarted::class, function (CallStarted $event): void {
             app(WebhookDispatcherService::class)->dispatchAsync('call.started', [
                 'call_id' => $event->call->id,
@@ -172,7 +179,6 @@ class AppServiceProvider extends ServiceProvider
                 ]);
             }
 
-            // Medical OS: Track repeated no-shows & auto-cancel scheduled reminders on cancellation
             if ($appointment->wasChanged('status') && $appointment->status === 'no_show' && $appointment->contact_id) {
                 $contact = Contact::find($appointment->contact_id);
                 if ($contact) {
@@ -192,7 +198,6 @@ class AppServiceProvider extends ServiceProvider
             }
         });
 
-        // Medical OS: Auto-create high-priority follow-up Task on every Missed Inbound Call
         Call::saved(function (Call $call): void {
             $statusVal = $call->status instanceof \BackedEnum ? (string) $call->status->value : (string) $call->status;
             if ($statusVal === 'missed' && ! Task::where('call_id', $call->id)->exists()) {
@@ -228,13 +233,10 @@ class AppServiceProvider extends ServiceProvider
             ]);
         });
 
-        // Keep DNC cache strictly consistent on manual CRUD changes
         DoNotCall::saved(fn (DoNotCall $dnc) => DNCChecker::forgetCache($dnc->phone_number));
         DoNotCall::deleted(fn (DoNotCall $dnc) => DNCChecker::forgetCache($dnc->phone_number));
 
-        // Detect N+1 lazy loading in local/staging environments (Laravel 13 best practice)
-        if ($this->app->environment('local', 'staging')) {
-            Model::preventLazyLoading(true);
-        }
+        // PII Encryption Observer
+        Contact::observe(ContactObserver::class);
     }
 }

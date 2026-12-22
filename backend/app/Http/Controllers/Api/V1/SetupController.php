@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 
 final class SetupController extends Controller
 {
@@ -38,11 +39,29 @@ final class SetupController extends Controller
                 'is_installed' => $isInstalled,
                 'has_company' => $hasCompany,
                 'has_user' => $hasUser,
-                'database_ready' => true,
-                'php_version' => PHP_VERSION,
                 'app_name' => 'VoiceReach OS',
             ],
         ]);
+    }
+
+    /**
+     * Resolve the server-side installation token from config or token file.
+     */
+    private function resolveInstallToken(): ?string
+    {
+        $configured = (string) config('voicereach.setup.install_token', '');
+        if ($configured !== '') {
+            return $configured;
+        }
+
+        $tokenPath = storage_path('framework/setup.token');
+        if (is_file($tokenPath)) {
+            $fileToken = trim((string) file_get_contents($tokenPath));
+
+            return $fileToken !== '' ? $fileToken : null;
+        }
+
+        return null;
     }
 
     /**
@@ -54,23 +73,39 @@ final class SetupController extends Controller
             return response()->json([
                 'status' => 'error',
                 'message' => 'سیستم قبلاً راه‌اندازی و نصب شده است.',
-            ], 400);
+            ], 410);
+        }
+
+        $serverToken = $this->resolveInstallToken();
+        if ($serverToken === null) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'توکن نصب روی سرور تنظیم نشده است. ابتدا دستور voicereachos:setup-token را اجرا کنید.',
+            ], 403);
         }
 
         $validated = $request->validate([
+            'install_token' => ['required', 'string', 'max:255'],
             'company_name' => ['required', 'string', 'max:255'],
             'company_phone' => ['required', 'string', 'max:30'],
             'company_address' => ['nullable', 'string', 'max:500'],
             'admin_name' => ['required', 'string', 'max:255'],
             'admin_email' => ['required', 'email', 'max:255'],
             'admin_phone' => ['required', 'string', 'max:20'],
-            'admin_password' => ['required', 'string', 'min:8'],
+            'admin_password' => ['required', 'string', 'min:12', Password::min(12)->letters()->mixedCase()->numbers()->symbols()],
             'branch_name' => ['nullable', 'string', 'max:100'],
             'branch_code' => ['nullable', 'string', 'max:20'],
             'voip_adapter' => ['nullable', 'string', 'in:asterisk,issabel,generic_sip'],
             'voip_host' => ['nullable', 'string'],
             'voip_port' => ['nullable', 'integer'],
         ]);
+
+        if (! hash_equals($serverToken, (string) $validated['install_token'])) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'توکن نصب نامعتبر است.',
+            ], 403);
+        }
 
         $lock = Cache::lock('voicereach:setup:install', 30);
         if (! $lock->get()) {
@@ -161,17 +196,19 @@ final class SetupController extends Controller
                     'created_at' => now(),
                 ]);
 
-                // 7. Generate login token for smooth onboarding
-                $token = $admin->createToken('auth-token', ['*'])->plainTextToken;
+                // 7. Invalidate the installation token after a successful install
+                $tokenPath = storage_path('framework/setup.token');
+                if (is_file($tokenPath)) {
+                    @unlink($tokenPath);
+                }
 
                 return response()->json([
                     'status' => 'success',
-                    'message' => 'سامانه VoiceReach OS با موفقیت نصب و پیکربندی شد.',
+                    'message' => 'سامانه VoiceReach OS با موفقیت نصب و پیکربندی شد. لطفاً وارد حساب مدیر شوید.',
                     'data' => [
                         'user' => $admin,
                         'company' => $company,
                         'branch' => $branch,
-                        'token' => $token,
                     ],
                 ], 201);
             });

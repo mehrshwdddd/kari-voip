@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Invoice;
 use App\Models\User;
+use App\Support\DataScope;
 
 final class InvoicePolicy
 {
@@ -18,7 +19,7 @@ final class InvoicePolicy
             return false;
         }
 
-        if ($user->branch_id && $invoice->branch_id && $user->branch_id !== $invoice->branch_id) {
+        if (! DataScope::allowsBranch($user, $invoice->branch_id, 'invoices')) {
             return false;
         }
 
@@ -36,7 +37,7 @@ final class InvoicePolicy
             return false;
         }
 
-        if ($user->branch_id && $invoice->branch_id && $user->branch_id !== $invoice->branch_id) {
+        if (! DataScope::allowsBranch($user, $invoice->branch_id, 'invoices')) {
             return false;
         }
 
@@ -58,7 +59,7 @@ final class InvoicePolicy
             return false;
         }
 
-        if ($user->branch_id && $invoice->branch_id && $user->branch_id !== $invoice->branch_id) {
+        if (! DataScope::allowsBranch($user, $invoice->branch_id, 'invoices')) {
             return false;
         }
 

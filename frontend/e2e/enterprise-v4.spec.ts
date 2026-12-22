@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 
 async function seedOwnerV4(page: Page) {
   await page.addInitScript(() => {
-    localStorage.setItem(
+    sessionStorage.setItem(
       'voicereach_auth',
       JSON.stringify({
         token: 'e2e-v4-token',

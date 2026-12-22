@@ -8,6 +8,7 @@ use App\Models\WorkflowEdge;
 use App\Models\WorkflowInstance;
 use App\Models\WorkflowNode;
 use App\Services\Workflows\StatefulWorkflowEngineService;
+use App\Support\DataScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +27,7 @@ final class StatefulWorkflowController extends Controller
     public function getGraph(Request $request, AutomationWorkflow $workflow): JsonResponse
     {
         $this->authorizeAbility($request, 'workflows.view');
+        DataScope::requireBranch($request->user(), $workflow->branch_id, 'workflows');
 
         return response()->json([
             'workflow' => $workflow,
@@ -37,6 +39,7 @@ final class StatefulWorkflowController extends Controller
     public function saveGraph(Request $request, AutomationWorkflow $workflow): JsonResponse
     {
         $this->authorizeAbility($request, 'workflows.manage');
+        DataScope::requireBranch($request->user(), $workflow->branch_id, 'workflows');
 
         $validated = $request->validate([
             'nodes' => ['required', 'array', 'min:1'],
@@ -88,6 +91,12 @@ final class StatefulWorkflowController extends Controller
         $this->authorizeAbility($request, 'workflows.view');
 
         $query = WorkflowInstance::with('workflow:id,name,trigger_event')->latest();
+        $user = $request->user();
+        if (! DataScope::hasExplicitAllScope($user, 'workflows')) {
+            $query->whereHas('workflow', function ($q) use ($user): void {
+                $user->branch_id === null ? $q->whereNull('branch_id') : $q->where('branch_id', $user->branch_id);
+            });
+        }
         if ($request->filled('status')) {
             $query->where('status', $request->string('status'));
         }
@@ -102,6 +111,8 @@ final class StatefulWorkflowController extends Controller
             403,
             'شما مجوز آغاز گردش کار را ندارید.'
         );
+
+        DataScope::requireBranch($request->user(), $workflow->branch_id, 'workflows');
 
         $validated = $request->validate([
             'subject_type' => ['required', 'string', 'in:appointment,invoice,contact,call,task'],
@@ -129,6 +140,8 @@ final class StatefulWorkflowController extends Controller
     public function advanceInstance(Request $request, WorkflowInstance $instance): JsonResponse
     {
         $this->authorizeAbility($request, 'workflows.instances.control');
+        $workflowBranch = $instance->workflow?->getAttribute('branch_id');
+        DataScope::requireBranch($request->user(), is_numeric($workflowBranch) ? (int) $workflowBranch : null, 'workflows');
 
         $updated = $this->engine->advance($instance, $request->input('context', []));
 
@@ -141,6 +154,8 @@ final class StatefulWorkflowController extends Controller
     public function goBackInstance(Request $request, WorkflowInstance $instance): JsonResponse
     {
         $this->authorizeAbility($request, 'workflows.instances.control');
+        $workflowBranch = $instance->workflow?->getAttribute('branch_id');
+        DataScope::requireBranch($request->user(), is_numeric($workflowBranch) ? (int) $workflowBranch : null, 'workflows');
 
         $updated = $this->engine->goBack($instance);
 

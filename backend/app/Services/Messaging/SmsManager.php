@@ -2,6 +2,7 @@
 
 namespace App\Services\Messaging;
 
+use App\Models\Contact;
 use App\Models\MessageLog;
 use App\Models\MessageTemplate;
 use App\Models\SmsProvider;
@@ -12,8 +13,60 @@ use App\Services\Messaging\Contracts\SmsAdapterInterface;
 final class SmsManager
 {
     public function __construct(
-        private readonly MessageTemplateEngine $templateEngine
+        private readonly MessageTemplateEngine $templateEngine,
+        private readonly SmsComplianceGuard $complianceGuard
     ) {}
+
+    /**
+     * Compliance gate enforced at the single send point for every SMS.
+     *
+     * - DNC list is always respected (manual and automated).
+     * - Automated messages additionally require consent and allowed hours.
+     *
+     * @param  array<string, mixed>  $meta
+     * @return array{blocked: bool, reason: string|null}
+     */
+    private function checkCompliance(string $to, ?int $contactId, array $meta): array
+    {
+        $contact = $contactId ? Contact::find($contactId) : Contact::wherePhone($to)->first();
+        $automated = (bool) ($meta['automated'] ?? false);
+
+        if ($this->complianceGuard->isDncBlocked($to)) {
+            return ['blocked' => true, 'reason' => 'dnc'];
+        }
+
+        if ($automated) {
+            if (! $contact || ! $contact->sms_consent) {
+                return ['blocked' => true, 'reason' => 'no_consent'];
+            }
+
+            if (! $this->complianceGuard->isWithinAllowedHours()) {
+                return ['blocked' => true, 'reason' => 'outside_allowed_hours'];
+            }
+        }
+
+        return ['blocked' => false, 'reason' => null];
+    }
+
+    /**
+     * @param  array<string, mixed>  $meta
+     */
+    private function blockedLog(string $to, string $body, ?int $contactId, ?int $templateId, array $meta, string $reason): MessageLog
+    {
+        return MessageLog::create([
+            'contact_id' => $contactId,
+            'channel' => 'sms',
+            'to_address' => $to,
+            'template_id' => $templateId,
+            'body' => $body,
+            'status' => 'blocked',
+            'provider' => '',
+            'provider_response' => ['blocked_reason' => $reason],
+            'sent_at' => null,
+            'reference_type' => $meta['reference_type'] ?? null,
+            'reference_id' => $meta['reference_id'] ?? null,
+        ]);
+    }
 
     public function adapter(?string $providerName = null, array $credentials = [], ?string $sender = null): SmsAdapterInterface
     {
@@ -95,6 +148,11 @@ final class SmsManager
         ?int $templateId = null,
         array $meta = []
     ): MessageLog {
+        $compliance = $this->checkCompliance($to, $contactId, $meta);
+        if ($compliance['blocked']) {
+            return $this->blockedLog($to, $body, $contactId, $templateId, $meta, (string) $compliance['reason']);
+        }
+
         $delivery = $this->deliver($to, $body);
         $result = $delivery['result'];
 
@@ -122,6 +180,16 @@ final class SmsManager
     {
         if ($log->status !== 'scheduled') {
             return $log;
+        }
+
+        $compliance = $this->checkCompliance((string) $log->to_address, $log->contact_id, ['automated' => true]);
+        if ($compliance['blocked']) {
+            $log->update([
+                'status' => 'blocked',
+                'provider_response' => ['blocked_reason' => $compliance['reason']],
+            ]);
+
+            return $log->fresh() ?? $log;
         }
 
         $delivery = $this->deliver((string) $log->to_address, (string) $log->body);

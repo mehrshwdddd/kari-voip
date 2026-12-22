@@ -35,12 +35,14 @@ final class SendSmsJob implements ShouldQueue
     public function handle(SmsManager $smsManager): void
     {
         try {
+            $automated = in_array($this->context, ['workflow', 'reminder', 'appointment', 'appointment_reminder', 'campaign', 'dunning', 'engagement', 'pattern', 'broadcast'], true);
+
             $log = $smsManager->sendSms(
                 $this->recipientPhone,
                 $this->body,
                 $this->contactId,
                 null,
-                ['reference_type' => $this->context]
+                ['reference_type' => $this->context, 'automated' => $automated]
             );
 
             if ($log->status !== 'sent') {

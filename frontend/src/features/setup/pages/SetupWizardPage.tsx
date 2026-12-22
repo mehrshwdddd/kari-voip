@@ -16,7 +16,6 @@ import {
   User as UserIcon,
 } from 'lucide-react'
 import { apiClient } from '../../../lib/api/client'
-import { useAuthStore } from '../../../stores/authStore'
 import { Card } from '../../../components/ui/Card'
 import { Button } from '../../../components/ui/Button'
 import { toPersianDigits } from '../../../lib/numerals'
@@ -24,7 +23,6 @@ import { fa } from '../../../i18n/fa'
 
 export const SetupWizardPage: React.FC = () => {
   const navigate = useNavigate()
-  const setAuth = useAuthStore((s) => s.setAuth)
 
   const [currentStep, setCurrentStep] = useState(1)
   const [isChecking, setIsChecking] = useState(true)
@@ -34,6 +32,7 @@ export const SetupWizardPage: React.FC = () => {
 
   // Form State
   const [formData, setFormData] = useState({
+    install_token: '',
     company_name: '',
     company_phone: '',
     company_address: '',
@@ -82,8 +81,16 @@ export const SetupWizardPage: React.FC = () => {
         setErrorMessage('تمام فیلدهای حساب مدیر ارشد الزامی است.')
         return
       }
-      if (formData.admin_password.length < 8) {
-        setErrorMessage('رمز عبور مدیر باید حداقل ۸ کاراکتر باشد.')
+      if (formData.admin_password.length < 12) {
+        setErrorMessage('رمز عبور مدیر باید حداقل ۱۲ کاراکتر و شامل حروف بزرگ، کوچک، عدد و نماد باشد.')
+        return
+      }
+      if (!/[A-Z]/.test(formData.admin_password) || !/[a-z]/.test(formData.admin_password) || !/[0-9]/.test(formData.admin_password) || !/[^A-Za-z0-9]/.test(formData.admin_password)) {
+        setErrorMessage('رمز عبور مدیر باید شامل حروف بزرگ، حروف کوچک، عدد و نماد باشد.')
+        return
+      }
+      if (!formData.install_token.trim()) {
+        setErrorMessage('توکن نصب سامانه الزامی است. آن را با اجرای دستور voicereachos:setup-token دریافت کنید.')
         return
       }
     }
@@ -100,14 +107,8 @@ export const SetupWizardPage: React.FC = () => {
     setErrorMessage(null)
 
     try {
-      const res = await apiClient.post('/setup/install', formData)
-      const data = res.data?.data
-      if (data?.token && data?.user) {
-        setAuth(data.user, data.token)
-        navigate('/workspace', { replace: true })
-      } else {
-        navigate('/login', { replace: true })
-      }
+      await apiClient.post('/setup/install', formData)
+      navigate('/login', { replace: true })
     } catch (err: any) {
       const msg = err.response?.data?.message || 'خطا در فرآیند نصب سامانه. لطفاً فیلدها را بازبینی کنید.'
       setErrorMessage(msg)
@@ -253,6 +254,23 @@ export const SetupWizardPage: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  توکن نصب سامانه (install token) *
+                </label>
+                <input
+                  type="text"
+                  dir="ltr"
+                  placeholder="خروجی دستور voicereachos:setup-token"
+                  value={formData.install_token}
+                  onChange={(e) => setFormData({ ...formData, install_token: e.target.value })}
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white font-mono"
+                />
+                <p className="mt-1 text-[11px] text-gray-500">
+                  روی سرور دستور <code dir="ltr">php artisan voicereachos:setup-token</code> را اجرا کنید و مقدار چاپ‌شده را اینجا وارد نمایید.
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
                   {fa.setup.companyAddress}
                 </label>
                 <textarea
@@ -373,7 +391,7 @@ export const SetupWizardPage: React.FC = () => {
                 <div className="relative">
                   <input
                     type="password"
-                    placeholder="حداقل ۸ کاراکتر امن"
+                    placeholder="حداقل ۱۲ کاراکتر شامل حروف بزرگ/کوچک، عدد و نماد"
                     value={formData.admin_password}
                     onChange={(e) => setFormData({ ...formData, admin_password: e.target.value })}
                     className="w-full pl-3 pr-9 py-2 text-sm rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white font-mono"

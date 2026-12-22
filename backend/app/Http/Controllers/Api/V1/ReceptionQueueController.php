@@ -9,7 +9,9 @@ use App\Models\ClinicalResource;
 use App\Models\Contact;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
+use App\Models\Staff;
 use App\Services\Appointments\ReminderScheduler;
+use App\Support\DataScope;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -30,16 +32,18 @@ final class ReceptionQueueController extends Controller
         );
 
         $date = $request->input('date', now()->toDateString());
+        $user = $request->user();
 
-        $appointments = Appointment::with([
+        $appointmentQuery = Appointment::with([
             'contact:id,first_name,last_name,phone_primary,patient_code,total_debt,credit_balance',
             'service:id,name,price,duration_minutes',
             'staff:id,name,title',
         ])
             ->whereDate('starts_at', $date)
             ->whereNotIn('status', ['cancelled', 'no_show'])
-            ->orderBy('starts_at')
-            ->get();
+            ->orderBy('starts_at');
+        DataScope::constrainQuery($appointmentQuery, $user, 'appointments');
+        $appointments = $appointmentQuery->get();
 
         $waitMinutes = [];
         foreach ($appointments as $a) {
@@ -48,7 +52,9 @@ final class ReceptionQueueController extends Controller
             }
         }
 
-        $resources = ClinicalResource::where('is_active', true)->get();
+        $resourceQuery = ClinicalResource::where('is_active', true);
+        DataScope::constrainQuery($resourceQuery, $user, 'appointments');
+        $resources = $resourceQuery->get();
 
         return response()->json([
             'date' => $date,
@@ -80,6 +86,8 @@ final class ReceptionQueueController extends Controller
             'شما مجوز تغییر وضعیت صف پذیرش را ندارید.'
         );
 
+        DataScope::requireBranch($request->user(), $appointment->branch_id, 'appointments');
+
         $validated = $request->validate([
             'queue_status' => ['required', 'string', 'in:waiting,in_visit,ready_for_payment,completed'],
             'clinical_resource_id' => ['nullable', 'exists:clinical_resources,id'],
@@ -93,6 +101,8 @@ final class ReceptionQueueController extends Controller
             $updates = ['queue_status' => $target];
 
             if (! empty($validated['clinical_resource_id'])) {
+                $resource = ClinicalResource::findOrFail($validated['clinical_resource_id']);
+                DataScope::requireBranch($request->user(), $resource->branch_id, 'appointments', 'شما به منبع درمانی شعبه دیگر دسترسی ندارید.');
                 $updates['clinical_resource_id'] = $validated['clinical_resource_id'];
             }
 
@@ -199,6 +209,7 @@ final class ReceptionQueueController extends Controller
         ]);
 
         $contact = Contact::findOrFail($validated['contact_id']);
+        DataScope::requireBranch($request->user(), $contact->branch_id, 'contacts', 'شما به این مشتری دسترسی ندارید.');
         if ($contact->booking_restricted_until && Carbon::parse($contact->booking_restricted_until)->isFuture()) {
             return response()->json([
                 'message' => 'به دلیل عدم حضورهای مکرر، رزرو جدید برای این بیمار به‌طور موقت محدود شده است (نیاز به بیعانه یا تایید مدیر).',
@@ -216,8 +227,15 @@ final class ReceptionQueueController extends Controller
                 return null;
             }
 
-            // Verify clinical resource availability if requested
+            // Verify the hold belongs to a staff member in the caller's branch
+            $holdStaff = $hold->staff_id ? Staff::find($hold->staff_id) : null;
+            $staffBranch = $holdStaff ? $holdStaff->user()->value('branch_id') : null;
+            DataScope::requireBranch($request->user(), is_numeric($staffBranch) ? (int) $staffBranch : null, 'appointments');
+
             if (! empty($validated['clinical_resource_id'])) {
+                $resource = ClinicalResource::findOrFail($validated['clinical_resource_id']);
+                DataScope::requireBranch($request->user(), $resource->branch_id, 'appointments');
+
                 $resourceBusy = Appointment::where('clinical_resource_id', $validated['clinical_resource_id'])
                     ->whereNotIn('status', ['cancelled', 'no_show'])
                     ->where('starts_at', '<', $hold->ends_at)
@@ -231,7 +249,7 @@ final class ReceptionQueueController extends Controller
             $hold->update(['consumed_at' => now()]);
 
             return Appointment::create([
-                'branch_id' => $request->user()->branch_id,
+                'branch_id' => DataScope::enforceBranchInput($request->user(), is_numeric($staffBranch) ? (int) $staffBranch : $request->user()->branch_id, 'appointments'),
                 'contact_id' => $validated['contact_id'],
                 'service_id' => $hold->service_id,
                 'staff_id' => $hold->staff_id,

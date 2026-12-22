@@ -5,12 +5,16 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\BookingWaitlist;
+use App\Models\Contact;
 use App\Models\Invoice;
 use App\Models\InvoiceInstallment;
+use App\Models\Service;
 use App\Models\ServiceCategory;
 use App\Models\ServicePackage;
+use App\Models\Staff;
 use App\Services\Billing\InvoiceService;
 use App\Services\Booking\BookingEngineV4Service;
+use App\Support\DataScope;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -34,6 +38,11 @@ final class BookingV4Controller extends Controller
             'date' => ['required', 'date'],
         ]);
 
+        $service = Service::findOrFail($validated['service_id']);
+        $staff = Staff::findOrFail($validated['staff_id']);
+        DataScope::requireBranch($request->user(), $service->branch_id, 'appointments');
+        DataScope::requireBranch($request->user(), $staff->branch_id, 'appointments');
+
         return response()->json(
             $this->engine->getAvailableSlots(
                 (int) $validated['service_id'],
@@ -54,6 +63,15 @@ final class BookingV4Controller extends Controller
             'contact_id' => ['nullable', 'integer', 'exists:contacts,id'],
             'ttl_minutes' => ['nullable', 'integer', 'min:1', 'max:30'],
         ]);
+
+        $service = Service::findOrFail($validated['service_id']);
+        $staff = Staff::findOrFail($validated['staff_id']);
+        DataScope::requireBranch($request->user(), $service->branch_id, 'appointments');
+        DataScope::requireBranch($request->user(), $staff->branch_id, 'appointments');
+        if (! empty($validated['contact_id'])) {
+            $contact = Contact::findOrFail($validated['contact_id']);
+            DataScope::requireBranch($request->user(), $contact->branch_id, 'contacts');
+        }
 
         try {
             $hold = $this->engine->createSlotHold(
@@ -82,6 +100,8 @@ final class BookingV4Controller extends Controller
             'شما مجوز ثبت ورود مراجع را ندارید.'
         );
 
+        $this->authorize('update', $appointment);
+
         $appointment->update([
             'checked_in_at' => now(),
             'status' => $appointment->status === 'pending' ? 'confirmed' : $appointment->status,
@@ -100,6 +120,8 @@ final class BookingV4Controller extends Controller
             403,
             'شما مجوز ثبت خروج مراجع را ندارید.'
         );
+
+        $this->authorize('update', $appointment);
 
         $appointment->update([
             'checked_out_at' => now(),
@@ -121,6 +143,7 @@ final class BookingV4Controller extends Controller
             'service:id,name',
             'staff:id,name',
         ])->orderBy('preferred_date')->latest();
+        DataScope::constrainQuery($query, $request->user(), 'appointments');
 
         if ($request->filled('status')) {
             $query->where('status', $request->string('status'));
@@ -146,9 +169,20 @@ final class BookingV4Controller extends Controller
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
+        $contact = Contact::findOrFail($validated['contact_id']);
+        DataScope::requireBranch($request->user(), $contact->branch_id, 'contacts');
+
+        $service = Service::findOrFail($validated['service_id']);
+        DataScope::requireBranch($request->user(), $service->branch_id, 'appointments');
+
+        if (! empty($validated['staff_id'])) {
+            $staff = Staff::findOrFail($validated['staff_id']);
+            DataScope::requireBranch($request->user(), $staff->branch_id, 'appointments');
+        }
+
         $entry = BookingWaitlist::create([
             ...$validated,
-            'branch_id' => $request->user()->branch_id,
+            'branch_id' => $service->branch_id ?? $request->user()->branch_id,
             'status' => 'waiting',
         ]);
 
@@ -165,6 +199,8 @@ final class BookingV4Controller extends Controller
             403,
             'شما مجوز مدیریت لیست انتظار را ندارید.'
         );
+
+        DataScope::requireBranch($request->user(), $waitlist->branch_id, 'appointments');
 
         $validated = $request->validate([
             'status' => ['required', 'in:waiting,notified,booked,cancelled'],
@@ -199,7 +235,7 @@ final class BookingV4Controller extends Controller
         ]);
 
         $cat = ServiceCategory::create([
-            'branch_id' => $request->user()->branch_id,
+            'branch_id' => DataScope::enforceBranchInput($request->user(), $request->user()->branch_id, 'appointments'),
             'name' => $validated['name'],
             'color' => $validated['color'] ?? '#2563eb',
         ]);
@@ -209,7 +245,9 @@ final class BookingV4Controller extends Controller
 
     public function packages(): JsonResponse
     {
-        $packages = ServicePackage::latest()->get()->map(fn (ServicePackage $p) => [
+        $packagesQuery = ServicePackage::latest();
+        DataScope::constrainQuery($packagesQuery, request()->user(), 'appointments');
+        $packages = $packagesQuery->get()->map(fn (ServicePackage $p) => [
             ...$p->toArray(),
             'items' => $p->items(),
         ]);
@@ -247,7 +285,7 @@ final class BookingV4Controller extends Controller
             $totalMinor = max(0, $subtotalMinor - $discountMinor);
 
             $package = ServicePackage::create([
-                'branch_id' => $request->user()->branch_id,
+                'branch_id' => DataScope::enforceBranchInput($request->user(), $request->user()->branch_id, 'appointments'),
                 'name' => $validated['name'],
                 'description' => $validated['description'] ?? null,
                 'discount_percent' => number_format($discBasisPoints / 100, 2, '.', ''),
@@ -280,6 +318,8 @@ final class BookingV4Controller extends Controller
             'شما مجوز تبدیل پیش‌فاکتور را ندارید.'
         );
 
+        $this->authorize('update', $invoice);
+
         if (! $invoice->is_proforma) {
             return response()->json(['message' => 'این سند از قبل فاکتور رسمی است.'], 422);
         }
@@ -298,6 +338,7 @@ final class BookingV4Controller extends Controller
     public function generateInstallments(Request $request, Invoice $invoice): JsonResponse
     {
         abort_unless($request->user()?->can('invoices.manage'), 403, 'شما مجوز ایجاد اقساط را ندارید.');
+        $this->authorize('update', $invoice);
 
         $validated = $request->validate([
             'count' => ['required', 'integer', 'min:2', 'max:36'],
@@ -346,6 +387,7 @@ final class BookingV4Controller extends Controller
     public function listInstallments(Request $request, Invoice $invoice): JsonResponse
     {
         abort_unless($request->user()?->can('invoices.view'), 403, 'شما مجوز مشاهده اقساط را ندارید.');
+        $this->authorize('view', $invoice);
 
         return response()->json([
             'data' => InvoiceInstallment::where('invoice_id', $invoice->id)

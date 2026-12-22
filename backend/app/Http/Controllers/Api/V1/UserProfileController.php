@@ -59,8 +59,10 @@ final class UserProfileController extends Controller
             'password' => Hash::make((string) $request->validated('password')),
         ])->save();
 
+        app(AuthController::class)->revokeOtherSessions($request, $user);
+
         return response()->json([
-            'message' => 'رمز عبور با موفقیت تغییر یافت.',
+            'message' => 'رمز عبور با موفقیت تغییر یافت و سایر نشست‌ها باطل شدند.',
         ]);
     }
 

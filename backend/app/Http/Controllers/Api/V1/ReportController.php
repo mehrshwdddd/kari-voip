@@ -289,8 +289,9 @@ final class ReportController extends Controller
     {
         $user = $request->user();
 
-        if ($user && ! $user->hasRole('owner') && $user->branch_id) {
-            return (int) $user->branch_id;
+        if ($user && ! $user->hasRole('owner')) {
+            // Fail closed: branch-scoped users without a branch see nothing.
+            return $user->branch_id !== null ? (int) $user->branch_id : -1;
         }
 
         return $request->filled('branch_id') ? $request->integer('branch_id') : null;

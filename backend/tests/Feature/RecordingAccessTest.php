@@ -8,8 +8,10 @@ use App\Enums\CallTypeEnum;
 use App\Models\Branch;
 use App\Models\Call;
 use App\Models\User;
+use App\Services\Telephony\RecordingCryptoService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class RecordingAccessTest extends TestCase
@@ -82,9 +84,35 @@ class RecordingAccessTest extends TestCase
 
         $signedUrl = $response->json('recording_url');
 
-        // Streaming with the valid signed URL succeeds
+        // Ensure the recording is stored encrypted at rest, then streamed decrypted.
+        $audioBytes = 'RIFF-test-audio-payload';
+        Storage::disk('local')->put($call->recording_path, app(RecordingCryptoService::class)->encrypt($audioBytes));
+
         $streamRes = $this->get($signedUrl);
         $streamRes->assertOk()
             ->assertHeader('Content-Type', 'audio/wav');
+        $this->assertSame($audioBytes, $streamRes->streamedContent());
+    }
+
+    public function test_streaming_rejects_path_traversal_and_missing_files(): void
+    {
+        $owner = User::factory()->create(['status' => 'active']);
+        $owner->assignRole('owner');
+
+        $call = Call::create([
+            'caller_number' => '09121112233',
+            'callee_number' => '02188889999',
+            'direction' => CallDirectionEnum::INBOUND,
+            'type' => CallTypeEnum::MANUAL,
+            'status' => CallStatusEnum::ENDED,
+            'recording_path' => '../../.env',
+        ]);
+
+        $signedUrl = $this->actingAs($owner, 'sanctum')
+            ->getJson("/api/v1/calls/{$call->id}/recording")
+            ->assertOk()
+            ->json('recording_url');
+
+        $this->get($signedUrl)->assertNotFound();
     }
 }
