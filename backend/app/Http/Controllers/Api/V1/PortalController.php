@@ -7,6 +7,7 @@ use App\Jobs\SendSmsJob;
 use App\Models\Appointment;
 use App\Models\Contact;
 use App\Models\Invoice;
+use App\Models\PatientAccessLog;
 use App\Services\ModuleSettingsManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -167,6 +168,73 @@ final class PortalController extends Controller
                 'preferred_time' => $validated['preferred_time'] ?? 'در اولین فرصت',
                 'created_at' => now()->toIso8601String(),
             ],
+        ], 201);
+    }
+
+    public function invoices(Request $request): JsonResponse
+    {
+        $contact = $this->resolvePortalContact($request);
+        if (! $contact) {
+            return response()->json(['message' => 'نشست پورتال نامعتبر است.'], 401);
+        }
+
+        $invoices = Invoice::with(['items'])
+            ->where('contact_id', $contact->id)
+            ->orderByDesc('issue_date')
+            ->paginate(min(50, max(1, $request->integer('per_page', 15))));
+
+        return response()->json($invoices);
+    }
+
+    public function appointments(Request $request): JsonResponse
+    {
+        $contact = $this->resolvePortalContact($request);
+        if (! $contact) {
+            return response()->json(['message' => 'نشست پورتال نامعتبر است.'], 401);
+        }
+
+        $appointments = Appointment::with(['service:id,name', 'staff:id,name', 'branch:id,name'])
+            ->where('contact_id', $contact->id)
+            ->orderByDesc('starts_at')
+            ->paginate(min(50, max(1, $request->integer('per_page', 15))));
+
+        return response()->json($appointments);
+    }
+
+    public function submitIntake(Request $request): JsonResponse
+    {
+        $contact = $this->resolvePortalContact($request);
+        if (! $contact) {
+            return response()->json(['message' => 'نشست پورتال نامعتبر است.'], 401);
+        }
+
+        $validated = $request->validate([
+            'allergies' => ['nullable', 'string', 'max:1000'],
+            'medications' => ['nullable', 'string', 'max:1000'],
+            'chronic_conditions' => ['nullable', 'string', 'max:1000'],
+            'emergency_contact_name' => ['nullable', 'string', 'max:120'],
+            'emergency_contact_phone' => ['nullable', 'string', 'regex:/^09[0-9]{9}$/'],
+            'consent' => ['accepted'],
+        ]);
+
+        $intake = [
+            'allergies' => $validated['allergies'] ?? null,
+            'medications' => $validated['medications'] ?? null,
+            'chronic_conditions' => $validated['chronic_conditions'] ?? null,
+            'emergency_contact_name' => $validated['emergency_contact_name'] ?? null,
+            'emergency_contact_phone' => $validated['emergency_contact_phone'] ?? null,
+            'submitted_at' => now()->toIso8601String(),
+        ];
+
+        $customFields = is_array($contact->custom_fields) ? $contact->custom_fields : [];
+        $customFields['intake'] = $intake;
+        $contact->update(['custom_fields' => $customFields]);
+
+        PatientAccessLog::record($contact->id, 'portal_intake', $request, 'portal', null);
+
+        return response()->json([
+            'message' => 'فرم پذیرش آنلاین با موفقیت ثبت شد.',
+            'intake' => $intake,
         ], 201);
     }
 

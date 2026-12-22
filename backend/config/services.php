@@ -35,6 +35,11 @@ return [
         ],
     ],
 
+    'ai_qa' => [
+        'endpoint' => env('AI_QA_ENDPOINT', ''),
+        'api_key' => env('AI_QA_API_KEY', ''),
+    ],
+
     'voip' => [
         'webhook_secret' => env('VOIP_WEBHOOK_SECRET'),
     ],

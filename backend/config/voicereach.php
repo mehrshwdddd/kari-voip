@@ -10,6 +10,10 @@ return [
 
     'tax_percent' => (float) env('VOICEREACH_TAX_PERCENT', 9),
 
+    'plan' => [
+        'max_users' => env('VOICEREACH_PLAN_MAX_USERS'),
+    ],
+
     'security' => [
         'webhook_replay_window_seconds' => (int) env('VOICEREACH_WEBHOOK_REPLAY_WINDOW', 300),
         'portal_otp_ttl_seconds' => (int) env('VOICEREACH_PORTAL_OTP_TTL', 300),

@@ -138,118 +138,118 @@
     "semantic_hash": "fb87d7cd38698303d4e327c3a09e67fc"
   },
   "backend/app/Http/Controllers/Api/V1/AppointmentController.php": {
-    "mtime": 1797543344.6921158,
-    "seen": 1797543383.4179623,
-    "ast_hash": "9c8e81c8c58b56316049e2e13ac061f2",
+    "mtime": 1797981258.8014967,
+    "seen": 1797981710.911788,
+    "ast_hash": "bad4f2240f7ff058e012881fe31570b0",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/AuthController.php": {
-    "mtime": 1797980808.9803529,
-    "seen": 1797981093.9486563,
+    "mtime": 1797981224.379163,
+    "seen": 1797981710.9117923,
     "ast_hash": "732548cbb5fe89e6193bc461cf74fcaf",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/BranchController.php": {
-    "mtime": 1794726183.8719122,
-    "seen": 1795238783.976178,
+    "mtime": 1797981224.4814079,
+    "seen": 1797981710.9118059,
     "ast_hash": "7727c92b91a2beb5b9516f77c8bfdac4",
     "semantic_hash": "7727c92b91a2beb5b9516f77c8bfdac4"
   },
   "backend/app/Http/Controllers/Api/V1/CallController.php": {
-    "mtime": 1797980809.556386,
-    "seen": 1797981093.9486666,
-    "ast_hash": "76777db6b25da7d9866e68810449f065",
+    "mtime": 1797981258.8024993,
+    "seen": 1797981710.9118104,
+    "ast_hash": "b663e368bfe2ed280f1b5d2e7c64be9f",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/CampaignController.php": {
-    "mtime": 1797980158.6358042,
-    "seen": 1797981093.9486687,
-    "ast_hash": "078775b71c6b1869ed8da27b1d3ef15d",
+    "mtime": 1797981258.8024993,
+    "seen": 1797981710.9118142,
+    "ast_hash": "d6ac5f52cec819b5d1db4e2b4ebde90d",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/CompanyController.php": {
-    "mtime": 1794726176.7221105,
-    "seen": 1795238783.9761884,
+    "mtime": 1797981224.6143832,
+    "seen": 1797981710.9118264,
     "ast_hash": "c16c70a27743a31f528221e747d99d12",
     "semantic_hash": "c16c70a27743a31f528221e747d99d12"
   },
   "backend/app/Http/Controllers/Api/V1/ContactController.php": {
-    "mtime": 1797548216.6516755,
-    "seen": 1797548352.153614,
-    "ast_hash": "a4e08a4596fe6211b4000c52072028c4",
+    "mtime": 1797981258.8024993,
+    "seen": 1797981710.911831,
+    "ast_hash": "76b5eba58531cc2ec6bd511d850cc586",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/DeveloperController.php": {
-    "mtime": 1795887624.3142154,
-    "seen": 1795888400.0401254,
-    "ast_hash": "5736f52f2c38163e3b145dd0dca63981",
+    "mtime": 1797981258.8040147,
+    "seen": 1797981710.9118395,
+    "ast_hash": "b5e4037d1a670eec1a417605c46c92e0",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/DncController.php": {
-    "mtime": 1795068430.9266503,
-    "seen": 1795238783.9761975,
-    "ast_hash": "8942bf28897188c01d991bf303dc34e0",
-    "semantic_hash": "8942bf28897188c01d991bf303dc34e0"
+    "mtime": 1797981258.8050747,
+    "seen": 1797981710.9118433,
+    "ast_hash": "666f4c0933788e4f189e95bc4ab50c47",
+    "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/InvoiceController.php": {
-    "mtime": 1797979436.0416677,
-    "seen": 1797981093.9486992,
-    "ast_hash": "1d8c956dd816401c6ab8e528a011ecfd",
+    "mtime": 1797981258.806686,
+    "seen": 1797981710.9118643,
+    "ast_hash": "3a1595e81f452867ca975e9b843520d3",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/IvrFlowController.php": {
-    "mtime": 1797529543.9603584,
-    "seen": 1797541667.7535157,
+    "mtime": 1797981224.9216962,
+    "seen": 1797981710.9118683,
     "ast_hash": "4b24f57d847d425ad179f55a9f17ecab",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/MessagingController.php": {
-    "mtime": 1797979931.7414322,
-    "seen": 1797981093.9487116,
-    "ast_hash": "f73520a5493d285a8ea044cef2e21bf6",
+    "mtime": 1797981258.8096995,
+    "seen": 1797981710.9118867,
+    "ast_hash": "c3adc0bc9716227df85c00a931f1b826",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/ReportController.php": {
-    "mtime": 1797980004.8456643,
-    "seen": 1797981093.9487329,
+    "mtime": 1797981225.2720282,
+    "seen": 1797981710.9119232,
     "ast_hash": "07f5dd6ea15f3c3af63dfb086aedaca6",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/RoleController.php": {
-    "mtime": 1796154995.715801,
-    "seen": 1797541667.7535288,
+    "mtime": 1797981225.3169715,
+    "seen": 1797981710.9119272,
     "ast_hash": "2a8747cd5e91772d4ad76d9c3c2bb4a6",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/SetupController.php": {
-    "mtime": 1797979043.0479462,
-    "seen": 1797981093.9487379,
+    "mtime": 1797981225.3428211,
+    "seen": 1797981710.9119318,
     "ast_hash": "71706d62d0358d770495f74d502cc3a6",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/UserController.php": {
-    "mtime": 1797529373.5803564,
-    "seen": 1797541667.753538,
-    "ast_hash": "f4aecbccc410cc220e44fc2c2932c816",
+    "mtime": 1797981313.0033674,
+    "seen": 1797981710.9119577,
+    "ast_hash": "4682a769df6eb4e1f60dfa842a1737ed",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/VoipConfigController.php": {
-    "mtime": 1795002925.1017983,
-    "seen": 1795238783.9766552,
+    "mtime": 1797981225.511874,
+    "seen": 1797981710.911967,
     "ast_hash": "00999acbd7aef1e6c3fd7a7f9cbbe0bc",
     "semantic_hash": "00999acbd7aef1e6c3fd7a7f9cbbe0bc"
   },
   "backend/app/Http/Controllers/Api/V1/VoipWebhookController.php": {
-    "mtime": 1797980810.8620331,
-    "seen": 1797981093.9487593,
+    "mtime": 1797981225.5503597,
+    "seen": 1797981710.911971,
     "ast_hash": "3cfbb83d45c01e7b745a74433603ddc5",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Controller.php": {
-    "mtime": 1794726284.7668464,
-    "seen": 1795238783.9766622,
-    "ast_hash": "27901d57a11cae63eb649a00dba8a400",
-    "semantic_hash": "27901d57a11cae63eb649a00dba8a400"
+    "mtime": 1797981204.2465253,
+    "seen": 1797981710.9119754,
+    "ast_hash": "ad4834b98b98a3df1f07257e03533e38",
+    "semantic_hash": ""
   },
   "backend/app/Http/Middleware/AuditActivity.php": {
     "mtime": 1797529380.7853525,
@@ -504,9 +504,9 @@
     "semantic_hash": "e2311a87f4988821fccf2ce6ea022817"
   },
   "backend/app/Models/User.php": {
-    "mtime": 1796071670.916642,
-    "seen": 1797541667.7536414,
-    "ast_hash": "74a019731e3ef7abdd40ee3f488700d7",
+    "mtime": 1797981208.2394633,
+    "seen": 1797981710.9123695,
+    "ast_hash": "7fa7ca8763ea6d772a83c7dbfa4d9e16",
     "semantic_hash": ""
   },
   "backend/app/Models/UserSession.php": {
@@ -1074,10 +1074,10 @@
     "semantic_hash": "0edeae539f6ae15507efc0816a6b7a3f"
   },
   "backend/tests/Feature/UserTest.php": {
-    "mtime": 1794726304.2516167,
-    "seen": 1795238783.9771364,
-    "ast_hash": "8a1f2bfc2b11d2b0a264722a9e1f810c",
-    "semantic_hash": "8a1f2bfc2b11d2b0a264722a9e1f810c"
+    "mtime": 1797981228.7087018,
+    "seen": 1797981710.9131274,
+    "ast_hash": "cd71f7cf2529ad560702f0d0b603f1b0",
+    "semantic_hash": ""
   },
   "backend/tests/Feature/VoIPAdapterTest.php": {
     "mtime": 1797980147.1832275,
@@ -1584,9 +1584,9 @@
     "semantic_hash": ""
   },
   "backend/app/Services/Licensing/LicenseVerifierService.php": {
-    "mtime": 1796071626.8064969,
-    "seen": 1797541667.753688,
-    "ast_hash": "fc2ab3be76803287772cf42d8cc2afab",
+    "mtime": 1797981209.760207,
+    "seen": 1797981710.9125664,
+    "ast_hash": "657a91bd5c06355ca4416fe452cb06fb",
     "semantic_hash": ""
   },
   "backend/app/Services/Telephony/RecordingCryptoService.php": {
@@ -1662,104 +1662,104 @@
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/AutomationWorkflowController.php": {
-    "mtime": 1797979961.9541488,
-    "seen": 1797981093.9486594,
+    "mtime": 1797981224.4249701,
+    "seen": 1797981710.9117973,
     "ast_hash": "f936236aaab644a70d910e8ed862c81d",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/BookingV4Controller.php": {
-    "mtime": 1797980809.206144,
-    "seen": 1797981093.9486623,
+    "mtime": 1797981224.45884,
+    "seen": 1797981710.9118018,
     "ast_hash": "467abca7a9eb94d496e2446c66d4ec98",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/ClinicalResourceController.php": {
-    "mtime": 1797979678.8475509,
-    "seen": 1797981093.9486706,
+    "mtime": 1797981224.5813775,
+    "seen": 1797981710.9118183,
     "ast_hash": "cd1a9fc89ae0760f81ac122b45add3e6",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/ClinicalVisitController.php": {
-    "mtime": 1797980809.8169415,
-    "seen": 1797981093.948673,
+    "mtime": 1797981224.6108792,
+    "seen": 1797981710.9118223,
     "ast_hash": "0dd1c9586f2046cb926f45fe843876aa",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/FacilityProfileController.php": {
-    "mtime": 1797529552.3510587,
-    "seen": 1797541667.7535126,
+    "mtime": 1797981224.7700162,
+    "seen": 1797981710.9118478,
     "ast_hash": "c44964ff4852a4d727f8e6a374cb6fc3",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/MedicalIntelligenceController.php": {
-    "mtime": 1797529553.595035,
-    "seen": 1797541667.753517,
+    "mtime": 1797981225.020193,
+    "seen": 1797981710.9118824,
     "ast_hash": "a2a4493295d43f71c32b7624f691291c",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/ModuleSettingsController.php": {
-    "mtime": 1797529381.9619021,
-    "seen": 1797541667.753521,
+    "mtime": 1797981225.0742457,
+    "seen": 1797981710.9118912,
     "ast_hash": "afb680f71429a166382265c34c43d7dc",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/NotificationController.php": {
-    "mtime": 1796151431.835734,
-    "seen": 1797541667.7535226,
-    "ast_hash": "e3482f4cc012621b9541842a0f37f59c",
+    "mtime": 1797981258.810699,
+    "seen": 1797981710.9118955,
+    "ast_hash": "f9313b7af1970206dc9e1dda9cfadce7",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/NotificationV4Controller.php": {
-    "mtime": 1797980002.7645888,
-    "seen": 1797981093.9487193,
+    "mtime": 1797981225.1313913,
+    "seen": 1797981710.9119,
     "ast_hash": "85984d7b22d800ab2b8ecd2f9050342a",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/PortalController.php": {
-    "mtime": 1797542378.1320899,
-    "seen": 1797542753.5162554,
+    "mtime": 1797981225.2070675,
+    "seen": 1797981710.9119139,
     "ast_hash": "91df81e73a38fc7f908e2f929e14caa0",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/ReceptionQueueController.php": {
-    "mtime": 1797981007.9978547,
-    "seen": 1797981093.9487307,
+    "mtime": 1797981225.2417545,
+    "seen": 1797981710.911919,
     "ast_hash": "06bda276358e81517757d67a6f13ad27",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/SmsV4Controller.php": {
-    "mtime": 1797980296.52905,
-    "seen": 1797981093.9487407,
+    "mtime": 1797981225.3741105,
+    "seen": 1797981710.911936,
     "ast_hash": "9d288c5035044ea1166a97a512b92fa7",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/StatefulWorkflowController.php": {
-    "mtime": 1797980923.2210872,
-    "seen": 1797981093.9487429,
+    "mtime": 1797981225.4041612,
+    "seen": 1797981710.9119396,
     "ast_hash": "13e492c56b1fc64ef8a078a91eaaacfd",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/StatusBuilderController.php": {
-    "mtime": 1797529546.8492482,
-    "seen": 1797541667.7535346,
+    "mtime": 1797981225.408594,
+    "seen": 1797981710.9119442,
     "ast_hash": "1a0093eceaf2b06ad70a13d9e363eb90",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/TaskController.php": {
-    "mtime": 1797980810.703671,
-    "seen": 1797981093.9487479,
-    "ast_hash": "c76930d3967e9605c7a5bca4f0f9dfbd",
+    "mtime": 1797981258.8126986,
+    "seen": 1797981710.9119484,
+    "ast_hash": "94227b1077412fd60d0c245eef7fd968",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/TreasurySettingsController.php": {
-    "mtime": 1797979364.9375532,
-    "seen": 1797981093.94875,
+    "mtime": 1797981225.4688158,
+    "seen": 1797981710.9119532,
     "ast_hash": "57b1eda74a227ed9ce6ad0c5ba30ec56",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/UserProfileController.php": {
-    "mtime": 1797980810.789678,
-    "seen": 1797981093.9487548,
+    "mtime": 1797981225.5077147,
+    "seen": 1797981710.9119632,
     "ast_hash": "94c24a9167df7f9c0526f34924db480b",
     "semantic_hash": ""
   },
@@ -1782,9 +1782,9 @@
     "semantic_hash": ""
   },
   "backend/app/Http/Requests/UpdatePasswordRequest.php": {
-    "mtime": 1796071546.123694,
-    "seen": 1797541667.7535558,
-    "ast_hash": "05379a70b2eb25959ae344ae9de6903a",
+    "mtime": 1797981206.4951713,
+    "seen": 1797981710.9120219,
+    "ast_hash": "06fb508676f0d444f3b427fd01ec9ca9",
     "semantic_hash": ""
   },
   "backend/app/Http/Requests/UpdateProfileRequest.php": {
@@ -2118,9 +2118,9 @@
     "semantic_hash": ""
   },
   "frontend/playwright.config.ts": {
-    "mtime": 1796072377.9136155,
-    "seen": 1797541667.7538435,
-    "ast_hash": "124f6bba9be1b7dbb743af86ee00478c",
+    "mtime": 1797981230.271977,
+    "seen": 1797981710.9132054,
+    "ast_hash": "06fc2040eea7a8dcb302a7f9de68700a",
     "semantic_hash": ""
   },
   "frontend/src/components/appointments/BookingSlotAndWaitlistStudio.tsx": {
@@ -2394,8 +2394,8 @@
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/PaymentGatewayController.php": {
-    "mtime": 1797542313.312882,
-    "seen": 1797542753.5162535,
+    "mtime": 1797981225.1766503,
+    "seen": 1797981710.9119098,
     "ast_hash": "d8c3ebdc3e8f0642f2bb78582f23a61a",
     "semantic_hash": ""
   },
@@ -2406,15 +2406,15 @@
     "semantic_hash": ""
   },
   "backend/tests/Feature/Phase1IntegrityTest.php": {
-    "mtime": 1797543166.420338,
-    "seen": 1797543259.7480235,
+    "mtime": 1797981571.6731794,
+    "seen": 1797981710.9130576,
     "ast_hash": "05956c1615f34834c20b2c3286c389bc",
     "semantic_hash": ""
   },
   ".github/workflows/ci.yml": {
-    "mtime": 1797547248.4233968,
-    "seen": 1797547478.9883375,
-    "ast_hash": "e2ec647422fe77252a8edcedb34f4aa0",
+    "mtime": 1797981231.9743092,
+    "seen": 1797981710.9116216,
+    "ast_hash": "69bb2cb4344f8ec7b976231e70b83f18",
     "semantic_hash": ""
   },
   "backend/app/Console/Commands/VoiceReachRestoreCommand.php": {
@@ -2424,8 +2424,8 @@
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/ObservabilityController.php": {
-    "mtime": 1797542952.1527479,
-    "seen": 1797543259.7476945,
+    "mtime": 1797981225.150481,
+    "seen": 1797981710.911905,
     "ast_hash": "d757b89aff9283c6d8c78d06d58546aa",
     "semantic_hash": ""
   },
@@ -2466,9 +2466,9 @@
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/LedgerController.php": {
-    "mtime": 1797979960.457779,
-    "seen": 1797981093.9487069,
-    "ast_hash": "8c2b26e73a56923910e446af9dd4baab",
+    "mtime": 1797981258.8086984,
+    "seen": 1797981710.9118779,
+    "ast_hash": "d6db9c84b2dba00fdea2d9e0dbe10051",
     "semantic_hash": ""
   },
   "backend/app/Models/JournalEntry.php": {
@@ -2514,9 +2514,9 @@
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/LeadController.php": {
-    "mtime": 1797544789.9965508,
-    "seen": 1797545303.6883247,
-    "ast_hash": "7473c3c9c1c10ec8c1f044b0e6ee5ae5",
+    "mtime": 1797981258.8077023,
+    "seen": 1797981710.9118729,
+    "ast_hash": "470cf1fc8c07250d572c6702efbd1e01",
     "semantic_hash": ""
   },
   "backend/app/Models/Lead.php": {
@@ -2568,9 +2568,9 @@
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/CreditNoteController.php": {
-    "mtime": 1797545885.6790254,
-    "seen": 1797545994.17715,
-    "ast_hash": "73937cfac061e60a7ecff3486b25e2df",
+    "mtime": 1797981258.8040147,
+    "seen": 1797981710.9118354,
+    "ast_hash": "3571b650d1a3fab4fb5e47d50e948fdb",
     "semantic_hash": ""
   },
   "backend/app/Services/Billing/CreditNoteService.php": {
@@ -2610,21 +2610,21 @@
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/FeedbackController.php": {
-    "mtime": 1797547683.0854123,
-    "seen": 1797547720.304967,
+    "mtime": 1797981224.7970917,
+    "seen": 1797981710.9118524,
     "ast_hash": "4dec135fe4c9f233ae66ec15fbccc18c",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/HealthController.php": {
-    "mtime": 1797546459.726953,
-    "seen": 1797547478.9884245,
+    "mtime": 1797981224.8253338,
+    "seen": 1797981710.9118564,
     "ast_hash": "df533fd3c851880c12ab7265c1fe4232",
     "semantic_hash": ""
   },
   "backend/app/Http/Controllers/Api/V1/InboxController.php": {
-    "mtime": 1797547971.0742178,
-    "seen": 1797548000.317001,
-    "ast_hash": "1a4289d2e116cc67be3b0a6199e3fafd",
+    "mtime": 1797981258.806686,
+    "seen": 1797981710.9118605,
+    "ast_hash": "30e3a7640197d8f67b95412845d48e95",
     "semantic_hash": ""
   },
   "backend/app/Models/Conversation.php": {
@@ -2763,6 +2763,12 @@
     "mtime": 1797980813.985515,
     "seen": 1797981093.9493427,
     "ast_hash": "6c704992ae2226737deb6157f651c9e3",
+    "semantic_hash": ""
+  },
+  "backend/tests/Feature/Phase1HardeningTest.php": {
+    "mtime": 1797981579.14312,
+    "seen": 1797981710.9130518,
+    "ast_hash": "7334b1de9eec9902bbde1173949f2e27",
     "semantic_hash": ""
   },
   "frontend/package-lock.json": {

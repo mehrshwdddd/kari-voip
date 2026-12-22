@@ -8,6 +8,7 @@ use App\Models\Contact;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Services\Accounting\LedgerService;
+use App\Services\CRM\LoyaltyService;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -666,6 +667,20 @@ final class PaymentService
         ]);
 
         app(LedgerService::class)->postPaymentReceived($payment, $lockedInvoice, $userId);
+
+        // Loyalty club: 1 point per 10,000 currency units of confirmed payments.
+        // Amounts are stored in minor units (1/100), so 10,000 units = 1,000,000 minor.
+        $points = intdiv($amountMinor, 1000000);
+        if ($points > 0) {
+            app(LoyaltyService::class)->award(
+                $lockedContact,
+                $points,
+                'امتیاز پرداخت فاکتور '.$lockedInvoice->invoice_number,
+                $userId,
+                'payment',
+                $payment->id
+            );
+        }
     }
 
     private function toGatewayRial(int $amountMinor, string $currency): int

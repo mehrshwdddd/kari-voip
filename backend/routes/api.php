@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\AutomationWorkflowController;
 use App\Http\Controllers\Api\V1\BookingV4Controller;
 use App\Http\Controllers\Api\V1\BranchController;
 use App\Http\Controllers\Api\V1\CallController;
+use App\Http\Controllers\Api\V1\CallQaController;
 use App\Http\Controllers\Api\V1\CampaignController;
 use App\Http\Controllers\Api\V1\ClinicalResourceController;
 use App\Http\Controllers\Api\V1\ClinicalVisitController;
@@ -19,10 +20,12 @@ use App\Http\Controllers\Api\V1\FacilityProfileController;
 use App\Http\Controllers\Api\V1\FeedbackController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\InboxController;
+use App\Http\Controllers\Api\V1\InsuranceController;
 use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\IvrFlowController;
 use App\Http\Controllers\Api\V1\LeadController;
 use App\Http\Controllers\Api\V1\LedgerController;
+use App\Http\Controllers\Api\V1\LoyaltyController;
 use App\Http\Controllers\Api\V1\MedicalIntelligenceController;
 use App\Http\Controllers\Api\V1\MessagingController;
 use App\Http\Controllers\Api\V1\ModuleSettingsController;
@@ -40,6 +43,7 @@ use App\Http\Controllers\Api\V1\StatefulWorkflowController;
 use App\Http\Controllers\Api\V1\StatusBuilderController;
 use App\Http\Controllers\Api\V1\TaskController;
 use App\Http\Controllers\Api\V1\TreasurySettingsController;
+use App\Http\Controllers\Api\V1\TreatmentPlanController;
 use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Controllers\Api\V1\UserProfileController;
 use App\Http\Controllers\Api\V1\VoipConfigController;
@@ -110,6 +114,9 @@ Route::prefix('portal')->group(function () {
     Route::post('otp/verify', [PortalController::class, 'verifyOtp'])->middleware('throttle:auth');
     Route::get('overview', [PortalController::class, 'overview'])->middleware('throttle:api');
     Route::post('callback', [PortalController::class, 'requestCallback'])->middleware('throttle:api');
+    Route::get('invoices', [PortalController::class, 'invoices'])->middleware('throttle:api');
+    Route::get('appointments', [PortalController::class, 'appointments'])->middleware('throttle:api');
+    Route::post('intake', [PortalController::class, 'submitIntake'])->middleware('throttle:api');
 });
 
 // Authenticated Routes
@@ -267,6 +274,15 @@ Route::middleware(['auth:sanctum', 'throttle:api', 'audit', ConcurrentSessionMid
     Route::post('contacts/{contact}/notes', [ContactController::class, 'addNote']);
     Route::post('contacts/{contact}/wallet/topup', [InvoiceController::class, 'topupWallet']);
     Route::get('contacts/{contact}/files', [ContactFileController::class, 'index']);
+    Route::get('contacts/{contact}/loyalty', [LoyaltyController::class, 'history']);
+    Route::post('contacts/{contact}/loyalty/earn', [LoyaltyController::class, 'earn']);
+    Route::post('contacts/{contact}/loyalty/redeem', [LoyaltyController::class, 'redeem']);
+    Route::post('contacts/{contact}/insurance', [InsuranceController::class, 'attachToContact']);
+    Route::get('contacts/{contact}/treatment-plans', [TreatmentPlanController::class, 'index']);
+    Route::post('contacts/{contact}/treatment-plans', [TreatmentPlanController::class, 'store']);
+    Route::put('treatment-plan-items/{item}', [TreatmentPlanController::class, 'updateItem']);
+    Route::apiResource('insurances', InsuranceController::class)->except(['show']);
+    Route::post('invoices/{invoice}/apply-insurance', [InsuranceController::class, 'applyToInvoice']);
     Route::post('contacts/{contact}/files', [ContactFileController::class, 'store']);
     Route::get('contacts/{contact}/files/{file}/download', [ContactFileController::class, 'download']);
     Route::delete('contacts/{contact}/files/{file}', [ContactFileController::class, 'destroy']);
@@ -293,6 +309,8 @@ Route::middleware(['auth:sanctum', 'throttle:api', 'audit', ConcurrentSessionMid
         Route::post('{call}/recording/stop', [CallController::class, 'stopRecording']);
         Route::post('{call}/disposition', [CallController::class, 'disposition']);
         Route::post('{call}/note', [CallController::class, 'addNote']);
+        Route::get('{call}/qa', [CallQaController::class, 'index']);
+        Route::post('{call}/qa', [CallQaController::class, 'store']);
         Route::get('{call}/recording', [CallController::class, 'recordingUrl']);
     });
 
