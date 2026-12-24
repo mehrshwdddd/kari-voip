@@ -213,10 +213,10 @@ export const DeveloperPage: React.FC = () => {
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex items-center gap-1.5 p-1 bg-gray-100 dark:bg-gray-800 rounded-xl">
+        <div className="flex w-full max-w-full items-center gap-1.5 overflow-x-auto rounded-2xl bg-gray-100 p-1 dark:bg-gray-800 [scrollbar-width:none] sm:w-auto">
           <button
             onClick={() => setActiveTab('tokens')}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+            className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-1.5 text-sm font-medium transition-colors ${
               activeTab === 'tokens'
                 ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-xs'
                 : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
@@ -227,7 +227,7 @@ export const DeveloperPage: React.FC = () => {
           </button>
           <button
             onClick={() => setActiveTab('webhooks')}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+            className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-1.5 text-sm font-medium transition-colors ${
               activeTab === 'webhooks'
                 ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-xs'
                 : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
@@ -238,7 +238,7 @@ export const DeveloperPage: React.FC = () => {
           </button>
           <button
             onClick={() => setActiveTab('audit')}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+            className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-1.5 text-sm font-medium transition-colors ${
               activeTab === 'audit'
                 ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-xs'
                 : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
@@ -249,7 +249,7 @@ export const DeveloperPage: React.FC = () => {
           </button>
           <button
             onClick={() => setActiveTab('health')}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+            className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-1.5 text-sm font-medium transition-colors ${
               activeTab === 'health'
                 ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-xs'
                 : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
@@ -273,7 +273,7 @@ export const DeveloperPage: React.FC = () => {
       {/* ========================================================================= */}
       {activeTab === 'tokens' && (
         <div className="space-y-4">
-          <div className="flex justify-between items-center">
+          <div className="flex flex-wrap justify-between items-center gap-3">
             <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
               کلیدهای احراز هویت Sanctum (Bearer Token)
             </h2>
@@ -340,7 +340,7 @@ export const DeveloperPage: React.FC = () => {
       {/* ========================================================================= */}
       {activeTab === 'webhooks' && (
         <div className="space-y-4">
-          <div className="flex justify-between items-center">
+          <div className="flex flex-wrap justify-between items-center gap-3">
             <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
               وب‌هوک‌های امن رویدادمحور (Webhook Dispatcher)
             </h2>

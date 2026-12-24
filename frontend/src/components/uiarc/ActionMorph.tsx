@@ -51,7 +51,7 @@ export const ActionMorph: React.FC = () => {
   return (
     <div
       dir="rtl"
-      className="fixed bottom-24 left-4 md:bottom-6 md:left-6 z-40 flex flex-col items-end gap-2"
+      className="fixed bottom-6 left-6 z-40 hidden flex-col items-end gap-2 md:flex"
     >
       <AnimatePresence>
         {stage === 'menu' && (

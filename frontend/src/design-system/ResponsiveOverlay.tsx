@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Modal, Drawer } from '@heroui/react'
+import { XMarkIcon } from '@heroicons/react/24/outline'
+import { cn } from '../lib/utils'
 
 interface ResponsiveOverlayProps {
   isOpen: boolean
@@ -12,9 +14,8 @@ interface ResponsiveOverlayProps {
 }
 
 /**
- * Enterprise Responsive Overlay (HeroUI v3):
- * - Desktop (>=768px): HeroUI v3 Modal (centered, focus-trapped, ESC-closable)
- * - Mobile (<768px): HeroUI v3 Bottom-Sheet Drawer sliding smoothly from bottom with handle & safe-area padding
+ * Responsive overlay with a fixed header, scrollable body and safe-area aware
+ * footer so actions never get clipped on phones or short desktop windows.
  */
 export const ResponsiveOverlay: React.FC<ResponsiveOverlayProps> = ({
   isOpen,
@@ -39,6 +40,27 @@ export const ResponsiveOverlay: React.FC<ResponsiveOverlayProps> = ({
     return () => mq.removeEventListener('change', onChange)
   }, [])
 
+  const header = (title || description) && (
+    <div className="flex items-start justify-between gap-3 text-right">
+      <div className="min-w-0 flex-1 space-y-1">
+        {title && (
+          <h2 className="truncate text-[15px] font-black text-slate-900 dark:text-slate-50">{title}</h2>
+        )}
+        {description && (
+          <p className="text-[11px] leading-5 text-slate-500 dark:text-slate-400">{description}</p>
+        )}
+      </div>
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="بستن پنجره"
+        className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-slate-200/80 bg-slate-100 text-slate-500 transition-colors hover:bg-slate-200 hover:text-slate-900 dark:border-white/[0.08] dark:bg-white/[0.05] dark:text-slate-300 dark:hover:bg-white/[0.1] dark:hover:text-white"
+      >
+        <XMarkIcon className="h-4 w-4" />
+      </button>
+    </div>
+  )
+
   if (isMobile) {
     return (
       <Drawer.Backdrop
@@ -51,30 +73,25 @@ export const ResponsiveOverlay: React.FC<ResponsiveOverlayProps> = ({
       >
         <Drawer.Content
           placement="bottom"
-          className="rounded-t-3xl max-h-[90dvh] bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 pb-[env(safe-area-inset-bottom)]"
+          className="max-h-[92dvh] rounded-t-[28px] border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl dark:border-white/[0.08] dark:bg-[#1B1D20]"
         >
-          <Drawer.Dialog className="outline-none" dir="rtl">
-            <Drawer.Handle />
+          <Drawer.Dialog
+            className="flex max-h-[92dvh] flex-col overflow-hidden outline-none"
+            dir="rtl"
+          >
+            <div className="flex shrink-0 justify-center pb-1 pt-2.5">
+              <Drawer.Handle className="h-1.5 w-10 rounded-full bg-slate-300 dark:bg-white/20" />
+            </div>
             {(title || description) && (
-              <Drawer.Header className="flex flex-col gap-1 pb-2 text-right">
-                <div className="flex items-center justify-between gap-2">
-                  {title && (
-                    <Drawer.Heading className="text-base font-extrabold text-slate-900 dark:text-slate-100">
-                      {title}
-                    </Drawer.Heading>
-                  )}
-                  <Drawer.CloseTrigger />
-                </div>
-                {description && (
-                  <p className="text-xs font-normal text-slate-500 dark:text-slate-400">
-                    {description}
-                  </p>
-                )}
-              </Drawer.Header>
+              <div className="shrink-0 border-b border-slate-100 px-4 pb-3 pt-1 dark:border-white/[0.06]">
+                {header}
+              </div>
             )}
-            <Drawer.Body className="overflow-y-auto py-3">{children}</Drawer.Body>
+            <Drawer.Body className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 text-right">
+              {children}
+            </Drawer.Body>
             {footer && (
-              <Drawer.Footer className="border-t border-slate-100 dark:border-slate-800">
+              <Drawer.Footer className="shrink-0 border-t border-slate-100 bg-white px-4 py-3 dark:border-white/[0.06] dark:bg-[#1B1D20]">
                 {footer}
               </Drawer.Footer>
             )}
@@ -96,28 +113,21 @@ export const ResponsiveOverlay: React.FC<ResponsiveOverlayProps> = ({
       <Modal.Container size={heroSize} scroll="inside">
         <Modal.Dialog
           dir="rtl"
-          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl outline-none"
+          className={cn(
+            'flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-[28px] border border-slate-200/80 bg-white shadow-2xl outline-none dark:border-white/[0.08] dark:bg-[#1B1D20]',
+            (size === 'xl' || size === '2xl') && 'sm:max-w-[760px]'
+          )}
         >
           {(title || description) && (
-            <Modal.Header className="flex flex-col gap-1 border-b border-slate-100 dark:border-slate-800 text-right">
-              <div className="flex items-center justify-between gap-2">
-                {title && (
-                  <Modal.Heading className="text-base font-extrabold text-slate-900 dark:text-slate-100">
-                    {title}
-                  </Modal.Heading>
-                )}
-                <Modal.CloseTrigger />
-              </div>
-              {description && (
-                <p className="text-xs font-normal text-slate-500 dark:text-slate-400">
-                  {description}
-                </p>
-              )}
+            <Modal.Header className="shrink-0 border-b border-slate-100 px-5 py-4 text-right dark:border-white/[0.06]">
+              {header}
             </Modal.Header>
           )}
-          <Modal.Body className="py-5">{children}</Modal.Body>
+          <Modal.Body className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 text-right">
+            {children}
+          </Modal.Body>
           {footer && (
-            <Modal.Footer className="border-t border-slate-100 dark:border-slate-800">
+            <Modal.Footer className="shrink-0 border-t border-slate-100 px-5 py-3 dark:border-white/[0.06]">
               {footer}
             </Modal.Footer>
           )}

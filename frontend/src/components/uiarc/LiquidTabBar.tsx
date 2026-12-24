@@ -19,8 +19,8 @@ interface LiquidTabBarProps {
 }
 
 /**
- * 100% RTL-native Liquid Glass Tab Bar (inspired by UIArc liquid-tab-bar):
- * Uses Framer Motion shared `layoutId` spring lens so it glides smoothly in RTL without physical clip-path bugs.
+ * RTL liquid tab bar. Stays on one horizontal scrollable row on phones so
+ * multi-tab pages never turn into tall stacked blocks.
  */
 export const LiquidTabBar: React.FC<LiquidTabBarProps> = ({
   items,
@@ -34,7 +34,7 @@ export const LiquidTabBar: React.FC<LiquidTabBarProps> = ({
       role="tablist"
       dir="rtl"
       className={cn(
-        'inline-flex flex-wrap items-center gap-1 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 bg-slate-100/85 dark:bg-slate-800/75 p-1 backdrop-blur-xl',
+        'flex w-full max-w-full items-center gap-1 overflow-x-auto rounded-2xl border border-slate-200/80 bg-slate-100/80 p-1 backdrop-blur-xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden dark:border-white/[0.07] dark:bg-[#1E2022]/90 md:inline-flex md:w-auto',
         className
       )}
     >
@@ -48,17 +48,17 @@ export const LiquidTabBar: React.FC<LiquidTabBarProps> = ({
             aria-selected={isActive}
             onClick={() => onChange(item.id)}
             className={cn(
-              'relative flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-extrabold transition-colors cursor-pointer select-none',
+              'relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-[11px] font-bold transition-colors cursor-pointer select-none sm:px-3.5 sm:text-xs sm:font-extrabold',
               isActive
                 ? 'text-white'
-                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                : 'text-slate-600 hover:bg-white/70 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/[0.05] dark:hover:text-white'
             )}
           >
             {isActive && (
               <motion.span
                 layoutId={layoutId}
                 transition={{ type: 'spring', stiffness: 440, damping: 32 }}
-                className="absolute inset-0 rounded-xl bg-blue-600 shadow-sm"
+                className="absolute inset-0 rounded-xl bg-gradient-to-l from-[#8C7BFF] to-[#6D5CE7] shadow-[0_6px_18px_rgba(140,123,255,0.35)]"
               />
             )}
             <span className="relative z-10 flex items-center gap-1.5">
@@ -70,7 +70,7 @@ export const LiquidTabBar: React.FC<LiquidTabBarProps> = ({
                     'rounded-full px-1.5 py-0.5 text-[10px] font-black leading-none',
                     isActive
                       ? 'bg-white/25 text-white'
-                      : 'bg-blue-600/12 text-blue-600 dark:text-blue-400'
+                      : 'bg-[#8C7BFF]/15 text-[#6D5CE7] dark:text-[#C4BAFF]'
                   )}
                 >
                   {toPersianDigits(item.badge)}

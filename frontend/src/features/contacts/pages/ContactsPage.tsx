@@ -24,6 +24,7 @@ import { toPersianDigits } from '../../../lib/numerals'
 import { formatToman } from '../../../lib/currency'
 import { fa } from '../../../i18n/fa'
 import type { Contact, Branch, PaginatedResponse } from '../../../types'
+import { Select } from '../../../components/ui/Select'
 
 const STATUS_MAP: Record<string, { label: string; color: 'success' | 'warning' | 'danger' | 'default' }> = {
   active: { label: 'فعال', color: 'success' },
@@ -266,7 +267,7 @@ export const ContactsPage: React.FC = () => {
           setPage(1)
         }}
       >
-        <select
+        <Select
           value={selectedBranch}
           onChange={(e) => {
             setSelectedBranch(e.target.value)
@@ -280,9 +281,9 @@ export const ContactsPage: React.FC = () => {
               {b.name}
             </option>
           ))}
-        </select>
+        </Select>
 
-        <select
+        <Select
           value={selectedStatus}
           onChange={(e) => {
             setSelectedStatus(e.target.value)
@@ -295,7 +296,7 @@ export const ContactsPage: React.FC = () => {
           <option value="vip">مشتری ویژه (VIP)</option>
           <option value="lead">سرنخ جدید</option>
           <option value="blocked">مسدود</option>
-        </select>
+        </Select>
       </ResponsiveFilterBar>
 
       {/* Responsive Table (Desktop) / Card List (Mobile) — ZERO DOM nesting bugs */}
@@ -424,7 +425,7 @@ export const ContactsPage: React.FC = () => {
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                 شعبه مرتبط
               </label>
-              <select
+              <Select
                 value={contactBranchId}
                 onChange={(e) => setContactBranchId(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-blue-500"
@@ -435,14 +436,14 @@ export const ContactsPage: React.FC = () => {
                     {b.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             <div className="space-y-1.5">
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                 وضعیت مشتری
               </label>
-              <select
+              <Select
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-blue-500"
@@ -450,7 +451,7 @@ export const ContactsPage: React.FC = () => {
                 <option value="active">فعال</option>
                 <option value="vip">مشتری ویژه (VIP)</option>
                 <option value="lead">سرنخ جدید</option>
-              </select>
+              </Select>
             </div>
           </div>
 

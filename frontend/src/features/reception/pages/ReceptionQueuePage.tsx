@@ -12,6 +12,7 @@ import { apiClient } from '../../../lib/api/client'
 import { LiquidTabBar } from '../../../components/uiarc/LiquidTabBar'
 import { notify } from '../../../lib/notify'
 import { toPersianDigits } from '../../../lib/numerals'
+import { Select } from '../../../components/ui/Select'
 
 interface QueueAppointment {
   id: number
@@ -242,7 +243,7 @@ export const ReceptionQueuePage: React.FC = () => {
                 onChange={(e) => setResName(e.target.value)}
                 className="h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 text-xs"
               />
-              <select
+              <Select
                 value={resType}
                 onChange={(e) => setResType(e.target.value as any)}
                 className="h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 text-xs font-bold"
@@ -250,7 +251,7 @@ export const ReceptionQueuePage: React.FC = () => {
                 {Object.entries(RESOURCE_TYPE_LABELS).map(([k, l]) => (
                   <option key={k} value={k}>{l}</option>
                 ))}
-              </select>
+              </Select>
               <input
                 placeholder="بخش / دپارتمان (اختیاری)"
                 value={resDept}

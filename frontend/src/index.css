@@ -311,3 +311,94 @@ input[type="checkbox"] {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--text-muted);
 }
+
+/* -------------------------------------------------------------
+   Unified form controls + overlay surfaces (light & dark)
+------------------------------------------------------------- */
+@layer base {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='hidden']):not([type='file']),
+  textarea {
+    border-radius: 1rem;
+    border: 1px solid #e2e8f0;
+    background-color: #ffffff;
+    color: #0f172a;
+    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+  }
+  textarea {
+    line-height: 1.9;
+  }
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='hidden']):not([type='file']):focus,
+  textarea:focus {
+    outline: none;
+    border-color: #8c7bff;
+    box-shadow: 0 0 0 3px rgba(140, 123, 255, 0.22);
+  }
+  .dark input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='hidden']):not([type='file']),
+  .dark textarea {
+    border-color: rgba(255, 255, 255, 0.09);
+    background-color: #141517;
+    color: #f8fafc;
+  }
+  .dark input::placeholder,
+  .dark textarea::placeholder {
+    color: #6c7078;
+  }
+  .dark [data-slot='modal-dialog'],
+  .dark [data-slot='drawer-content'] {
+    background-color: #1b1d20;
+    border-color: rgba(255, 255, 255, 0.09);
+  }
+  input[type='color'] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    height: 44px;
+    padding: 4px;
+    border-radius: 1rem;
+    border: 1px solid #e2e8f0;
+    background-color: #ffffff;
+    cursor: pointer;
+  }
+  input[type='color']::-webkit-color-swatch-wrapper {
+    padding: 0;
+  }
+  input[type='color']::-webkit-color-swatch {
+    border: none;
+    border-radius: 0.75rem;
+  }
+  .dark input[type='color'] {
+    border-color: rgba(255, 255, 255, 0.09);
+    background-color: #141517;
+  }
+}
+
+/* Keep modal form action rows reachable on phones */
+@media (max-width: 767px) {
+  [role='dialog'] form > div:last-of-type:has(> button) {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin-top: 0.75rem;
+    padding: 0.75rem 0 0.25rem;
+    background: #ffffff;
+    border-top: 1px solid #f1f5f9;
+  }
+  .dark [role='dialog'] form > div:last-of-type:has(> button) {
+    background: #1b1d20;
+    border-color: rgba(255, 255, 255, 0.07);
+  }
+}
+
+main {
+  min-width: 0;
+}
+
+@media (max-width: 767px) {
+  html,
+  body {
+    overflow-x: hidden;
+  }
+  main {
+    overflow-x: clip;
+  }
+}

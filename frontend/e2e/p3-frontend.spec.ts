@@ -323,8 +323,10 @@ test.describe('P3 frontend screens', () => {
     await expect(page.getByTestId('insurance-row')).toHaveCount(2)
 
     const selects = page.getByRole('combobox')
-    await selects.nth(2).selectOption('21')
-    await selects.nth(3).selectOption('1')
+    await selects.nth(2).click()
+    await page.getByRole('option', { name: /INV-2026-021/ }).click()
+    await selects.nth(3).click()
+    await page.getByRole('option', { name: 'بیمه تکمیلی' }).click()
     await page.getByRole('button', { name: 'اعمال سهم بیمه' }).click()
 
     const result = page.getByTestId('insurance-apply-result')
@@ -380,8 +382,8 @@ test.describe('P3 frontend screens', () => {
     await mockP3Api(page)
     await page.goto('/calls')
 
-    await expect(page.getByText('سارا محمدی').first()).toBeVisible({ timeout: 15000 })
-    await page.getByRole('button', { name: 'ارزیابی کیفیت' }).first().click()
+    await expect(page.getByText('سارا محمدی').filter({ visible: true }).first()).toBeVisible({ timeout: 15000 })
+    await page.getByRole('button', { name: 'ارزیابی کیفیت' }).filter({ visible: true }).first().click()
 
     await expect(page.getByText('ارزیابی کیفیت تماس (Call QA)')).toBeVisible()
     await expect(page.getByTestId('call-qa-item')).toHaveCount(1)

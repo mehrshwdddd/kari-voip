@@ -34,6 +34,8 @@ import type {
   Contact,
   PaginatedResponse,
 } from '../../../types'
+import { Select } from '../../../components/ui/Select'
+import { LiquidTabBar } from '../../../components/uiarc/LiquidTabBar'
 
 interface CreditNoteItem {
   id: number
@@ -301,59 +303,27 @@ export const InvoicesPage: React.FC = () => {
       )}
 
       {/* Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800">
-        <button
-          type="button"
-          onClick={() => setActiveTab('invoices')}
-          className={`flex items-center gap-2 pb-3 px-4 text-xs font-bold border-b-2 transition-all cursor-pointer ${
-            activeTab === 'invoices'
-              ? 'border-blue-600 text-blue-600'
-              : 'border-transparent text-slate-400 hover:text-slate-600'
-          }`}
-        >
-          <Receipt className="h-4 w-4" />
-          <span>{fa.billing.tabInvoices}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('accounting')}
-          className={`flex items-center gap-2 pb-3 px-4 text-xs font-bold border-b-2 transition-all cursor-pointer ${
-            activeTab === 'accounting'
-              ? 'border-blue-600 text-blue-600'
-              : 'border-transparent text-slate-400 hover:text-slate-600'
-          }`}
-        >
-          <BookOpen className="h-4 w-4" />
-          <span>{fa.billing.tabAccounting}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('credit_notes')}
-          className={`flex items-center gap-2 pb-3 px-4 text-xs font-bold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
-            activeTab === 'credit_notes'
-              ? 'border-blue-600 text-blue-600'
-              : 'border-transparent text-slate-400 hover:text-slate-600'
-          }`}
-        >
-          <RotateCcw className="h-4 w-4" />
-          <span>اعتبارنامه‌ها و بازپرداخت‌ها</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('pdf_studio')}
-          className={`flex items-center gap-2 pb-3 px-4 text-xs font-bold border-b-2 transition-all cursor-pointer ${
-            activeTab === 'pdf_studio'
-              ? 'border-blue-600 text-blue-600'
-              : 'border-transparent text-slate-400 hover:text-slate-600'
-          }`}
-        >
-          <Printer className="h-4 w-4" />
-          <span>تنظیمات قالب PDF، لوگو و هویت شرکت</span>
-        </button>
-      </div>
+      <LiquidTabBar
+        layoutId="billing-tabs"
+        activeId={activeTab}
+        onChange={(id) =>
+          setActiveTab(id as 'invoices' | 'accounting' | 'credit_notes' | 'pdf_studio')
+        }
+        items={[
+          { id: 'invoices', label: fa.billing.tabInvoices, icon: <Receipt className="h-4 w-4" /> },
+          { id: 'accounting', label: fa.billing.tabAccounting, icon: <BookOpen className="h-4 w-4" /> },
+          {
+            id: 'credit_notes',
+            label: 'اعتبارنامه‌ها و بازپرداخت‌ها',
+            icon: <RotateCcw className="h-4 w-4" />,
+          },
+          {
+            id: 'pdf_studio',
+            label: 'تنظیمات قالب PDF و هویت شرکت',
+            icon: <Printer className="h-4 w-4" />,
+          },
+        ]}
+      />
 
       {activeTab === 'pdf_studio' && (
         <Card className="p-6">
@@ -377,7 +347,81 @@ export const InvoicesPage: React.FC = () => {
               />
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+              <div className="space-y-3 p-3 md:hidden">
+                {invoices.map((inv) => (
+                  <div
+                    key={inv.id}
+                    data-testid="invoice-mobile-card"
+                    className="space-y-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-white/[0.07] dark:bg-[#181A1C]"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-bold text-[#6D5CE7] dark:text-[#C4BAFF]">
+                        {inv.invoice_number}
+                      </span>
+                      {inv.status === 'paid' ? (
+                        <Badge variant="success">{fa.billing.statusPaid}</Badge>
+                      ) : inv.status === 'partial' ? (
+                        <Badge variant="warning">{fa.billing.statusPartial}</Badge>
+                      ) : (
+                        <Badge variant="primary">{fa.billing.statusSent}</Badge>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-black text-slate-900 dark:text-slate-100">
+                          {inv.contact?.first_name} {inv.contact?.last_name}
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                          {formatJalali(inv.issue_date)}
+                          {inv.contact?.phone_primary
+                            ? ` • ${toPersianDigits(inv.contact.phone_primary)}`
+                            : ''}
+                        </div>
+                      </div>
+                      <div className="text-left font-black text-slate-900 dark:text-slate-100">
+                        {formatToman(inv.total_amount)}
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-[11px]">
+                      <div className="rounded-xl bg-white px-2.5 py-2 dark:bg-[#1E2022]">
+                        <span className="block text-slate-400">پرداخت‌شده</span>
+                        <span className="font-bold text-emerald-600">{formatToman(inv.paid_amount)}</span>
+                      </div>
+                      <div className="rounded-xl bg-white px-2.5 py-2 dark:bg-[#1E2022]">
+                        <span className="block text-slate-400">مانده</span>
+                        <span className="font-bold text-rose-500">{formatToman(inv.remaining_amount)}</span>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => setReceiptInvoiceId(inv.id)}
+                      >
+                        {fa.billing.printReceipt}
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => setPdfPreviewInvoiceId(inv.id)}>
+                        PDF
+                      </Button>
+                      {Number(inv.remaining_amount) > 0 && (
+                        <Button
+                          size="sm"
+                          icon={<CreditCard className="h-3.5 w-3.5" />}
+                          onClick={() => {
+                            setPaymentInvoice(inv)
+                            setPayAmount(String(inv.remaining_amount))
+                          }}
+                        >
+                          {fa.billing.recordPayment}
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-right text-xs">
                 <thead className="bg-slate-50/80 dark:bg-slate-800/40 border-b border-slate-200/80 dark:border-slate-800 text-slate-500 font-bold">
                   <tr>
@@ -510,7 +554,16 @@ export const InvoicesPage: React.FC = () => {
                 total={invoicesData?.total}
                 onPageChange={setPage}
               />
-            </div>
+              </div>
+              <div className="p-3 md:hidden">
+                <PaginationBar
+                  currentPage={invoicesData?.current_page ?? page}
+                  lastPage={invoicesData?.last_page ?? 1}
+                  total={invoicesData?.total}
+                  onPageChange={setPage}
+                />
+              </div>
+            </>
           )}
         </Card>
       )}
@@ -646,20 +699,20 @@ export const InvoicesPage: React.FC = () => {
       >
         <form onSubmit={handleCreateSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
               انتخاب مشتری
             </label>
-            <select
+            <Select
               value={selectedContactId}
               onChange={(e) => setSelectedContactId(e.target.value)}
-              className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              aria-label="انتخاب مشتری"
             >
               {contactsData?.data?.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.full_name} — موجودی کیف پول: {formatToman(c.credit_balance)}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div className="space-y-3">
@@ -681,53 +734,59 @@ export const InvoicesPage: React.FC = () => {
             {items.map((item, idx) => (
               <div
                 key={idx}
-                className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 items-end"
+                className="space-y-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-white/[0.07] dark:bg-[#141517]/70"
               >
-                <div className="sm:col-span-5">
-                  <Input
-                    label="شرح خدمت / کالا"
-                    value={item.name}
-                    onChange={(e) => {
-                      const next = [...items]
-                      next[idx].name = e.target.value
-                      setItems(next)
-                    }}
-                    required
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <Input
-                    label="تعداد"
-                    type="number"
-                    dir="ltr"
-                    value={String(item.quantity)}
-                    onChange={(e) => {
-                      const next = [...items]
-                      next[idx].quantity = parseFloat(e.target.value) || 1
-                      setItems(next)
-                    }}
-                    required
-                  />
-                </div>
-                <div className="sm:col-span-3">
-                  <TomanAmountInput
-                    label="مبلغ واحد (تومان)"
-                    value={item.unit_price}
-                    onChange={(val) => {
-                      const next = [...items]
-                      next[idx].unit_price = val
-                      setItems(next)
-                    }}
-                  />
-                </div>
-                <div className="sm:col-span-2 flex justify-end">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                    ردیف {toPersianDigits(idx + 1)}
+                  </span>
                   <button
                     type="button"
                     onClick={() => handleRemoveItemRow(idx)}
-                    className="p-2.5 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                    aria-label="حذف ردیف"
+                    className="rounded-full p-1.5 text-rose-500 transition-colors hover:bg-rose-50 dark:hover:bg-rose-950/40"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-start">
+                  <div className="sm:col-span-6">
+                    <Input
+                      label="شرح خدمت / کالا"
+                      value={item.name}
+                      onChange={(e) => {
+                        const next = [...items]
+                        next[idx].name = e.target.value
+                        setItems(next)
+                      }}
+                      required
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Input
+                      label="تعداد"
+                      type="number"
+                      dir="ltr"
+                      value={String(item.quantity)}
+                      onChange={(e) => {
+                        const next = [...items]
+                        next[idx].quantity = parseFloat(e.target.value) || 1
+                        setItems(next)
+                      }}
+                      required
+                    />
+                  </div>
+                  <div className="min-w-0 sm:col-span-4">
+                    <TomanAmountInput
+                      label="مبلغ واحد (تومان)"
+                      value={item.unit_price}
+                      onChange={(val) => {
+                        const next = [...items]
+                        next[idx].unit_price = val
+                        setItems(next)
+                      }}
+                    />
+                  </div>
                 </div>
               </div>
             ))}
@@ -739,12 +798,8 @@ export const InvoicesPage: React.FC = () => {
             onChange={(e) => setInvoiceNotes(e.target.value)}
           />
 
-          <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setCreateOpen(false)}
-            >
+          <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-3 dark:border-slate-800 sm:flex-row sm:justify-end">
+            <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
               {fa.common.cancel}
             </Button>
             <Button type="submit" isLoading={createInvoiceMutation.isPending}>
@@ -777,7 +832,7 @@ export const InvoicesPage: React.FC = () => {
             <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               روش دریافت وجه
             </label>
-            <select
+            <Select
               value={payMethod}
               onChange={(e: any) => setPayMethod(e.target.value)}
               className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
@@ -787,7 +842,7 @@ export const InvoicesPage: React.FC = () => {
               <option value="credit">{fa.billing.paymentMethodCredit}</option>
               <option value="gateway">{fa.billing.paymentMethodGateway}</option>
               <option value="cheque">{fa.billing.paymentMethodCheque}</option>
-            </select>
+            </Select>
           </div>
 
           {payMethod === 'cheque' && (
@@ -854,14 +909,14 @@ export const InvoicesPage: React.FC = () => {
             <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               روش بازپرداخت
             </label>
-            <select
+            <Select
               value={refundMethod}
               onChange={(e) => setRefundMethod(e.target.value as 'wallet' | 'cash')}
               className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             >
               <option value="wallet">افزایش اعتبار کیف پول مشتری</option>
               <option value="cash">بازپرداخت نقدی</option>
-            </select>
+            </Select>
           </div>
 
           <Input
@@ -904,7 +959,7 @@ export const InvoicesPage: React.FC = () => {
             <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               انتخاب مشتری
             </label>
-            <select
+            <Select
               value={walletContactId}
               onChange={(e) => setWalletContactId(e.target.value)}
               className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
@@ -914,7 +969,7 @@ export const InvoicesPage: React.FC = () => {
                   {c.full_name} (موجودی فعلی: {formatToman(c.credit_balance)})
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <TomanAmountInput

@@ -8,6 +8,7 @@ import { Input } from '../../../components/ui/Input'
 import { Badge } from '../../../components/ui/Badge'
 import { formatToman } from '../../../lib/currency'
 import { toPersianDigits } from '../../../lib/numerals'
+import { Select } from '../../../components/ui/Select'
 
 interface Insurance {
   id: number
@@ -282,7 +283,7 @@ export const InsurancePage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">مشتری</label>
-              <select
+              <Select
                 value={policyContactId}
                 onChange={(e) => setPolicyContactId(e.target.value)}
                 className="w-full min-h-[44px] rounded-2xl border border-slate-300 bg-white px-3 text-xs dark:border-white/[0.1] dark:bg-[#141517] dark:text-slate-100"
@@ -293,11 +294,11 @@ export const InsurancePage: React.FC = () => {
                     {contact.first_name} {contact.last_name || ''} — {contact.phone_primary}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">بیمه</label>
-              <select
+              <Select
                 value={policyInsuranceId}
                 onChange={(e) => setPolicyInsuranceId(e.target.value)}
                 className="w-full min-h-[44px] rounded-2xl border border-slate-300 bg-white px-3 text-xs dark:border-white/[0.1] dark:bg-[#141517] dark:text-slate-100"
@@ -306,7 +307,7 @@ export const InsurancePage: React.FC = () => {
                 {insurances.map((insurance) => (
                   <option key={insurance.id} value={insurance.id}>{insurance.name}</option>
                 ))}
-              </select>
+              </Select>
             </div>
             <div className="sm:col-span-2">
               <Input
@@ -335,7 +336,7 @@ export const InsurancePage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">فاکتور</label>
-              <select
+              <Select
                 value={invoiceId}
                 onChange={(e) => setInvoiceId(e.target.value)}
                 className="w-full min-h-[44px] rounded-2xl border border-slate-300 bg-white px-3 text-xs dark:border-white/[0.1] dark:bg-[#141517] dark:text-slate-100"
@@ -346,11 +347,11 @@ export const InsurancePage: React.FC = () => {
                     {invoice.invoice_number} — مانده: {formatToman(invoice.remaining_amount)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">بیمه</label>
-              <select
+              <Select
                 value={invoiceInsuranceId}
                 onChange={(e) => setInvoiceInsuranceId(e.target.value)}
                 className="w-full min-h-[44px] rounded-2xl border border-slate-300 bg-white px-3 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
@@ -359,7 +360,7 @@ export const InsurancePage: React.FC = () => {
                 {insurances.map((insurance) => (
                   <option key={insurance.id} value={insurance.id}>{insurance.name}</option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
 

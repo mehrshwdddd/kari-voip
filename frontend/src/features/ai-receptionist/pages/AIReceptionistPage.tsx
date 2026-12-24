@@ -31,6 +31,7 @@ import type {
   CampaignWorkflowItem,
   AIInteractionSimulation,
 } from '../../../types'
+import { Select } from '../../../components/ui/Select'
 
 export const AIReceptionistPage: React.FC = () => {
   const queryClient = useQueryClient()
@@ -442,17 +443,19 @@ export const AIReceptionistPage: React.FC = () => {
               )}
             </Card>
 
-            <Card className="p-5 bg-gradient-to-br from-blue-600 to-indigo-700 text-white">
-              <div className="flex items-center gap-2 font-black text-sm mb-2">
-                <Sparkles className="h-4 w-4" />
+            <Card className="space-y-3 border border-[#8C7BFF]/25 bg-gradient-to-br from-[#8C7BFF]/15 via-transparent to-[#D9FF66]/10 p-5">
+              <div className="flex items-center gap-2 text-sm font-black text-slate-900 dark:text-white">
+                <span className="grid h-9 w-9 place-items-center rounded-2xl bg-[#8C7BFF]/15 text-[#6D5CE7] dark:text-[#C4BAFF]">
+                  <Sparkles className="h-4 w-4" />
+                </span>
                 <span>تست زنده هوش مصنوعی</span>
               </div>
-              <p className="text-xs text-blue-100 leading-relaxed mb-4">
+              <p className="text-[11px] leading-6 text-slate-600 dark:text-slate-300">
                 می‌توانید همین حالا با گفتار فارسی، تشخیص نیت (Intent Detection)، رزرو خودکار نوبت و ارسال پیامک را آزمایش کنید.
               </p>
               <Button
-                variant="secondary"
-                size="sm"
+                variant="primary"
+                size="md"
                 className="w-full"
                 onClick={() => setActiveTab('simulator')}
               >
@@ -704,7 +707,7 @@ export const AIReceptionistPage: React.FC = () => {
             <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               نوع اقدام خودکار (Node Action Type)
             </label>
-            <select
+            <Select
               value={newNodeType}
               onChange={(e) => setNewNodeType(e.target.value)}
               className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
@@ -714,7 +717,7 @@ export const AIReceptionistPage: React.FC = () => {
               <option value="lead_inquiry">ثبت سرنخ فروش در CRM (lead_inquiry)</option>
               <option value="billing_inquiry">استعلام صورت‌حساب (billing_inquiry)</option>
               <option value="human_transfer">انتقال به اپراتور انسانی (human_transfer)</option>
-            </select>
+            </Select>
           </div>
 
           <Input

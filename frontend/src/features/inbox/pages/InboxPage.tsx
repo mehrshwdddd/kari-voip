@@ -6,6 +6,7 @@ import { Card } from '../../../components/ui/Card'
 import { Button } from '../../../components/ui/Button'
 import { Badge } from '../../../components/ui/Badge'
 import { formatJalali } from '../../../lib/jalali'
+import { Select } from '../../../components/ui/Select'
 
 type Channel = 'sms' | 'bale' | 'eitaa' | 'web_chat'
 
@@ -162,7 +163,7 @@ export const InboxPage: React.FC = () => {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <select
+          <Select
             value={channelFilter}
             onChange={(e) => setChannelFilter(e.target.value)}
             className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
@@ -172,7 +173,7 @@ export const InboxPage: React.FC = () => {
             <option value="bale">بله</option>
             <option value="eitaa">ایتا</option>
             <option value="web_chat">چت وب</option>
-          </select>
+          </Select>
           <Button size="sm" icon={<Plus className="h-4 w-4" />} onClick={() => setShowNew((v) => !v)}>
             گفت‌وگوی جدید
           </Button>
@@ -182,7 +183,7 @@ export const InboxPage: React.FC = () => {
       {showNew && (
         <Card className="p-4">
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-            <select
+            <Select
               value={newChannel}
               onChange={(e) => setNewChannel(e.target.value as Channel)}
               className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
@@ -191,14 +192,14 @@ export const InboxPage: React.FC = () => {
               <option value="bale">بله</option>
               <option value="eitaa">ایتا</option>
               <option value="web_chat">چت وب</option>
-            </select>
+            </Select>
             <input
               value={newExternalId}
               onChange={(e) => setNewExternalId(e.target.value)}
               placeholder="شماره موبایل / شناسه چت"
               className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
             />
-            <select
+            <Select
               value={newContactId}
               onChange={(e) => setNewContactId(e.target.value)}
               className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
@@ -209,7 +210,7 @@ export const InboxPage: React.FC = () => {
                   {c.first_name} {c.last_name || ''} - {c.phone_primary}
                 </option>
               ))}
-            </select>
+            </Select>
             <input
               value={newSubject}
               onChange={(e) => setNewSubject(e.target.value)}

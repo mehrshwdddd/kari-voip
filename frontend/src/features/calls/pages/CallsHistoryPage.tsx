@@ -23,6 +23,7 @@ import { toPersianDigits } from '../../../lib/numerals'
 import { formatJalali } from '../../../lib/jalali'
 import { fa } from '../../../i18n/fa'
 import type { Call, PaginatedResponse } from '../../../types'
+import { Select } from '../../../components/ui/Select'
 
 export const CallsHistoryPage: React.FC = () => {
   const navigate = useNavigate()
@@ -217,7 +218,7 @@ export const CallsHistoryPage: React.FC = () => {
           setPage(1)
         }}
       >
-        <select
+        <Select
           value={direction}
           onChange={(e) => {
             setDirection(e.target.value)
@@ -228,9 +229,9 @@ export const CallsHistoryPage: React.FC = () => {
           <option value="">{fa.calls.allDirections}</option>
           <option value="inbound">{fa.calls.inbound}</option>
           <option value="outbound">{fa.calls.outbound}</option>
-        </select>
+        </Select>
 
-        <select
+        <Select
           value={status}
           onChange={(e) => {
             setStatus(e.target.value)
@@ -243,7 +244,7 @@ export const CallsHistoryPage: React.FC = () => {
           <option value="active">{fa.calls.statusActive}</option>
           <option value="missed">{fa.calls.statusMissed}</option>
           <option value="transferred">{fa.calls.statusTransferred}</option>
-        </select>
+        </Select>
       </ResponsiveFilterBar>
 
       {/* Calls Table */}
@@ -260,7 +261,94 @@ export const CallsHistoryPage: React.FC = () => {
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto">
+            <div className="space-y-3 p-3 md:hidden">
+              {calls.map((call) => (
+                <div
+                  key={call.id}
+                  data-testid="call-mobile-card"
+                  className="space-y-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-white/[0.07] dark:bg-[#181A1C]"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-xs font-bold">
+                      {call.direction === 'inbound' ? (
+                        <>
+                          <PhoneArrowDownLeftIcon className="h-4 w-4 text-emerald-600" />
+                          <span className="text-emerald-700 dark:text-emerald-400">ورودی</span>
+                        </>
+                      ) : (
+                        <>
+                          <PhoneArrowUpRightIcon className="h-4 w-4 text-blue-600" />
+                          <span className="text-blue-700 dark:text-blue-400">خروجی</span>
+                        </>
+                      )}
+                    </div>
+                    {renderStatusBadge(call.status)}
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      {call.contact ? (
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/contacts/${call.contact!.id}`)}
+                          className="text-right transition-colors hover:text-blue-600"
+                        >
+                          <div className="truncate text-sm font-black text-slate-900 dark:text-slate-100">
+                            {call.contact.first_name} {call.contact.last_name}
+                          </div>
+                          <div className="text-[11px] text-slate-400" dir="ltr">
+                            {toPersianDigits(call.caller_number)}
+                          </div>
+                        </button>
+                      ) : (
+                        <div className="text-sm font-bold text-slate-800 dark:text-slate-200" dir="ltr">
+                          {toPersianDigits(
+                            call.direction === 'inbound' ? call.caller_number : call.callee_number
+                          )}
+                        </div>
+                      )}
+                      <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                        {formatJalali(call.started_at, true)} • {toPersianDigits(call.duration_seconds)} ثانیه
+                        {call.user?.name ? ` • ${call.user.name}` : ''}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {call.has_recording && (
+                      <>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handlePlayRecording(call)}
+                        >
+                          پخش
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => handleDownloadRecording(call)}
+                        >
+                          دانلود
+                        </Button>
+                      </>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setQaCall(call)
+                        setQaTranscript('')
+                        setQaError(null)
+                        setQaSuccess(null)
+                      }}
+                    >
+                      ارزیابی کیفیت
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-right text-xs">
                 <thead className="bg-slate-50/80 dark:bg-slate-800/40 border-b border-slate-200/80 dark:border-slate-800 text-slate-500 font-bold">
                   <tr>

@@ -21,6 +21,7 @@ import {
   type CalendarOccasion,
 } from '../../../lib/jalaliHolidays'
 import { cn } from '../../../lib/utils'
+import { Select } from '../../../components/ui/Select'
 
 interface CalendarAppointment {
   id: number
@@ -202,7 +203,7 @@ export const ExecutiveJalaliCalendar: React.FC = () => {
 
               {/* Direct Month & Year Selectors + Prev/Next + Today */}
               <div className="flex flex-wrap items-center gap-1.5">
-                <select
+                <Select
                   aria-label="انتخاب ماه شمسی"
                   value={viewMonth}
                   onChange={(e) => setViewMonth(Number(e.target.value))}
@@ -213,9 +214,9 @@ export const ExecutiveJalaliCalendar: React.FC = () => {
                       {mName}
                     </option>
                   ))}
-                </select>
+                </Select>
 
-                <select
+                <Select
                   aria-label="انتخاب سال شمسی"
                   value={viewYear}
                   onChange={(e) => setViewYear(Number(e.target.value))}
@@ -226,7 +227,7 @@ export const ExecutiveJalaliCalendar: React.FC = () => {
                       {toPersianDigits(y)}
                     </option>
                   ))}
-                </select>
+                </Select>
 
                 <Button size="sm" variant="secondary" onPress={goToday}>
                   امروز ({toPersianDigits(todayJd)} {JALALI_MONTHS[todayJm - 1]})

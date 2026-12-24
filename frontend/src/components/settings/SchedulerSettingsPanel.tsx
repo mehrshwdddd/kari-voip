@@ -5,6 +5,7 @@ import { Check, Clock, Save } from 'lucide-react'
 import { apiClient } from '../../lib/api/client'
 import { Card } from '../ui/Card'
 import { Button } from '../ui/Button'
+import { Select } from '../ui/Select'
 
 interface SchedulerTaskDefinition {
   key: string
@@ -133,7 +134,7 @@ export const SchedulerSettingsPanel: React.FC = () => {
                     <span className="text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap">
                       هر
                     </span>
-                    <select
+                    <Select
                       dir="ltr"
                       value={interval}
                       disabled={!enabled}
@@ -150,7 +151,7 @@ export const SchedulerSettingsPanel: React.FC = () => {
                           {minutes}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                     <span className="text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap">
                       دقیقه
                     </span>

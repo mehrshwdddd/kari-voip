@@ -22,6 +22,7 @@ import { notify } from '../../../lib/notify'
 import { toPersianDigits } from '../../../lib/numerals'
 import { fa } from '../../../i18n/fa'
 import type { User as UserType, Branch, PaginatedResponse } from '../../../types'
+import { Select } from '../../../components/ui/Select'
 
 interface RoleItem {
   id: number
@@ -377,7 +378,7 @@ export const UsersPage: React.FC = () => {
               setPage(1)
             }}
           >
-            <select
+            <Select
               value={branchFilter}
               onChange={(e) => {
                 setBranchFilter(e.target.value)
@@ -391,7 +392,7 @@ export const UsersPage: React.FC = () => {
                   {b.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </ResponsiveFilterBar>
 
           <Card className="border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
@@ -568,7 +569,7 @@ export const UsersPage: React.FC = () => {
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                 نقش کاربری (شامل نقش‌های سفارشی)
               </label>
-              <select
+              <Select
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
                 className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-blue-500"
@@ -578,14 +579,14 @@ export const UsersPage: React.FC = () => {
                     {r.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             <div className="space-y-1.5">
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                 شعبه فعالیت
               </label>
-              <select
+              <Select
                 value={branchId}
                 onChange={(e) => setBranchId(e.target.value)}
                 className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-blue-500"
@@ -596,7 +597,7 @@ export const UsersPage: React.FC = () => {
                     {b.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -721,7 +722,7 @@ export const UsersPage: React.FC = () => {
 
                     <div className="flex items-center gap-2">
                       {catInfo?.supports_scope && (
-                        <select
+                        <Select
                           aria-label={`محدوده دید داده ${moduleKey}`}
                           value={roleDataScopes[moduleKey] || 'branch'}
                           onChange={(e) =>
@@ -733,7 +734,7 @@ export const UsersPage: React.FC = () => {
                           <option value="branch">دید داده: فقط شعبه</option>
                           <option value="assigned">دید داده: ارجاع‌شده به من</option>
                           <option value="own">دید داده: فقط ثبت خودم</option>
-                        </select>
+                        </Select>
                       )}
                       <button
                         type="button"

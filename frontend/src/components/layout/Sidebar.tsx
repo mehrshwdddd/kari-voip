@@ -329,9 +329,9 @@ export const Sidebar: React.FC = () => {
               ? 'rounded-2xl px-3.5 py-2 text-xs hover:-translate-x-0.5'
               : 'rounded-2xl px-3.5 py-2.5 text-[13px] hover:-translate-x-0.5',
           isActive
-            ? 'bg-[#D9FF66] text-[#141517] font-black shadow-[0_0_20px_rgba(217,255,102,0.28)]'
+            ? 'bg-gradient-to-l from-[#8C7BFF] to-[#6D5CE7] text-white font-black shadow-[0_8px_20px_rgba(140,123,255,0.32)]'
             : compactView
-              ? 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[#232528] dark:text-slate-300 dark:hover:bg-[#2D3035] dark:hover:text-[#D9FF66] dark:hover:ring-1 dark:hover:ring-[#D9FF66]/40'
+              ? 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[#232528] dark:text-slate-300 dark:hover:bg-[#2D3035] dark:hover:text-white dark:hover:ring-1 dark:hover:ring-[#8C7BFF]/45'
               : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-[#232528] dark:hover:text-white'
         )}
       >
@@ -346,7 +346,7 @@ export const Sidebar: React.FC = () => {
                 color={isActive ? 'default' : item.badge === 'AI' ? 'accent' : 'success'}
                 className={cn(
                   'h-5 text-[10px] font-bold px-1.5',
-                  isActive && 'bg-[#141517]/15 text-[#141517]'
+                  isActive && 'bg-white/20 text-white'
                 )}
               >
                 {item.badge}
@@ -458,7 +458,7 @@ export const Sidebar: React.FC = () => {
                     className={cn(
                       'rounded-lg py-1.5 text-[11px] font-bold transition-colors cursor-pointer',
                       sidebarMode === m.id
-                        ? 'bg-blue-600 text-white shadow-xs'
+                        ? 'bg-[#8C7BFF] text-white shadow-xs'
                         : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
                     )}
                   >
@@ -552,7 +552,7 @@ export const Sidebar: React.FC = () => {
               'flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition-colors cursor-pointer',
               compactView ? 'w-10 h-10 p-0' : 'flex-1 bg-slate-100/80 dark:bg-slate-800/70',
               settingsOpen
-                ? 'bg-blue-600 text-white'
+                ? 'bg-[#8C7BFF] text-white'
                 : 'text-slate-600 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-slate-800'
             )}
           >
@@ -598,7 +598,7 @@ export const Sidebar: React.FC = () => {
           onClick={() => setSidebarMode(isCompact ? 'expanded' : 'compact')}
           aria-label={isCompact ? 'باز کردن سایدبار' : 'جمع کردن سایدبار'}
           title={isCompact ? 'باز کردن سایدبار' : 'جمع کردن سایدبار'}
-          className="absolute top-[50px] -left-3.5 z-50 flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 dark:border-white/15 bg-white dark:bg-[#232528] text-slate-600 dark:text-slate-200 hover:bg-[#D9FF66] hover:text-[#141517] hover:border-[#D9FF66] shadow-lg transition-colors cursor-pointer"
+          className="absolute top-[50px] -left-3.5 z-50 flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 dark:border-white/15 bg-white dark:bg-[#232528] text-slate-600 dark:text-slate-200 hover:bg-[#8C7BFF] hover:text-white hover:border-[#8C7BFF] shadow-lg transition-colors cursor-pointer"
         >
           {isCompact ? (
             <ChevronLeftIcon className="h-3.5 w-3.5 stroke-[2.5]" />

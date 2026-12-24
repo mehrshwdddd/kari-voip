@@ -59,6 +59,7 @@ import type {
   StaffMember,
   TimeSlot,
 } from '../../../types'
+import { Select } from '../../../components/ui/Select'
 
 interface SlotsResponse {
   is_closed: boolean
@@ -1827,7 +1828,7 @@ export const AppointmentsPage: React.FC = () => {
                   }
                   className="min-h-[38px] flex-1 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900 outline-none focus:border-[#8C7BFF] dark:border-white/[0.1] dark:bg-[#141517] dark:text-slate-100"
                 />
-                <select
+                <Select
                   aria-label={`نوع فیلد ${index + 1}`}
                   value={field.type}
                   onChange={(event) =>
@@ -1842,7 +1843,7 @@ export const AppointmentsPage: React.FC = () => {
                   <option value="number">عدد</option>
                   <option value="select">انتخابی</option>
                   <option value="checkbox">بله / خیر</option>
-                </select>
+                </Select>
                 <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
                   <input
                     type="checkbox"

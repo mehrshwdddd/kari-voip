@@ -29,6 +29,7 @@ import { toPersianDigits } from '../../../lib/numerals'
 import { formatJalali } from '../../../lib/jalali'
 import { fa } from '../../../i18n/fa'
 import type { Campaign, ContactTag, PaginatedResponse } from '../../../types'
+import { Select } from '../../../components/ui/Select'
 
 export const CampaignsPage: React.FC = () => {
   const navigate = useNavigate()
@@ -222,7 +223,7 @@ export const CampaignsPage: React.FC = () => {
               leadingIcon={<Search className="h-4 w-4" />}
             />
           </div>
-          <select
+          <Select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
@@ -232,7 +233,7 @@ export const CampaignsPage: React.FC = () => {
             <option value="running">{fa.campaigns.statusRunning}</option>
             <option value="paused">{fa.campaigns.statusPaused}</option>
             <option value="completed">{fa.campaigns.statusCompleted}</option>
-          </select>
+          </Select>
         </div>
       </Card>
 
@@ -434,7 +435,7 @@ export const CampaignsPage: React.FC = () => {
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                   نوع پخش صوتی کمپین
                 </label>
-                <select
+                <Select
                   value={type}
                   onChange={(e: any) => setType(e.target.value)}
                   className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
@@ -442,7 +443,7 @@ export const CampaignsPage: React.FC = () => {
                   <option value="audio">{fa.campaigns.typeAudio}</option>
                   <option value="tts">{fa.campaigns.typeTts}</option>
                   <option value="ivr">{fa.campaigns.typeIvr}</option>
-                </select>
+                </Select>
               </div>
 
               {type === 'tts' ? (
@@ -531,7 +532,7 @@ export const CampaignsPage: React.FC = () => {
                   <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                     فیلتر بر اساس برچسب مخاطبین (اختیاری)
                   </label>
-                  <select
+                  <Select
                     value={selectedTagId}
                     onChange={(e) => setSelectedTagId(e.target.value)}
                     className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
@@ -542,7 +543,7 @@ export const CampaignsPage: React.FC = () => {
                         برچسب: {t.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
               )}
 

@@ -21,6 +21,7 @@ import { formatToman } from '../../../lib/currency'
 import { formatJalali } from '../../../lib/jalali'
 import { toPersianDigits } from '../../../lib/numerals'
 import { fa } from '../../../i18n/fa'
+import { Select } from '../../../components/ui/Select'
 
 interface LeadStage {
   id: number
@@ -469,7 +470,7 @@ export const LeadPipelinePage: React.FC = () => {
                               تبدیل‌شده به مشتری
                             </div>
                           ) : (
-                            <select
+                            <Select
                               value={lead.stage_id}
                               onChange={(e) =>
                                 moveStageMutation.mutate({
@@ -484,7 +485,7 @@ export const LeadPipelinePage: React.FC = () => {
                                   انتقال به: {option.name}
                                 </option>
                               ))}
-                            </select>
+                            </Select>
                           )}
                         </div>
                       </Card>
@@ -619,7 +620,7 @@ export const LeadPipelinePage: React.FC = () => {
               <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                 منبع
               </label>
-              <select
+              <Select
                 value={form.source}
                 onChange={(e) => setForm({ ...form, source: e.target.value })}
                 className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
@@ -629,7 +630,7 @@ export const LeadPipelinePage: React.FC = () => {
                     {label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
             <Input
               label="ارزش تخمینی (تومان)"
@@ -643,7 +644,7 @@ export const LeadPipelinePage: React.FC = () => {
               <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                 اولویت
               </label>
-              <select
+              <Select
                 value={form.priority}
                 onChange={(e) => setForm({ ...form, priority: e.target.value as Lead['priority'] })}
                 className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
@@ -652,7 +653,7 @@ export const LeadPipelinePage: React.FC = () => {
                 <option value="medium">متوسط</option>
                 <option value="high">بالا</option>
                 <option value="urgent">فوری</option>
-              </select>
+              </Select>
             </div>
             <Input
               label="تاریخ پیگیری بعدی (اختیاری)"
@@ -791,7 +792,7 @@ export const LeadPipelinePage: React.FC = () => {
                     <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
                       نوع فعالیت
                     </label>
-                    <select
+                    <Select
                       value={activityForm.type}
                       onChange={(e) => setActivityForm({ ...activityForm, type: e.target.value })}
                       className="w-full min-h-[40px] rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
@@ -801,7 +802,7 @@ export const LeadPipelinePage: React.FC = () => {
                       <option value="sms">پیامک</option>
                       <option value="meeting">جلسه</option>
                       <option value="task">وظیفه</option>
-                    </select>
+                    </Select>
                   </div>
                   <Input
                     label="عنوان"

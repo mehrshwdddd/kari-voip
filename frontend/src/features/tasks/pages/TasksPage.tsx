@@ -18,6 +18,7 @@ import { DeleteButton } from '../../../components/devigner/DeleteButton'
 import { notify } from '../../../lib/notify'
 import { toPersianDigits } from '../../../lib/numerals'
 import { formatJalali } from '../../../lib/jalali'
+import { Select } from '../../../components/ui/Select'
 
 interface TaskItem {
   id: number
@@ -169,7 +170,7 @@ export const TasksPage: React.FC = () => {
         activeFilterCount={Number(Boolean(priorityFilter))}
         onClearFilters={() => setPriorityFilter('')}
       >
-        <select
+        <Select
           value={priorityFilter}
           onChange={(e) => setPriorityFilter(e.target.value)}
           className="w-full sm:w-auto min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 text-xs font-bold"
@@ -179,7 +180,7 @@ export const TasksPage: React.FC = () => {
           <option value="high">بالا</option>
           <option value="medium">متوسط</option>
           <option value="low">عادی</option>
-        </select>
+        </Select>
       </ResponsiveFilterBar>
 
       {isLoading ? (
@@ -351,7 +352,7 @@ export const TasksPage: React.FC = () => {
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                 اولویت
               </label>
-              <select
+              <Select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as TaskItem['priority'])}
                 className="w-full min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 text-xs font-bold"
@@ -360,7 +361,7 @@ export const TasksPage: React.FC = () => {
                 <option value="medium">متوسط</option>
                 <option value="high">بالا</option>
                 <option value="urgent">فوری</option>
-              </select>
+              </Select>
             </div>
 
             <JalaliDatePicker label="تاریخ سررسید شمسی" value={dueDate} onChange={setDueDate} />

@@ -11,6 +11,7 @@ import {
 import { apiClient } from '../../../lib/api/client'
 import { PersianPasswordInput } from '../../../components/vibefarsi/PersianPasswordInput'
 import { cn } from '../../../lib/utils'
+import { Select } from '../../../components/ui/Select'
 
 interface AISettingsState {
   provider_preset: string
@@ -246,7 +247,7 @@ export const AIConnectionStudio: React.FC = () => {
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                 گوینده صوتی فارسی (TTS Voice)
               </label>
-              <select
+              <Select
                 value={form.tts_voice}
                 onChange={(e) => setForm((p) => ({ ...p, tts_voice: e.target.value }))}
                 className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-blue-500"
@@ -254,7 +255,7 @@ export const AIConnectionStudio: React.FC = () => {
                 <option value="fa-IR-DilaraNeural">دلارا — صدای زن رسمی فارسی (Dilara Neural)</option>
                 <option value="fa-IR-FaridNeural">فرید — صدای مرد رسمی فارسی (Farid Neural)</option>
                 <option value="openai-alloy">OpenAI Alloy / Nova (چندزبانه طبیعی)</option>
-              </select>
+              </Select>
             </div>
           </div>
 

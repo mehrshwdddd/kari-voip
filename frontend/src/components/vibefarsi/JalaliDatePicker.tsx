@@ -15,6 +15,7 @@ import {
   jalaliToGregorian,
 } from '../../lib/jalaliHolidays'
 import { cn } from '../../lib/utils'
+import { Select } from '../ui/Select'
 
 interface JalaliDatePickerProps {
   label?: string
@@ -189,7 +190,7 @@ export const JalaliDatePicker: React.FC<JalaliDatePickerProps> = ({
               </button>
 
               <div className="flex items-center gap-1">
-                <select
+                <Select
                   value={viewMonth}
                   onChange={(e) => setViewMonth(Number(e.target.value))}
                   className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1 text-xs font-extrabold text-slate-900 dark:text-white outline-none cursor-pointer"
@@ -199,8 +200,8 @@ export const JalaliDatePicker: React.FC<JalaliDatePickerProps> = ({
                       {m}
                     </option>
                   ))}
-                </select>
-                <select
+                </Select>
+                <Select
                   value={viewYear}
                   onChange={(e) => setViewYear(Number(e.target.value))}
                   className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1 text-xs font-extrabold text-slate-900 dark:text-white outline-none cursor-pointer"
@@ -210,7 +211,7 @@ export const JalaliDatePicker: React.FC<JalaliDatePickerProps> = ({
                       {toPersianDigits(y)}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               <button

@@ -119,7 +119,7 @@ export const Header: React.FC = () => {
         <button
           type="button"
           onClick={() => setCommandPaletteOpen(true)}
-          className="hidden sm:flex items-center gap-3 px-4 py-2.5 rounded-full border border-slate-200 dark:border-white/[0.06] bg-slate-100/90 dark:bg-[#222427] text-slate-400 hover:border-[#D9FF66]/50 transition-colors w-72 md:w-80 justify-between cursor-pointer"
+          className="hidden sm:flex items-center gap-3 px-4 py-2.5 rounded-full border border-slate-200 dark:border-white/[0.06] bg-slate-100/90 dark:bg-[#222427] text-slate-400 hover:border-[#8C7BFF]/50 transition-colors w-72 md:w-80 justify-between cursor-pointer"
         >
           <div className="flex items-center gap-2.5 text-xs">
             <MagnifyingGlassIcon className="h-4 w-4 text-slate-400" />
@@ -145,11 +145,11 @@ export const Header: React.FC = () => {
               type="button"
               onClick={() => navigate('/notifications')}
               aria-label="مرکز اعلان‌ها"
-              className="relative flex h-10 w-10 items-center justify-center rounded-full border border-slate-200/80 dark:border-white/[0.06] bg-slate-100 dark:bg-[#222427] text-slate-600 dark:text-slate-300 hover:border-[#D9FF66]/50 transition-colors cursor-pointer"
+              className="relative flex h-10 w-10 items-center justify-center rounded-full border border-slate-200/80 dark:border-white/[0.06] bg-slate-100 dark:bg-[#222427] text-slate-600 dark:text-slate-300 hover:border-[#8C7BFF]/50 transition-colors cursor-pointer"
             >
               <IconMorph preset="bell" active={unreadCount > 0} size={18} />
               {unreadCount > 0 && (
-                <span className="absolute -top-0.5 -left-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#D9FF66] px-1 text-[10px] font-black text-[#141517] shadow-sm">
+                <span className="absolute -top-0.5 -left-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#8C7BFF] px-1 text-[10px] font-black text-white shadow-sm">
                   {unreadCount > 99 ? '99+' : unreadCount}
                 </span>
               )}
@@ -167,8 +167,8 @@ export const Header: React.FC = () => {
               className={cn(
                 'flex h-10 w-10 items-center justify-center rounded-full border transition-all cursor-pointer',
                 softphoneOpen
-                  ? 'bg-[#D9FF66] border-[#D9FF66] text-[#141517] shadow-[0_0_16px_rgba(217,255,102,0.35)]'
-                  : 'border-slate-200/80 dark:border-white/[0.06] bg-slate-100 dark:bg-[#222427] text-slate-600 dark:text-slate-300 hover:border-[#D9FF66]/50'
+                  ? 'bg-[#8C7BFF] border-[#8C7BFF] text-white shadow-[0_0_16px_rgba(140,123,255,0.35)]'
+                  : 'border-slate-200/80 dark:border-white/[0.06] bg-slate-100 dark:bg-[#222427] text-slate-600 dark:text-slate-300 hover:border-[#8C7BFF]/50'
               )}
             >
               <PhoneIcon className="h-4.5 w-4.5" />
@@ -186,10 +186,10 @@ export const Header: React.FC = () => {
               setProfileOpen(false)
             }}
             aria-label="تغییر حالت شب و روز"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200/80 dark:border-white/[0.06] bg-slate-100 dark:bg-[#222427] text-slate-600 dark:text-slate-300 hover:border-[#D9FF66]/50 transition-colors cursor-pointer"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200/80 dark:border-white/[0.06] bg-slate-100 dark:bg-[#222427] text-slate-600 dark:text-slate-300 hover:border-[#8C7BFF]/50 transition-colors cursor-pointer"
           >
             {theme === 'dark' ? (
-              <SunIcon className="h-4.5 w-4.5 text-[#D9FF66]" />
+              <SunIcon className="h-4.5 w-4.5 text-[#C4BAFF]" />
             ) : (
               <MoonIcon className="h-4.5 w-4.5 text-slate-600" />
             )}
@@ -223,7 +223,7 @@ export const Header: React.FC = () => {
                       className={cn(
                         'flex items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-bold transition-all cursor-pointer',
                         themeMode === m.key
-                          ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-white shadow-xs'
+                          ? 'bg-white dark:bg-slate-900 text-[#6D5CE7] dark:text-white shadow-xs'
                           : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
                       )}
                     >

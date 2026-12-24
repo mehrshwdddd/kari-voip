@@ -378,7 +378,7 @@ test.describe('VoiceReach OS Enterprise v2.0 E2E', () => {
     await seedAuthenticatedSession(page)
     await page.goto('/invoices')
 
-    await page.getByRole('button', { name: /تنظیمات قالب PDF/ }).click()
+    await page.getByRole('tab', { name: /تنظیمات قالب PDF/ }).click()
     await expect(page.getByText('جهت صفحه چاپی')).toBeVisible()
   })
 })

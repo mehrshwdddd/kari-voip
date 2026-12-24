@@ -16,6 +16,7 @@ import { notify } from '../../../lib/notify'
 import { toPersianDigits } from '../../../lib/numerals'
 import { formatJalali } from '../../../lib/jalali'
 import { StatefulWorkflowStudio } from '../../../components/workflows/StatefulWorkflowStudio'
+import { Select } from '../../../components/ui/Select'
 
 interface WorkflowAction {
   type: 'create_invoice' | 'create_followup_appointment' | 'send_sms' | 'create_task' | 'send_notification'
@@ -412,7 +413,7 @@ export const WorkflowsPage: React.FC = () => {
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                 ۱. رویداد آغازگر (Trigger)
               </label>
-              <select
+              <Select
                 value={triggerEvent}
                 onChange={(e) => setTriggerEvent(e.target.value)}
                 className="w-full min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 text-xs font-bold"
@@ -422,7 +423,7 @@ export const WorkflowsPage: React.FC = () => {
                     {t.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             <div className="space-y-1.5">
@@ -467,7 +468,7 @@ export const WorkflowsPage: React.FC = () => {
                 className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 p-3 space-y-2"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <select
+                  <Select
                     value={act.type}
                     onChange={(e) => {
                       const nextType = e.target.value as WorkflowAction['type']
@@ -482,7 +483,7 @@ export const WorkflowsPage: React.FC = () => {
                         {t.label}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   {actions.length > 1 && (
                     <button
                       type="button"

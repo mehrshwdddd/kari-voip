@@ -20,6 +20,7 @@ import { Card } from '../../../components/ui/Card'
 import { Button } from '../../../components/ui/Button'
 import { toPersianDigits } from '../../../lib/numerals'
 import { fa } from '../../../i18n/fa'
+import { Select } from '../../../components/ui/Select'
 
 export const SetupWizardPage: React.FC = () => {
   const navigate = useNavigate()
@@ -419,7 +420,7 @@ export const SetupWizardPage: React.FC = () => {
                 <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
                   {fa.setup.voipAdapter}
                 </label>
-                <select
+                <Select
                   value={formData.voip_adapter}
                   onChange={(e) => setFormData({ ...formData, voip_adapter: e.target.value })}
                   className="w-full px-3 py-2 text-sm rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
@@ -427,7 +428,7 @@ export const SetupWizardPage: React.FC = () => {
                   <option value="asterisk">استریسک خالص (Asterisk AMI / ARI)</option>
                   <option value="issabel">ایزابل فارسی (Issabel PBX)</option>
                   <option value="generic_sip">پروتکل عمومی SIP PBX</option>
-                </select>
+                </Select>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

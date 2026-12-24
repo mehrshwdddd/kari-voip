@@ -36,6 +36,7 @@ import type {
   UserPerformanceItem,
   Branch,
 } from '../../../types'
+import { Select } from '../../../components/ui/Select'
 
 export const ReportsPage: React.FC = () => {
   const navigate = useNavigate()
@@ -147,7 +148,7 @@ export const ReportsPage: React.FC = () => {
             <label className="block text-[11px] text-slate-400 mb-1">
               فیلتر شعبه
             </label>
-            <select
+            <Select
               value={selectedBranch}
               onChange={(e) => setSelectedBranch(e.target.value)}
               className="w-full min-h-[40px] rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900"
@@ -158,7 +159,7 @@ export const ReportsPage: React.FC = () => {
                   {b.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <JalaliDatePicker

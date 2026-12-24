@@ -30,6 +30,7 @@ import { PatientEmrPanel } from '../../../components/emr/PatientEmrPanel'
 import { ContactLoyaltyPanel } from '../../../components/crm/ContactLoyaltyPanel'
 import { TreatmentPlansPanel } from '../../../components/emr/TreatmentPlansPanel'
 import type { Contact, TimelineItem } from '../../../types'
+import { Select } from '../../../components/ui/Select'
 
 export const ContactProfilePage: React.FC = () => {
   const { id } = useParams<{ id: string }>()
@@ -337,13 +338,13 @@ export const ContactProfilePage: React.FC = () => {
       )}
 
       {/* Tabs Row */}
-      <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex items-center gap-1 overflow-x-auto border-b border-slate-200 [scrollbar-width:none] dark:border-slate-800 [&::-webkit-scrollbar]:hidden">
         <button
           type="button"
           onClick={() => setActiveTab('notes')}
-          className={`flex items-center gap-2 pb-3 px-3 text-xs font-bold border-b-2 transition-all cursor-pointer ${
+          className={`flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 pb-3 text-xs font-bold transition-all cursor-pointer ${
             activeTab === 'notes'
-              ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+              ? 'border-[#8C7BFF] text-[#6D5CE7] dark:text-[#C4BAFF]'
               : 'border-transparent text-slate-400 hover:text-slate-600'
           }`}
         >
@@ -354,9 +355,9 @@ export const ContactProfilePage: React.FC = () => {
         <button
           type="button"
           onClick={() => setActiveTab('timeline')}
-          className={`flex items-center gap-2 pb-3 px-3 text-xs font-bold border-b-2 transition-all cursor-pointer ${
+          className={`flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 pb-3 text-xs font-bold transition-all cursor-pointer ${
             activeTab === 'timeline'
-              ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+              ? 'border-[#8C7BFF] text-[#6D5CE7] dark:text-[#C4BAFF]'
               : 'border-transparent text-slate-400 hover:text-slate-600'
           }`}
         >
@@ -367,9 +368,9 @@ export const ContactProfilePage: React.FC = () => {
         <button
           type="button"
           onClick={() => setActiveTab('files')}
-          className={`flex items-center gap-2 pb-3 px-3 text-xs font-bold border-b-2 transition-all cursor-pointer ${
+          className={`flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 pb-3 text-xs font-bold transition-all cursor-pointer ${
             activeTab === 'files'
-              ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+              ? 'border-[#8C7BFF] text-[#6D5CE7] dark:text-[#C4BAFF]'
               : 'border-transparent text-slate-400 hover:text-slate-600'
           }`}
         >
@@ -380,9 +381,9 @@ export const ContactProfilePage: React.FC = () => {
         <button
           type="button"
           onClick={() => setActiveTab('loyalty')}
-          className={`flex items-center gap-2 pb-3 px-3 text-xs font-bold border-b-2 transition-all cursor-pointer ${
+          className={`flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 pb-3 text-xs font-bold transition-all cursor-pointer ${
             activeTab === 'loyalty'
-              ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+              ? 'border-[#8C7BFF] text-[#6D5CE7] dark:text-[#C4BAFF]'
               : 'border-transparent text-slate-400 hover:text-slate-600'
           }`}
         >
@@ -393,9 +394,9 @@ export const ContactProfilePage: React.FC = () => {
         <button
           type="button"
           onClick={() => setActiveTab('emr')}
-          className={`flex items-center gap-2 pb-3 px-3 text-xs font-bold border-b-2 transition-all cursor-pointer ${
+          className={`flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 pb-3 text-xs font-bold transition-all cursor-pointer ${
             activeTab === 'emr'
-              ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+              ? 'border-[#8C7BFF] text-[#6D5CE7] dark:text-[#C4BAFF]'
               : 'border-transparent text-slate-400 hover:text-slate-600'
           }`}
         >
@@ -405,9 +406,9 @@ export const ContactProfilePage: React.FC = () => {
         <button
           type="button"
           onClick={() => setActiveTab('treatment')}
-          className={`flex items-center gap-2 pb-3 px-3 text-xs font-bold border-b-2 transition-all cursor-pointer ${
+          className={`flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 pb-3 text-xs font-bold transition-all cursor-pointer ${
             activeTab === 'treatment'
-              ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+              ? 'border-[#8C7BFF] text-[#6D5CE7] dark:text-[#C4BAFF]'
               : 'border-transparent text-slate-400 hover:text-slate-600'
           }`}
         >
@@ -435,7 +436,7 @@ export const ContactProfilePage: React.FC = () => {
 
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <select
+                  <Select
                     value={newNoteType}
                     onChange={(e: any) => setNewNoteType(e.target.value)}
                     className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300"
@@ -443,7 +444,7 @@ export const ContactProfilePage: React.FC = () => {
                     <option value="note">یادداشت معمولی</option>
                     <option value="task">وظیفه و اقدام</option>
                     <option value="follow_up">پیگیری تماس</option>
-                  </select>
+                  </Select>
 
                   <label className="flex items-center gap-1.5 text-xs text-slate-500 cursor-pointer">
                     <input

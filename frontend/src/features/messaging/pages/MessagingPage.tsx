@@ -25,6 +25,7 @@ import type {
   MessageLog,
   PaginatedResponse,
 } from '../../../types'
+import { Select } from '../../../components/ui/Select'
 
 export const MessagingPage: React.FC = () => {
   const queryClient = useQueryClient()
@@ -362,7 +363,7 @@ export const MessagingPage: React.FC = () => {
             <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               انتخاب قالب آماده (یا ارسال متن آزاد)
             </label>
-            <select
+            <Select
               value={selectedTemplateId}
               onChange={(e) => setSelectedTemplateId(e.target.value)}
               className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
@@ -373,7 +374,7 @@ export const MessagingPage: React.FC = () => {
                   قالب: {t.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {selectedTemplateId ? (
@@ -442,7 +443,7 @@ export const MessagingPage: React.FC = () => {
             <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               دسته‌بندی قالب
             </label>
-            <select
+            <Select
               value={tplCategory}
               onChange={(e: any) => setTplCategory(e.target.value)}
               className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
@@ -451,7 +452,7 @@ export const MessagingPage: React.FC = () => {
               <option value="invoice">مالی و فاکتور (invoice)</option>
               <option value="campaign">کمپین (campaign)</option>
               <option value="custom">عمومی (custom)</option>
-            </select>
+            </Select>
           </div>
 
           <div>

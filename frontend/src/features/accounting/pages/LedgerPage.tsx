@@ -22,6 +22,7 @@ import { formatToman } from '../../../lib/currency'
 import { formatJalali } from '../../../lib/jalali'
 import { toPersianDigits } from '../../../lib/numerals'
 import { fa } from '../../../i18n/fa'
+import { Select } from '../../../components/ui/Select'
 
 interface LedgerAccount {
   id: number
@@ -677,7 +678,7 @@ export const LedgerPage: React.FC = () => {
                   <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
                     حساب
                   </label>
-                  <select
+                  <Select
                     value={line.code}
                     onChange={(e) => updateDraftLine(idx, { code: e.target.value })}
                     required
@@ -689,7 +690,7 @@ export const LedgerPage: React.FC = () => {
                         {account.code} — {account.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
                 <div className="sm:col-span-2">
                   <Input

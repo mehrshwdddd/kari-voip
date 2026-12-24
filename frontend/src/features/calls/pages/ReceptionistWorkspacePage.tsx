@@ -41,6 +41,7 @@ import { formatToman } from '../../../lib/currency'
 import { formatJalali } from '../../../lib/jalali'
 import { fa } from '../../../i18n/fa'
 import type { Call, CallDisposition } from '../../../types'
+import { Select } from '../../../components/ui/Select'
 
 export const ReceptionistWorkspacePage: React.FC = () => {
   const navigate = useNavigate()
@@ -701,7 +702,7 @@ export const ReceptionistWorkspacePage: React.FC = () => {
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40 p-3 text-xs text-slate-900 dark:text-slate-100 focus:border-blue-600 focus:outline-none"
                 />
                 <div className="flex items-center justify-between gap-2">
-                  <select
+                  <Select
                     value={noteType}
                     onChange={(e: any) => setNoteType(e.target.value)}
                     className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs"
@@ -709,7 +710,7 @@ export const ReceptionistWorkspacePage: React.FC = () => {
                     <option value="note">یادداشت تماس</option>
                     <option value="task">وظیفه فوری</option>
                     <option value="follow_up">پیگیری بعدی</option>
-                  </select>
+                  </Select>
                   <Button
                     type="submit"
                     size="sm"

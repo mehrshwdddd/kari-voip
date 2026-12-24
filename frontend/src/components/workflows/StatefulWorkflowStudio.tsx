@@ -21,6 +21,7 @@ import {
 } from '@heroicons/react/24/outline'
 import { apiClient } from '../../lib/api/client'
 import { notify } from '../../lib/notify'
+import { Select } from '../ui/Select'
 
 interface WorkflowSummary {
   id: number
@@ -164,7 +165,7 @@ export const StatefulWorkflowStudio: React.FC<{ workflows: WorkflowSummary[] }> 
       {/* Toolbar */}
       <Card className="p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <select
+          <Select
             aria-label="انتخاب گردش کار برای طراحی گراف"
             value={activeWfId}
             onChange={(e) => setSelectedWorkflowId(e.target.value)}
@@ -175,7 +176,7 @@ export const StatefulWorkflowStudio: React.FC<{ workflows: WorkflowSummary[] }> 
                 {w.name}
               </option>
             ))}
-          </select>
+          </Select>
 
           <Button size="sm" variant="secondary" onPress={() => addNode('CONDITION', 'شرط دوراهی (بله/خیر)')}>
             <PlusIcon className="h-3.5 w-3.5" />

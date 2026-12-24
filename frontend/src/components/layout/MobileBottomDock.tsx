@@ -78,7 +78,7 @@ export const MobileBottomDock: React.FC = () => {
                 className={cn(
                   'relative flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl transition-all duration-200 active:scale-95 cursor-pointer',
                   isActive
-                    ? 'bg-[#D9FF66] text-[#141517] font-black shadow-[0_0_16px_rgba(217,255,102,0.28)]'
+                    ? 'bg-gradient-to-l from-[#8C7BFF] to-[#6D5CE7] text-white font-black shadow-[0_6px_16px_rgba(140,123,255,0.32)]'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 )}
               >

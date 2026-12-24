@@ -307,7 +307,7 @@ test.describe('Booking P3/P4 frontend regression', () => {
     await page.getByTestId('appointment-row-55').getByRole('button', { name: 'جزئیات' }).click()
     await expect(page.getByText('جزئیات نوبت')).toBeVisible()
     await expect(page.getByText('پنی‌سیلین')).toBeVisible()
-    await page.getByRole('button', { name: 'بستن' }).click()
+    await page.getByRole('button', { name: 'بستن', exact: true }).click()
 
     await page.getByTestId('cancel-appointment-55').click()
     await page.getByTestId('cancel-appointment-55').getByRole('button', { name: 'تایید' }).click()

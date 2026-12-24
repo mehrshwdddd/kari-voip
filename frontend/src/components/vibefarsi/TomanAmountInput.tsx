@@ -85,15 +85,16 @@ export const TomanAmountInput: React.FC<TomanAmountInputProps> = ({
         <input
           type="text"
           inputMode="numeric"
+          dir="ltr"
           value={formatted}
           placeholder={placeholder}
           onChange={(e) => {
             const digits = normalizeDigits(e.target.value)
             onChange(digits ? Number(digits) : 0)
           }}
-          className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-white pl-16 pr-3.5 py-2 text-sm font-bold text-slate-900 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+          className="min-h-[44px] w-full rounded-2xl border border-slate-200/90 bg-white py-2 pl-14 pr-3.5 text-left text-[13px] font-bold text-slate-900 focus:border-[#8C7BFF] focus:outline-none focus:ring-2 focus:ring-[#8C7BFF]/25 dark:border-white/[0.08] dark:bg-[#141517] dark:text-white"
         />
-        <span className="pointer-events-none absolute left-3 text-xs font-semibold text-slate-400">
+        <span className="pointer-events-none absolute left-3 text-[11px] font-semibold text-slate-400">
           تومان
         </span>
       </div>

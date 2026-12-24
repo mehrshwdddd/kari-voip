@@ -4,6 +4,7 @@ import { Award } from 'lucide-react'
 import { apiClient } from '../../../lib/api/client'
 import { Card } from '../../../components/ui/Card'
 import { ContactLoyaltyPanel } from '../../../components/crm/ContactLoyaltyPanel'
+import { Select } from '../../../components/ui/Select'
 
 interface ContactOption {
   id: number
@@ -41,7 +42,7 @@ export const LoyaltyPage: React.FC = () => {
         <div className="flex items-center gap-2">
           <Award className="h-5 w-5 text-amber-500" />
           <div className="w-64">
-            <select
+            <Select
               aria-label="انتخاب مشتری"
               value={contactId}
               onChange={(e) => setContactId(e.target.value)}
@@ -53,7 +54,7 @@ export const LoyaltyPage: React.FC = () => {
                   {contact.first_name} {contact.last_name || ''} — {contact.phone_primary}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
       </div>

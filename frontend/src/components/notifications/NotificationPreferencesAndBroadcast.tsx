@@ -4,6 +4,7 @@ import { Button, Card, Chip, Switch } from '@heroui/react'
 import { MegaphoneIcon, MoonIcon, PaperAirplaneIcon } from '@heroicons/react/24/outline'
 import { apiClient } from '../../lib/api/client'
 import { notify } from '../../lib/notify'
+import { Select } from '../ui/Select'
 
 const CATEGORIES = [
   { key: 'tasks', label: 'وظایف و پیگیری‌ها' },
@@ -250,7 +251,7 @@ export const NotificationPreferencesAndBroadcast: React.FC = () => {
             className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3 text-xs"
           />
           <div className="grid grid-cols-2 gap-2">
-            <select
+            <Select
               value={bPriority}
               onChange={(e) => setBPriority(e.target.value as any)}
               className="h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 text-xs font-bold"
@@ -258,15 +259,15 @@ export const NotificationPreferencesAndBroadcast: React.FC = () => {
               <option value="normal">اولویت عادی</option>
               <option value="high">اولویت بالا</option>
               <option value="urgent">بحرانی (عبور از ساعات سکوت)</option>
-            </select>
-            <select
+            </Select>
+            <Select
               value={bTargetType}
               onChange={(e) => setBTargetType(e.target.value as any)}
               className="h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 text-xs font-bold"
             >
               <option value="all">همه کاربران سازمان</option>
               <option value="roles">نقش‌های منتخب</option>
-            </select>
+            </Select>
           </div>
           <div className="flex items-center gap-2 text-xs">
             <Switch size="sm" isSelected={bSendSms} onChange={setBSendSms}>
