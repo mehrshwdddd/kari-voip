@@ -73,12 +73,13 @@ final class InitialSystemSeeder extends Seeder
             'is_active' => true,
         ]);
 
-        // 3. Admin / Owner User — never use a hardcoded password.
+        // 3. Admin / Owner User — password comes from VOICEREACH_SEED_ADMIN_PASSWORD (config voicereach.seed.admin_password).
         $existingOwner = User::where('email', 'admin@voicereach.local')->first();
         $generatedPassword = null;
+        $configuredPassword = (string) config('voicereach.seed.admin_password', '');
 
         if (! $existingOwner) {
-            $seedPassword = (string) env('VOICEREACH_SEED_ADMIN_PASSWORD', '');
+            $seedPassword = $configuredPassword;
             if ($seedPassword === '') {
                 $seedPassword = Str::password(20);
                 $generatedPassword = $seedPassword;
@@ -94,6 +95,11 @@ final class InitialSystemSeeder extends Seeder
             ]);
         } else {
             $owner = $existingOwner;
+
+            if ($configuredPassword !== '' && ! Hash::check($configuredPassword, $owner->password)) {
+                $owner->password = Hash::make($configuredPassword);
+                $owner->save();
+            }
         }
 
         $owner->assignRole(RoleEnum::OWNER->value);

@@ -8,6 +8,11 @@ return [
         'install_token' => env('VOICEREACH_INSTALL_TOKEN', ''),
     ],
 
+    'seed' => [
+        // Superadmin password for InitialSystemSeeder. Empty = generate a random one.
+        'admin_password' => (string) env('VOICEREACH_SEED_ADMIN_PASSWORD', ''),
+    ],
+
     'tax_percent' => (float) env('VOICEREACH_TAX_PERCENT', 9),
 
     'plan' => [
