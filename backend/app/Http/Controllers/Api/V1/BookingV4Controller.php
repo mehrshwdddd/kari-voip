@@ -52,6 +52,26 @@ final class BookingV4Controller extends Controller
         );
     }
 
+    public function policy(Request $request): JsonResponse
+    {
+        abort_unless($request->user()?->can('appointments.view'), 403, 'شما مجوز مشاهده نوبت‌ها را ندارید.');
+
+        $validated = $request->validate([
+            'service_id' => ['required', 'integer', 'exists:services,id'],
+            'staff_id' => ['required', 'integer', 'exists:staff,id'],
+            'date' => ['required', 'date'],
+        ]);
+
+        $service = Service::findOrFail($validated['service_id']);
+        $staff = Staff::findOrFail($validated['staff_id']);
+        DataScope::requireBranch($request->user(), $service->branch_id, 'appointments');
+        DataScope::requireBranch($request->user(), $staff->branch_id, 'appointments');
+
+        return response()->json(
+            $this->engine->getPolicy((int) $validated['service_id'], (int) $validated['staff_id'], $validated['date'])
+        );
+    }
+
     public function createHold(Request $request): JsonResponse
     {
         abort_unless($request->user()?->can('appointments.manage'), 403, 'شما مجوز مدیریت نوبت‌ها را ندارید.');
@@ -142,7 +162,7 @@ final class BookingV4Controller extends Controller
             'contact:id,first_name,last_name,phone_primary',
             'service:id,name',
             'staff:id,name',
-        ])->orderBy('preferred_date')->latest();
+        ])->orderByDesc('priority')->orderBy('preferred_date')->latest();
         DataScope::constrainQuery($query, $request->user(), 'appointments');
 
         if ($request->filled('status')) {
@@ -166,6 +186,7 @@ final class BookingV4Controller extends Controller
             'staff_id' => ['nullable', 'exists:staff,id'],
             'preferred_date' => ['required', 'date'],
             'preferred_time_window' => ['nullable', 'string', 'max:64'],
+            'priority' => ['nullable', 'integer', 'min:0', 'max:10'],
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
@@ -182,6 +203,7 @@ final class BookingV4Controller extends Controller
 
         $entry = BookingWaitlist::create([
             ...$validated,
+            'priority' => $validated['priority'] ?? 0,
             'branch_id' => $service->branch_id ?? $request->user()->branch_id,
             'status' => 'waiting',
         ]);

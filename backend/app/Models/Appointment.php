@@ -66,6 +66,7 @@ final class Appointment extends Model
             'total_amount' => 'decimal:2',
             'paid_amount' => 'decimal:2',
             'recurring_rule' => 'array',
+            'form_responses' => 'array',
         ];
     }
 

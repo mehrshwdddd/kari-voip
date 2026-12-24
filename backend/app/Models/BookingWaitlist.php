@@ -15,6 +15,7 @@ final class BookingWaitlist extends Model
         'preferred_date',
         'preferred_time_window',
         'status',
+        'priority',
         'notes',
         'notified_at',
     ];
@@ -23,6 +24,7 @@ final class BookingWaitlist extends Model
     {
         return [
             'preferred_date' => 'date',
+            'priority' => 'integer',
             'notified_at' => 'datetime',
         ];
     }

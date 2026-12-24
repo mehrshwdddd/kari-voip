@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button, Chip } from '@heroui/react'
 import {
@@ -7,15 +7,52 @@ import {
   SparklesIcon,
   ArrowsPointingOutIcon,
   UsersIcon,
+  SpeakerWaveIcon,
 } from '@heroicons/react/24/outline'
 import { apiClient } from '../../../lib/api/client'
 import { toPersianDigits } from '../../../lib/numerals'
+import { formatJalali } from '../../../lib/jalali'
+import { notify } from '../../../lib/notify'
+import { useSoftphoneStore } from '../../../stores/softphoneStore'
+
+interface NextPatient {
+  id: number
+  booking_number?: string
+  starts_at: string
+  status?: string
+  contact?: {
+    id?: number
+    first_name?: string
+    last_name?: string
+    full_name?: string
+    phone_primary?: string
+  }
+  service?: { name?: string }
+  staff?: { name?: string }
+}
+
+function todayIso(): string {
+  const now = new Date()
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+}
+
+function patientName(patient?: NextPatient | null): string {
+  if (!patient?.contact) return 'مراجع'
+  return (
+    patient.contact.full_name ||
+    `${patient.contact.first_name || ''} ${patient.contact.last_name || ''}`.trim() ||
+    'مراجع'
+  )
+}
 
 /**
  * Live Call Center TV Wallboard (`/wallboard`)
  * Fully responsive to both Light Mode & Dark Mode (`bg-white dark:bg-slate-950`) and mobile/TV screens!
  */
 export const WallboardPage: React.FC = () => {
+  const { dialFromWorkspace } = useSoftphoneStore()
+  const today = useMemo(() => todayIso(), [])
+
   const { data: activeCalls = [] } = useQuery({
     queryKey: ['wallboard-active-calls'],
     queryFn: async () => {
@@ -28,6 +65,44 @@ export const WallboardPage: React.FC = () => {
     },
     refetchInterval: 5000,
   })
+
+  const { data: nextPatients = [] } = useQuery<NextPatient[]>({
+    queryKey: ['wallboard-next-patients', today],
+    queryFn: async () => {
+      try {
+        const res = await apiClient.get(`/appointments?date=${today}&status=confirmed&per_page=10`)
+        return (res.data?.data ?? []) as NextPatient[]
+      } catch {
+        return []
+      }
+    },
+    refetchInterval: 10000,
+  })
+
+  const nextPatient = nextPatients[0] ?? null
+
+  const callNextPatient = () => {
+    const phone = nextPatient?.contact?.phone_primary
+    if (!nextPatient || !phone) return
+    dialFromWorkspace(phone)
+    notify.info(`شماره ${patientName(nextPatient)} به سافت‌فون ارسال شد`)
+  }
+
+  const announceNextPatient = () => {
+    if (!nextPatient) return
+    const text = `${patientName(nextPatient)}، لطفاً به پذیرش مراجعه فرمایید.`
+    try {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel()
+        const utterance = new SpeechSynthesisUtterance(text)
+        utterance.lang = 'fa-IR'
+        window.speechSynthesis.speak(utterance)
+      }
+    } catch {
+      // Speech synthesis may be unavailable in some TV browsers.
+    }
+    notify.success(`اعلان بلندگو: ${text}`)
+  }
 
   const { data: dashboard } = useQuery({
     queryKey: ['wallboard-dashboard'],
@@ -124,6 +199,93 @@ export const WallboardPage: React.FC = () => {
             کیفیت مکالمه AI: ۹۱٪
           </span>
         </div>
+      </div>
+
+      {/* Next patient call panel */}
+      <div
+        data-testid="wallboard-next-patient-panel"
+        className="rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 space-y-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-extrabold text-slate-800 dark:text-slate-200">
+              فراخوانی نفر بعدی پذیرش (Call Next)
+            </h2>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              نوبت‌های تاییدشده امروز به ترتیب ساعت • امکان تماس تلفنی و اعلان صوتی بلندگو
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              data-testid="wallboard-call-next"
+              isDisabled={!nextPatient?.contact?.phone_primary}
+              onPress={callNextPatient}
+            >
+              <PhoneIcon className="h-4 w-4" />
+              تماس با نفر بعد
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              data-testid="wallboard-announce-next"
+              isDisabled={!nextPatient}
+              onPress={announceNextPatient}
+            >
+              <SpeakerWaveIcon className="h-4 w-4" />
+              اعلان با بلندگوی سالن
+            </Button>
+          </div>
+        </div>
+
+        {nextPatient ? (
+          <div
+            data-testid="wallboard-next-patient"
+            className="flex flex-col gap-3 rounded-2xl border border-[#8C7BFF]/30 bg-white p-4 sm:flex-row sm:items-center sm:justify-between dark:bg-slate-800/70"
+          >
+            <div className="space-y-1">
+              <div className="text-lg font-black text-slate-900 dark:text-white">
+                {patientName(nextPatient)}
+              </div>
+              <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+                <span>
+                  {formatJalali(nextPatient.starts_at, true)} • {nextPatient.service?.name || 'خدمت'}
+                </span>
+                {nextPatient.staff?.name && <span>کارشناس: {nextPatient.staff.name}</span>}
+                {nextPatient.booking_number && (
+                  <span className="font-mono text-[11px]">{nextPatient.booking_number}</span>
+                )}
+              </div>
+            </div>
+            {nextPatient.contact?.phone_primary && (
+              <span className="font-mono text-sm font-bold text-emerald-600 dark:text-emerald-400" dir="ltr">
+                {toPersianDigits(nextPatient.contact.phone_primary)}
+              </span>
+            )}
+          </div>
+        ) : (
+          <div className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+            نوبت تاییدشده‌ای برای امروز ثبت نشده است.
+          </div>
+        )}
+
+        {nextPatients.length > 1 && (
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {nextPatients.slice(1, 7).map((patient, index) => (
+              <div
+                key={patient.id}
+                className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-800/60"
+              >
+                <span className="truncate text-xs font-bold text-slate-800 dark:text-slate-200">
+                  {toPersianDigits(index + 2)}. {patientName(patient)}
+                </span>
+                <span className="shrink-0 text-[11px] font-bold text-[#6D5CE7] dark:text-[#C4BAFF]" dir="ltr">
+                  {formatJalali(patient.starts_at, true)}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Live Queue Status */}

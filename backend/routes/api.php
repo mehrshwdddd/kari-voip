@@ -201,6 +201,7 @@ Route::middleware(['auth:sanctum', 'throttle:api', 'audit', ConcurrentSessionMid
     // BookingEngine v4 (4-Layer Slots, Atomic SlotHold, Waitlist, Packages, Check-in/out & Proforma/Installments)
     Route::prefix('booking-v4')->group(function () {
         Route::get('slots', [BookingV4Controller::class, 'slots']);
+        Route::get('policy', [BookingV4Controller::class, 'policy']);
         Route::post('holds', [BookingV4Controller::class, 'createHold']);
         Route::post('confirm-hold', [ReceptionQueueController::class, 'confirmFromHold']);
         Route::get('waitlists', [BookingV4Controller::class, 'waitlists']);

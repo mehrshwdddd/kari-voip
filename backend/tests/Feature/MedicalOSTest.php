@@ -11,6 +11,7 @@ use App\Models\Invoice;
 use App\Models\PatientAccessLog;
 use App\Models\Service;
 use App\Models\Staff;
+use App\Models\StaffSchedule;
 use App\Models\Task;
 use App\Models\User;
 use Database\Seeders\RoleAndPermissionSeeder;
@@ -120,6 +121,15 @@ final class MedicalOSTest extends TestCase
 
         $staff = Staff::create(['name' => 'دکتر شریفی', 'title' => 'جراح', 'is_active' => true]);
 
+        $startsAt = now()->addHours(2)->startOfHour();
+        StaffSchedule::create([
+            'staff_id' => $staff->id,
+            'day_of_week' => strtolower($startsAt->englishDayOfWeek),
+            'start_time' => '00:00',
+            'end_time' => '23:59',
+            'is_working' => true,
+        ]);
+
         // Create Hospital Operating Room & Bed resources
         $orRes = $this->actingAs($this->owner, 'sanctum')
             ->postJson('/api/v1/clinical-resources', [
@@ -139,12 +149,11 @@ final class MedicalOSTest extends TestCase
             ->assertCreated();
 
         // Hold a slot and atomically confirm appointment from Hold Token
-        $startsAt = now()->addHours(2)->startOfHour()->toIso8601String();
         $holdRes = $this->actingAs($this->owner, 'sanctum')
             ->postJson('/api/v1/booking-v4/holds', [
                 'service_id' => $service->id,
                 'staff_id' => $staff->id,
-                'starts_at' => $startsAt,
+                'starts_at' => $startsAt->toIso8601String(),
                 'contact_id' => $patient->id,
             ])
             ->assertCreated();

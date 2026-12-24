@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Events\AppointmentChanged;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\Service;
@@ -49,6 +50,10 @@ final class AppointmentController extends Controller
 
         if ($request->filled('staff_id')) {
             $query->where('staff_id', $request->integer('staff_id'));
+        }
+
+        if ($request->filled('service_id')) {
+            $query->where('service_id', $request->integer('service_id'));
         }
 
         if ($request->filled('contact_id')) {
@@ -99,6 +104,7 @@ final class AppointmentController extends Controller
             'starts_at' => ['required', 'date'],
             'branch_id' => ['nullable', 'exists:branches,id'],
             'notes' => ['nullable', 'string'],
+            'form_responses' => ['nullable', 'array'],
             'source' => ['nullable', 'string', 'in:call,online,manual,campaign'],
             'discount' => ['nullable', 'numeric', 'min:0'],
         ]);
@@ -159,6 +165,7 @@ final class AppointmentController extends Controller
                 'source' => $validated['source'] ?? 'manual',
                 'created_by' => $request->user()->id,
                 'notes' => $validated['notes'] ?? null,
+                'form_responses' => $validated['form_responses'] ?? null,
             ]);
 
             $this->reminderScheduler->scheduleForAppointment($appointment);
@@ -175,6 +182,8 @@ final class AppointmentController extends Controller
                 'message' => $result['reason'],
             ], 422);
         }
+
+        AppointmentChanged::dispatch($result['appointment']->id, $result['appointment']->branch_id, 'created');
 
         return response()->json([
             'success' => true,
@@ -204,6 +213,7 @@ final class AppointmentController extends Controller
 
         if (($validated['status'] ?? null) === 'cancelled') {
             $this->cancellationService->cancel($appointment, $validated['notes'] ?? null);
+            AppointmentChanged::dispatch($appointment->id, $appointment->branch_id, 'cancelled');
 
             return response()->json([
                 'success' => true,
@@ -243,6 +253,10 @@ final class AppointmentController extends Controller
             return ['conflict' => false, 'appointment' => $locked->fresh()];
         });
 
+        if (! $outcome['conflict']) {
+            AppointmentChanged::dispatch($outcome['appointment']->id, $outcome['appointment']->branch_id, $rescheduled ? 'rescheduled' : 'updated');
+        }
+
         if ($outcome['conflict']) {
             return response()->json([
                 'success' => false,
@@ -276,6 +290,7 @@ final class AppointmentController extends Controller
         $this->authorize('update', $appointment);
 
         $appointment->update(['status' => 'confirmed']);
+        AppointmentChanged::dispatch($appointment->id, $appointment->branch_id, 'confirmed');
 
         return response()->json([
             'success' => true,
@@ -289,6 +304,7 @@ final class AppointmentController extends Controller
         $this->authorize('update', $appointment);
 
         $appointment->update(['status' => 'completed']);
+        AppointmentChanged::dispatch($appointment->id, $appointment->branch_id, 'completed');
 
         return response()->json([
             'success' => true,
@@ -302,6 +318,7 @@ final class AppointmentController extends Controller
         $this->authorize('update', $appointment);
 
         $appointment->update(['status' => 'no_show']);
+        AppointmentChanged::dispatch($appointment->id, $appointment->branch_id, 'no_show');
 
         return response()->json([
             'success' => true,
@@ -326,6 +343,15 @@ final class AppointmentController extends Controller
             'description' => ['nullable', 'string'],
             'duration_minutes' => ['required', 'integer', 'min:5', 'max:480'],
             'buffer_minutes' => ['nullable', 'integer', 'min:0', 'max:120'],
+            'buffer_before_minutes' => ['nullable', 'integer', 'min:0', 'max:120'],
+            'buffer_after_minutes' => ['nullable', 'integer', 'min:0', 'max:120'],
+            'capacity_per_slot' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'capacity_per_day' => ['nullable', 'integer', 'min:1', 'max:500'],
+            'booking_form_schema' => ['nullable', 'array', 'max:20'],
+            'booking_form_schema.*.label' => ['required', 'string', 'max:120'],
+            'booking_form_schema.*.type' => ['required', 'string', 'in:text,textarea,number,select,checkbox'],
+            'booking_form_schema.*.required' => ['nullable', 'boolean'],
+            'booking_form_schema.*.options' => ['nullable', 'array'],
             'price' => ['required', 'numeric', 'min:0'],
             'color' => ['nullable', 'string', 'max:20'],
         ]);
@@ -336,6 +362,11 @@ final class AppointmentController extends Controller
             'description' => $validated['description'] ?? null,
             'duration_minutes' => $validated['duration_minutes'],
             'buffer_minutes' => $validated['buffer_minutes'] ?? 10,
+            'buffer_before_minutes' => $validated['buffer_before_minutes'] ?? 0,
+            'buffer_after_minutes' => $validated['buffer_after_minutes'] ?? ($validated['buffer_minutes'] ?? 10),
+            'capacity_per_slot' => $validated['capacity_per_slot'] ?? 1,
+            'capacity_per_day' => $validated['capacity_per_day'] ?? null,
+            'booking_form_schema' => $validated['booking_form_schema'] ?? null,
             'price' => $validated['price'],
             'color' => $validated['color'] ?? '#3B82F6',
             'is_active' => true,

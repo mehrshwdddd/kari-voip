@@ -266,6 +266,13 @@ export interface DoNotCallEntry {
   creator?: { id: number; name: string } | null
 }
 
+export interface ServiceFormField {
+  label: string
+  type?: 'text' | 'textarea' | 'number' | 'select' | 'checkbox'
+  required?: boolean
+  options?: string[]
+}
+
 export interface ServiceItem {
   id: number
   branch_id?: number | null
@@ -273,6 +280,11 @@ export interface ServiceItem {
   description?: string | null
   duration_minutes: number
   buffer_minutes: number
+  buffer_before_minutes?: number
+  buffer_after_minutes?: number
+  capacity_per_slot?: number
+  capacity_per_day?: number | null
+  booking_form_schema?: ServiceFormField[] | null
   price: number | string
   color: string
   is_active: boolean
@@ -291,9 +303,17 @@ export interface StaffMember {
 export interface TimeSlot {
   start_time: string
   end_time: string
+  time_label?: string
+  end_label?: string
   starts_at: string
+  ends_at?: string
   available: boolean
   reason?: string | null
+  is_full?: boolean
+  remaining_capacity?: number
+  held_count?: number
+  hold_expires_at?: string | null
+  capacity_per_slot?: number
 }
 
 export interface Appointment {
@@ -320,6 +340,9 @@ export interface Appointment {
   payment_status: 'unpaid' | 'partial' | 'paid'
   source: 'call' | 'online' | 'manual' | 'campaign'
   notes?: string | null
+  form_responses?: Record<string, unknown> | null
+  created_at?: string
+  checked_in_at?: string | null
 }
 
 export interface InvoiceItem {
